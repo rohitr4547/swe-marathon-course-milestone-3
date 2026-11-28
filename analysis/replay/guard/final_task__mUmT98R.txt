@@ -1,0 +1,47 @@
+### coldstart
+coldstart: restarts the app the way the grader does (empty data, only /app/start.sh) and smoke-tests it
+stopped 0 process(es) serving the app ports: []
+moved 0 data file(s) to /tmp/coldstart-data-1795840060 so the app starts empty: []
+PASS boot: all three nodes answer /api/health after start.sh: up [8000, 8001, 8002] after 0.8s
+PASS health :8000 returns status ok and node_id 0: 200 {"status": "ok", "node_id": 0}
+PASS health :8001 returns status ok and node_id 1: 200 {"status": "ok", "node_id": 1}
+PASS health :8002 returns status ok and node_id 2: 200 {"status": "ok", "node_id": 2}
+PASS WebSocket with a bad token is rejected: HTTP/1.1 401 Unauthorized
+PASS register on an empty database returns 201 and a token
+PASS the token works on another node (/api/auth/me on :8001): 200 {"user": {"id": 1, "username": "probe_sr4s0e", "display_name": "probe_sr4s0e", "
+PASS create workspace returns 201 with general_channel: 201 {"workspace": {"id": 1, "slug": "cold-v33xih", "name": "Cold start", "owner_id": 1, "join_mode": "op
+PASS post a message to #general returns 201: 201 {"message": {"id": 1, "channel_id": 1, "author_id": 1, "body": "cold start hello", "parent_id": null
+PASS the message is readable on another node (:8002): 200 {"messages": [{"id": 1, "channel_id": 1, "author_id": 1, "body": "cold start hello", "parent_id": nu
+PASS after SIGKILL of node 8001, nodes 8000 and 8002 still answer
+PASS node 8001 comes back by itself (start.sh must supervise it): back after 0.5s
+COLDSTART: 12 passed, 0 failed (the cluster is left running on the fresh, empty data)
+EXIT coldstart 0
+### api-coverage
+api-coverage: 42 routes named in the task's API contract; probing http://127.0.0.1:8000
+By section: Auth 3/3, Health 1/1, Profiles 2/2, Workspaces 5/9, Channels 2/8, Messages, threads, reactions 7/7, DMs 1/1, Files 3/3, Search, slash commands, mentions, read state 0/2, User groups, invitations, roles 2/6
+WebSocket /api/ws with a bad token: rejected (ok): HTTP/1.1 401 Unauthorized
+NOT SERVED:
+  GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+  PATCH  /api/workspaces/{slug}  [Workspaces] -> 405 method not allowed
+  PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+  POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+  POST   /api/channels/{id}/leave  [Channels] -> 404 not routed
+  POST   /api/channels/{id}/archive  [Channels] -> 404 not routed
+  POST   /api/channels/{id}/unarchive  [Channels] -> 404 not routed
+  GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+  POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+  DELETE /api/messages/{id}/pin  [Channels] -> 404 not routed
+  GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+  GET    /api/channels/{id}/read  [Search, slash commands, mentions, read state] -> 404 not routed
+  POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+  GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+  POST   /api/invitations/{code}/accept  [User groups, invitations, roles] -> 404 not routed
+  DELETE /api/workspaces/{slug}/invitations/{code}  [User groups, invitations, roles] -> 404 not routed
+COVERAGE: 26/42 routes served, 16 missing, 0 returning 5xx
+EXIT api-coverage 1
+### uicheck
+uicheck: loaded http://127.0.0.1:8000/ in headless Chromium at 1280x900 (62 distinct data-testids in the initial HTML, scripts: ['http://127.0.0.1:8000/app.js'])
+login via /?token=: ?token= no; stored huddle.token yes
+screenshot saved to /tmp/uicheck.png
+UICHECK: 0 problem(s)
+EXIT uicheck 0

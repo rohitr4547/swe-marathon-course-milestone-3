@@ -3,8 +3,9 @@
     python3 setting.py <setting>     apply a setting and save a copy of what the agent gets
     python3 setting.py status        show which setting is applied
 
-Settings (see report.md): baseline, memory, tools, guard, all, m2-all.
+Settings (see report.md): baseline, memory, tools, guard, loop, all, m2, m2-all.
 Only the flags between SETTING-BEGIN and SETTING-END change between settings; the rest of the config is fixed.
+The flags are written to both the OpenAI and the Bedrock config of GPT 5.6 Luna, so either run script uses them.
 A copy of each setting's /spec and agent config is written to spec-copies/<setting>/ at the repo root.
 """
 
@@ -16,17 +17,22 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 FINAL = REPO / "tasks/slack-clone-course/course-staff-files/final_task"
-CONFIG = FINAL / "agent_llm_config/mswea-openai-gpt-5.6-luna-no-reasoning.yaml"
+CONFIGS = [FINAL / f"agent_llm_config/mswea-{p}-gpt-5.6-luna-no-reasoning.yaml" for p in ("openai", "bedrock")]
+CONFIG = CONFIGS[0]
 SPECS = FINAL / "environment/milestone-specs/milestone-3-specs"
 M2_SPEC = HERE / "m2-run-5.3-spec"
 TOOLS = ["api-coverage", "coldstart", "uicheck"]
+OFF = dict(context_manager=False, tools=[], submit_guard=False, loop_breaker=False, spec=None)
+ALL = dict(context_manager=True, tools=TOOLS, submit_guard=True, loop_breaker=True, spec=None)
 SETTINGS = {
-    "baseline": dict(context_manager=False, tools=[], submit_guard=False, spec=None),
-    "memory": dict(context_manager=True, tools=[], submit_guard=False, spec=None),
-    "tools": dict(context_manager=False, tools=TOOLS, submit_guard=False, spec=None),
-    "guard": dict(context_manager=False, tools=[], submit_guard=True, spec=None),
-    "all": dict(context_manager=True, tools=TOOLS, submit_guard=True, spec=None),
-    "m2-all": dict(context_manager=True, tools=TOOLS, submit_guard=True, spec=M2_SPEC),
+    "baseline": OFF,
+    "memory": OFF | dict(context_manager=True),
+    "tools": OFF | dict(tools=TOOLS),
+    "guard": OFF | dict(submit_guard=True),
+    "loop": OFF | dict(loop_breaker=True),
+    "all": ALL,
+    "m2": OFF | dict(spec=M2_SPEC),
+    "m2-all": ALL | dict(spec=M2_SPEC),
 }
 
 
@@ -52,14 +58,16 @@ def sync(src: Path | None, dst: Path) -> None:
 
 def flags_block(s: dict) -> str:
     return (f"  # SETTING-BEGIN\n  context_manager: {str(s['context_manager']).lower()}\n"
-            f"  tools: [{', '.join(s['tools'])}]\n  submit_guard: {str(s['submit_guard']).lower()}\n  # SETTING-END\n")
+            f"  tools: [{', '.join(s['tools'])}]\n  submit_guard: {str(s['submit_guard']).lower()}\n"
+            f"  loop_breaker: {str(s['loop_breaker']).lower()}\n  # SETTING-END\n")
 
 
 def apply(name: str) -> None:
     s = SETTINGS[name]
-    text = CONFIG.read_text()
-    a, b = text.index("  # SETTING-BEGIN\n"), text.index("  # SETTING-END\n") + len("  # SETTING-END\n")
-    CONFIG.write_text(text[:a] + flags_block(s) + text[b:])
+    for config in CONFIGS:
+        text = config.read_text()
+        a, b = text.index("  # SETTING-BEGIN\n"), text.index("  # SETTING-END\n") + len("  # SETTING-END\n")
+        config.write_text(text[:a] + flags_block(s) + text[b:])
     sync(s["spec"], SPECS)
     copy = REPO / "spec-copies" / name
     sync(SPECS, copy / "spec")

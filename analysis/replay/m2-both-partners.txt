@@ -1,0 +1,66 @@
+This is mini-swe-agent version 2.4.6.
+Check the v2 migration guide at https://klieret.short.gy/mini-v2-migration
+Loading global config from '/Users/rohit.ramesh/Library/Application 
+Support/mini-swe-agent/.env'
+run                    steps   full $   sent $  saved cap@full cap@sent  max req compact loops
+final_task__nWZ9U9s      147    2.397    1.093    54%        -        -   129739       3     0
+final_task__4qqHbaJ      162    2.706    1.243    54%        -        -   132817       4     0
+final_task__DRyT7rK      135    2.516    1.010    60%        -        -   144689       4     0
+final_task__iPjf8ig       68    0.630    0.440    30%        -        -    68338       1     0
+final_task__voaZgZT      121    1.678    0.926    45%        -        -    99245       2     1
+final_task__ucnsoPq      129    1.878    0.970    48%        -        -   116812       3     1
+final_task__cixc45U      118    1.634    0.892    45%        -        -   105327       2     3
+final_task__mUmT98R      111    1.339    0.811    39%        -        -    95158       2     0
+final_task__PCnjefN      133    1.992    1.013    49%        -        -   123320       3     0
+final_task__9peu9QM      258    5.822    2.047    65%      178        -   175750       6     2
+final_task__oZ88LVN      174    3.068    1.333    57%      172        -   128143       4     6
+final_task__edV2DzW       75    0.688    0.494    28%        -        -    66757       1     0
+final_task__rtCGLPa       97    0.964    0.639    34%        -        -    72572       1     0
+final_task__5f78L7o      158    1.982    1.115    44%        -        -    89547       2     1
+final_task__JAEojS3       88    0.775    0.529    32%        -        -    57317       0     0
+final_task__fJKkGih       85    0.794    0.540    32%        -        -    66786       1     0
+final_task__nQbchKn       17    0.076    0.061    20%        -        -    22985       0     0
+final_task__pSxB5v6       23    0.109    0.086    20%        -        -    25433       0     0
+final_task__jVYiw4d       50    0.378    0.266    30%        -        -    51197       0     0
+final_task__VuGjrKi       55    0.438    0.319    27%        -        -    52153       0     0
+final_task__ihbQW4a       35    0.198    0.142    28%        -        -    32086       0     0
+final_task__E9J7fsP       17    0.074    0.060    18%        -        -    22231       0     0
+final_task__hnn8EHU       96    1.134    0.717    37%        -        -    85776       2     0
+final_task__Mtua39Y      139    2.291    1.056    54%        -        -   121724       3     1
+final_task__KE9rzmy      144    2.628    1.123    57%        -        -   134072       4     0
+final_task__isBx7HD       38    0.239    0.170    29%        -        -    37010       0     0
+final_task__Tepgm5L       32    0.169    0.128    24%        -        -    30287       0     0
+final_task__tgyGPre       58    0.376    0.310    18%        -        -    40138       0     1
+final_task__V7DEfZR       10    0.038    0.035     9%        -        -    17324       0     0
+final_task__CwfmrXX       64    0.506    0.359    29%        -        -    49994       0     1
+final_task__WozWLNc       70    0.557    0.402    28%        -        -    49145       0     0
+final_task__xXn7wmY      110    1.720    0.866    50%        -        -   119691       3     1
+final_task__kC6cKMf      107    1.010    0.707    30%        -        -    63179       1     1
+final_task__c6sELrE       87    0.834    0.593    29%        -        -    61659       1     0
+final_task__jd6sfwi      109    1.189    0.749    37%        -        -    78112       1     1
+final_task__gAkNK5T       77    0.602    0.441    27%        -        -    49581       0     0
+final_task__JTvUQwU       42    0.282    0.207    27%        -        -    42812       0     0
+final_task__edYfiop       23    0.122    0.093    24%        -        -    29636       0     0
+final_task__tVs9iCJ       10    0.037    0.034     8%        -        -    17405       0     0
+final_task__d2PJpoE       27    0.128    0.107    16%        -        -    28783       0     0
+final_task__cdKhyDf       98    1.082    0.690    36%        -        -    78991       2     3
+final_task__WAWjq5d       81    0.732    0.509    31%        -        -    65886       1     0
+final_task__6e3abjm      149    2.355    1.155    51%        -        -   123977       4     2
+final_task__Vjb6Ywv      164    2.539    1.211    52%        -        -   122452       3     0
+final_task__dezUVvS      134    1.738    1.003    42%        -        -   104075       3     0
+final_task__eToowYK      163    2.580    1.268    51%        -        -   126325       4     1
+final_task__ZmoraUE      170    2.641    1.269    52%        -        -   118709       4     0
+final_task__JWCiUPd      126    1.761    0.941    47%        -        -   109592       3     0
+final_task__ixD26WN      138    1.765    1.006    43%        -        -   101999       3     0
+final_task__HQAHBMi      129    1.750    0.968    45%        -        -    98767       3     0
+final_task__FACJdgt      134    1.798    0.980    45%        -        -   109845       3     1
+final_task__R7fJFPu      112    1.641    0.852    48%        -        -   111164       3     0
+final_task__Jkt3LH4      118    1.371    0.855    38%        -        -    86872       2     0
+final_task__MiYm46G      123    2.047    0.931    55%        -        -   123464       3     0
+final_task__ka5iWQR      148    2.683    1.169    56%        -        -   142803       5     0
+final_task__qZH7U9c      156    2.639    1.224    54%        -        -   124588       4     0
+
+runs: 56 | total full-price cost $77.12 -> $40.16 with the context manager (48% less)
+runs over the $3 cap: 2 without -> 0 with the context manager
+runs with >= 100 steps: 30, median saving 49%
+runs where the loop breaker would have fired: 16 (27 notes; kinds: ['the same output'])

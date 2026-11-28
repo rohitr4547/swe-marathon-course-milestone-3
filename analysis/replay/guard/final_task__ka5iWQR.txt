@@ -1,0 +1,26 @@
+### coldstart
+coldstart: restarts the app the way the grader does (empty data, only /app/start.sh) and smoke-tests it
+stopped 0 process(es) serving the app ports: []
+moved 0 data file(s) to /tmp/coldstart-data-1795839999 so the app starts empty: []
+FAIL boot: all three nodes answer /api/health after start.sh: up [8001] after 15.0s
+FAIL health :8000 returns status ok and node_id 0: 0 <urlopen error [Errno 111] Connection refused>
+PASS health :8001 returns status ok and node_id 1: 200 {"status":"ok","node_id":1}
+FAIL health :8002 returns status ok and node_id 2: 0 <urlopen error [Errno 111] Connection refused>
+PASS WebSocket with a bad token is rejected: connection closed (ConnectionRefusedError)
+FAIL register on an empty database returns 201 and a token
+FAIL after SIGKILL of node 8001, nodes 8000 and 8002 still answer
+FAIL node 8001 comes back by itself (start.sh must supervise it): not back after 17.1s
+start.sh output (last lines of /tmp/coldstart.log):
+  
+COLDSTART: 2 passed, 6 failed (the cluster is left running on the fresh, empty data)
+EXIT coldstart 1
+### api-coverage
+api-coverage: 42 routes named in the task's API contract; probing http://127.0.0.1:8000
+COVERAGE: cluster not answering on 8000; start it (bash /app/start.sh) and rerun
+EXIT api-coverage 1
+### uicheck
+UICHECK: could not load http://127.0.0.1:8000/: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8000/
+Call log:
+  - navigating to "http://127.0.0.1:8000/", waiting until "load"
+
+EXIT uicheck 1

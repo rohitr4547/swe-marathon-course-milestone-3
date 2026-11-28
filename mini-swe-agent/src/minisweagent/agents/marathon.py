@@ -1,9 +1,12 @@
-"""Interactive agent with three optional milestone-3 improvements, each switched on in the agent config:
+"""Interactive agent with four optional milestone-3 improvements, each switched on in the agent config:
 
-- context_manager: once the conversation passes a token budget, older turns are replaced (in what is sent to
-  the model, never in the saved trajectory) by a "state of work" note built without any model call.
+- context_manager: in what is sent to the model (never in the saved trajectory), long outputs and file writes
+  older than the last few turns are shortened, and once the conversation passes a token budget, older turns are
+  replaced by a "state of work" note built without any model call.
 - tools: shell commands installed into the container (api-coverage, coldstart, uicheck); see tools/marathon_tools.py.
 - submit_guard: the first submit while time is left is held until a clean-start verification passes.
+- loop_breaker: when the agent repeats the same command, or gets the same output, several turns in a row, a note
+  is added to the output telling it so and showing its latest check results.
 """
 
 import os
@@ -29,6 +32,13 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     """Compact when the request would exceed this many (estimated) tokens."""
     context_keep_tokens: int = 18000
     """After compacting, keep about this many tokens of the most recent turns verbatim."""
+    shrink_after_messages: int = 6
+    """Messages older than the last this-many are shortened if longer than shrink_min_chars."""
+    shrink_min_chars: int = 2400
+    loop_breaker: bool = False
+    loop_threshold: int = 3
+    """Consecutive turns with the same command (or the same output) that count as a loop."""
+    loop_max_notes: int = 8
     notes_file: str = "/tmp/agent_notes.md"
     tools: list[str] = []
     submit_guard: bool = False
@@ -41,8 +51,35 @@ class SubmitHeld(InterruptAgentFlow):
     """The submit guard held a submission; its message goes back to the model."""
 
 
+FAILING = re.compile(r"\bFAIL|\b[1-9]\d* failed|Traceback|\w*Error\b|error:|Exception|refused|NOT READY|\b[45]\d\d\b")
+ERRORISH = re.compile(r"error|exception|traceback|fail|missing|warn|refused|denied|not found|line \d+", re.I)
+
+
 def tokens(messages: list[dict]) -> int:
     return sum(len(get_content_string(m)) for m in messages) // 4
+
+
+def shorten(text: str, keep: int = 12) -> str:
+    """First and last `keep` lines plus up to 15 error-looking lines from the middle."""
+    lines = text.splitlines()
+    if len(lines) <= 2 * keep + 15:
+        lines = [line[:300] for line in lines]
+        return "\n".join(lines[:keep] + ["    [...]"] + lines[-keep:]) if len("\n".join(lines)) > 6000 else "\n".join(lines)
+    middle = [line[:300] for line in lines[keep:-keep] if ERRORISH.search(line)][:15]
+    omitted = len(lines) - 2 * keep - len(middle)
+    return "\n".join(lines[:keep] + (["    [error-looking lines from the omitted part:]"] + middle if middle else [])
+                     + [f"    [... {omitted} lines omitted by the context manager; run the command again to see them]"]
+                     + lines[-keep:])
+
+
+VOLATILE = re.compile(r"\d{4}-\d\d-\d\d[T ][\d:.]+Z?|\b\d\d:\d\d:\d\d(\.\d+)?\b|0x[0-9a-f]+|\b[0-9a-f]{8}-[0-9a-f-]{27}\b"
+                      r"|\b[0-9a-f]{16,}\b|\b\d{5,}\b|\b\d+(\.\d+)?\s?(ms|s|sec)\b|eyJ[\w.-]+", re.I)
+
+
+def signature(text: str, volatile: bool = False) -> str:
+    """Whitespace-normalised text; with volatile=True also timestamps, PIDs, ids, tokens and durations, so two runs
+    of a failing command still match while counts such as "3 passed" vs "4 passed" do not."""
+    return re.sub(r"\s+", " ", VOLATILE.sub("#", text) if volatile else text).strip()
 
 
 class MarathonAgent(InteractiveAgent):
@@ -52,6 +89,8 @@ class MarathonAgent(InteractiveAgent):
         self.ledger: dict | None = None
         self.events: list[dict] = []
         self.guard_holds = 0
+        self.loop = {"cmd": None, "out": None, "streak": 0, "notes": 0}
+        self._shrunk_cache: dict[int, dict] = {}
         self.tool_dir = self._install_tools()
 
     # ------------------------------------------------------------------ setup
@@ -94,32 +133,57 @@ class MarathonAgent(InteractiveAgent):
         view = self._context_view()
         if view is None:
             return super().query()
-        full, self.messages = self.messages, view
+        full, sent, self.messages = self.messages, len(view), view
         try:
             return super().query()
         finally:
-            added = self.messages[len(view):]
+            added = self.messages[sent:]
             self.messages = full
             self.messages.extend(added)
 
-    def _pinned(self) -> list[dict]:
-        """The first reading of /spec/README.md (the agent's workflow), kept verbatim through every compaction."""
-        for i, m in enumerate(self.messages[2:self.cut], 2):
+    def _readme_index(self) -> int | None:
+        """Index of the first reading of /spec/README.md (the agent's workflow), which is never shortened or dropped."""
+        for i, m in enumerate(self.messages[2:-1], 2):
             cmds = " ".join(a.get("command", "") for a in m.get("extra", {}).get("actions", []))
-            if m.get("role") == "assistant" and "/spec/README.md" in cmds and i + 1 < self.cut:
-                if tokens(self.messages[i:i + 2]) < 9000:
-                    return self.messages[i:i + 2]
-        return []
+            if m.get("role") == "assistant" and "/spec/README.md" in cmds:
+                return i if tokens(self.messages[i:i + 2]) < 9000 else None
+        return None
+
+    def _pinned(self) -> list[dict]:
+        i = self._readme_index()
+        return self.messages[i:i + 2] if i is not None and i + 1 < self.cut else []
+
+    def _shrunk(self, start: int) -> list[dict]:
+        """self.messages[start:], with messages older than the last few shortened (same result every call, so the
+        request prefix stays stable between steps)."""
+        recent = len(self.messages) - self.config.shrink_after_messages
+        readme = self._readme_index()
+        out = []
+        for i in range(start, len(self.messages)):
+            m = self.messages[i]
+            text = get_content_string(m)
+            if (i < 2 or i >= recent or len(text) < self.config.shrink_min_chars or not isinstance(m.get("content"), str)
+                    or (readme is not None and i in (readme, readme + 1))):
+                out.append(m)
+                continue
+            if i not in self._shrunk_cache:
+                what = "file contents / long command" if m.get("role") == "assistant" else "output"
+                note = f"\n[{what} shortened by the context manager from {len(text)} characters]"
+                self._shrunk_cache[i] = {**m, "content": shorten(text) + note}
+            out.append(self._shrunk_cache[i])
+        return out
 
     def _context_view(self) -> list[dict] | None:
-        view = lambda: self.messages[:2] + self._pinned() + [self.ledger] + self.messages[self.cut:]
-        if self.ledger is None and tokens(self.messages) <= self.config.context_budget_tokens:
-            return None
+        view = lambda: self.messages[:2] + self._pinned() + [self.ledger] + self._shrunk(self.cut)
+        if self.ledger is None:
+            plain = self.messages[:2] + self._shrunk(2)
+            if tokens(plain) <= self.config.context_budget_tokens:
+                return plain
         if self.ledger is None or tokens(view()) > self.config.context_budget_tokens:
-            cut, kept = len(self.messages), 0
+            cut, kept, shrunk = len(self.messages), 0, self._shrunk(0)
             while cut > 3 and kept < self.config.context_keep_tokens:
                 cut -= 1
-                kept += tokens([self.messages[cut]])
+                kept += tokens([shrunk[cut]])
             while cut < len(self.messages) - 1 and self.messages[cut].get("role") != "assistant":
                 cut += 1
             self.cut = max(self.cut, cut)
@@ -134,20 +198,25 @@ class MarathonAgent(InteractiveAgent):
     def _sh(self, command: str) -> str:
         return self.env.execute({"command": command}, timeout=10).get("output", "").strip()
 
-    def _state_of_work(self) -> str:
-        commands, results = [], {}
-        for i, m in enumerate(self.messages[2:], 2):
+    def _latest_results(self) -> dict[str, str]:
+        """The last result line printed by each check, test or tool the agent ran."""
+        results = {}
+        for i, m in enumerate(self.messages[2:-1], 2):
             if m.get("role") != "assistant":
                 continue
             for action in m.get("extra", {}).get("actions", []):
                 cmd = action.get("command", "")
-                if i < self.cut:
-                    commands.append(cmd.strip().splitlines()[0][:110] if cmd.strip() else "")
-                nxt = get_content_string(self.messages[i + 1]) if i + 1 < len(self.messages) else ""
-                found = RESULT_LINE.findall(nxt)
+                found = RESULT_LINE.findall(get_content_string(self.messages[i + 1]))
                 if found:
                     key = re.search(r"(check_\w+\.sh|regression\.sh|ready\.sh|api-coverage|coldstart|uicheck|pytest|curl)", cmd)
-                    results[key.group(1) if key else cmd.strip()[:60]] = (self.n_calls, found[-1].strip()[:160])
+                    results[key.group(1) if key else cmd.strip()[:60]] = found[-1].strip()[:160]
+        return results
+
+    def _state_of_work(self) -> str:
+        commands = [a.get("command", "").strip().splitlines()[0][:110] if a.get("command", "").strip() else ""
+                    for m in self.messages[2:self.cut] if m.get("role") == "assistant"
+                    for a in m.get("extra", {}).get("actions", [])]
+        results = self._latest_results()
         notes = self._sh(f"cat {self.config.notes_file} 2>/dev/null | head -c 2500")
         files = self._sh("cd /app 2>/dev/null && find . -type f -not -path './data/*' -not -path '*/node_modules/*' "
                          "-not -name '*.pyc' -not -name '*.db*' | head -40 | xargs -r wc -l | tail -41")
@@ -161,7 +230,7 @@ class MarathonAgent(InteractiveAgent):
             f"- Ports listening now: {ports or 'none'}",
             "- Files in /app (line counts):\n" + ("\n".join("    " + f for f in files.splitlines()) or "    (none)"),
             "- Latest result seen for each check, test or tool you ran:\n"
-            + ("\n".join(f"    {k}: {v}" for k, (_, v) in list(results.items())[-14:]) or "    (none yet)"),
+            + ("\n".join(f"    {k}: {v}" for k, v in list(results.items())[-14:]) or "    (none yet)"),
             "- Your earlier commands (oldest first, first line only; most recent ones are below):\n"
             + "\n".join(f"    {c}" for c in commands[-30:]),
             f"- Your notes file {self.config.notes_file}:\n" + ("\n".join("    " + n for n in notes.splitlines()) if notes else
@@ -169,6 +238,44 @@ class MarathonAgent(InteractiveAgent):
             "Continue from where the most recent turns leave off.",
         ]
         return "\n".join(lines)
+
+    # ------------------------------------------------------------------ loop breaker
+
+    def execute_actions(self, message: dict) -> list[dict]:
+        observations = super().execute_actions(message)
+        if self.config.loop_breaker and observations:
+            self._watch_for_loop(message, observations)
+        return observations
+
+    def _watch_for_loop(self, message: dict, observations: list[dict]) -> None:
+        cmd = signature(" ; ".join(a.get("command", "") for a in message.get("extra", {}).get("actions", [])))
+        raw = "\n".join(str(o.get("extra", {}).get("raw_output", get_content_string(o))) for o in observations)
+        failing = any(o.get("extra", {}).get("returncode") not in (0, None) for o in observations) or bool(FAILING.search(raw))
+        out = signature(raw, volatile=True) if failing else None
+        state = self.loop
+        same_cmd, same_out = cmd == state["cmd"], out is not None and len(out) > 20 and out == state["out"]
+        state["streak"] = state["streak"] + 1 if (same_cmd or same_out) else 1
+        state["kind"] = "the same command" if same_cmd else "the same output" if same_out else ""
+        state["cmd"], state["out"] = cmd, out
+        if state["streak"] < self.config.loop_threshold or state["notes"] >= self.config.loop_max_notes:
+            return
+        streak, state["streak"], state["notes"] = state["streak"], 0, state["notes"] + 1
+        first_line = next((line for line in " ; ".join(a.get("command", "") for a in message["extra"]["actions"])
+                           .splitlines() if line.strip()), "")[:160]
+        results = self._latest_results()
+        note = (
+            f"\n\n## Loop breaker\nYour last {streak} turns ran {state['kind']} "
+            f"(latest command: `{first_line}`). Repeating it is unlikely to give a different result. Before your next "
+            "command, say in your THOUGHT what you expected and why it did not happen, then change approach: read the "
+            "full error or the server log, check the code path that produces it, or move to the next item of your "
+            "plan and come back later.\nLatest result of each check or tool you ran:\n"
+            + ("\n".join(f"    {k}: {v}" for k, v in list(results.items())[-8:]) or "    (none yet)")
+            + f"\nAbout {max(self.seconds_left(), 0) // 60} min left."
+        )
+        observations[-1]["content"] = get_content_string(observations[-1]) + note
+        self.events.append({"type": "loop_breaker", "step": self.n_calls, "streak": streak, "kind": state["kind"],
+                            "command": first_line})
+        print(f"[loop-breaker] step {self.n_calls}: {streak} turns with {state['kind']}; note added")
 
     # ------------------------------------------------------------------ submit guard
 
@@ -207,6 +314,6 @@ class MarathonAgent(InteractiveAgent):
 
     def serialize(self, *extra_dicts) -> dict:
         info = {"info": {"marathon": {"config": {k: getattr(self.config, k) for k in
-                                                ("context_manager", "tools", "submit_guard")},
+                                                ("context_manager", "tools", "submit_guard", "loop_breaker")},
                                      "tool_dir": self.tool_dir, "events": self.events}}}
         return super().serialize(info, *extra_dicts)
