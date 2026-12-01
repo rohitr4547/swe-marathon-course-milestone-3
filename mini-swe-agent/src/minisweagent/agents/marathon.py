@@ -51,7 +51,7 @@ class SubmitHeld(InterruptAgentFlow):
     """The submit guard held a submission; its message goes back to the model."""
 
 
-FAILING = re.compile(r"\bFAIL|\b[1-9]\d* failed|Traceback|\w*Error\b|error:|Exception|refused|NOT READY|\b[45]\d\d\b")
+FAILING = re.compile(r"\bFAIL|\b[1-9]\d* failed|Traceback|\w*Error\b|error:|Exception|refused|NOT READY")
 ERRORISH = re.compile(r"error|exception|traceback|fail|missing|warn|refused|denied|not found|line \d+", re.I)
 
 

@@ -19,6 +19,7 @@ from minisweagent.agents.marathon import MarathonAgent, tokens  # noqa: E402
 from minisweagent.models.test_models import DeterministicModel  # noqa: E402
 
 IN_PRICE, OUT_PRICE, CAP = 0.22e-6, 1.32e-6, 3.0
+CACHE_READ, CACHE_WRITE = 0.022e-6, 0.275e-6  # prompt-cache rates quoted in the Bedrock agent config
 
 
 class NoEnv:
@@ -43,16 +44,30 @@ def agent(**flags) -> MarathonAgent:
     return a
 
 
+def cached_cost(prev: list[dict], cur: list[dict]) -> float:
+    """Idealised prompt caching: the messages shared with the previous request as a prefix are read from the cache."""
+    n = 0
+    while n < min(len(prev), len(cur)) and prev[n].get("content") == cur[n].get("content"):
+        n += 1
+    return tokens(cur[:n]) * CACHE_READ + tokens(cur[n:]) * CACHE_WRITE
+
+
 def replay(path: Path) -> dict:
     msgs = json.loads(path.read_text())["messages"]
     steps = [i for i, m in enumerate(msgs) if m.get("role") == "assistant"]
     cm, lb = agent(context_manager=True), agent(loop_breaker=True)
     full_in = sent_in = out = 0
     full_cap = sent_cap = None
+    full_cached = sent_cached = 0.0
+    prev_full, prev_sent = [], []
     for n, i in enumerate(steps, 1):
         cm.messages, cm.n_calls = msgs[:i], n
         full_in += tokens(msgs[:i])
-        sent_in += tokens(cm._context_view())
+        view = list(cm._context_view())
+        sent_in += tokens(view)
+        full_cached += cached_cost(prev_full, msgs[:i])
+        sent_cached += cached_cost(prev_sent, view)
+        prev_full, prev_sent = msgs[:i], view
         out += tokens(msgs[i:i + 1])
         if full_cap is None and full_in * IN_PRICE + out * OUT_PRICE > CAP:
             full_cap = n
@@ -65,6 +80,7 @@ def replay(path: Path) -> dict:
     loops = [e for e in lb.events if e["type"] == "loop_breaker"]
     return dict(run=path.parent.parent.name, steps=len(steps),
                 full_cost=full_in * IN_PRICE + out * OUT_PRICE, sent_cost=sent_in * IN_PRICE + out * OUT_PRICE,
+                full_cached=full_cached + out * OUT_PRICE, sent_cached=sent_cached + out * OUT_PRICE,
                 full_cap=full_cap, sent_cap=sent_cap, max_request=max([tokens(msgs[:i]) for i in steps] or [0]),
                 compactions=sum(e["type"] == "compaction" for e in cm.events), loop_notes=len(loops),
                 loop_kinds=sorted({e["kind"] for e in loops}))
@@ -90,6 +106,8 @@ if __name__ == "__main__":
         long = [r for r in rows if r["steps"] >= 100]
         print(f"\nruns: {len(rows)} | total full-price cost ${full:.2f} -> ${sent:.2f} with the context manager "
               f"({1 - sent / full:.0%} less)")
+        fc, sc = sum(r["full_cached"] for r in rows), sum(r["sent_cached"] for r in rows)
+        print(f"with ideal prompt caching: ${fc:.2f} -> ${sc:.2f} ({1 - sc / fc:+.0%} saved)")
         print(f"runs over the ${CAP:.0f} cap: {sum(bool(r['full_cap']) for r in rows)} without -> "
               f"{sum(bool(r['sent_cap']) for r in rows)} with the context manager")
         if long:

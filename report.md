@@ -32,10 +32,12 @@ like the default one. None of them calls a model or an outside service, and none
   The first reading of `/spec/README.md` is never shortened or dropped. The note is rebuilt only when the request
   passes the budget again, so the request prefix stays stable between compactions.
   Code: `MarathonAgent.query`, `_context_view`, `_shrunk`, `_state_of_work`.
-- **Why/how it is new:** in milestones 0 to 2 the agent always re-sent its whole history: by the end of a full-app run, each
-  request was up to 175k tokens. The milestone 3 harness charges the full input price on every step, so cost
-  grows with the square of the number of steps, and long runs reach the $3 limit before the 50 minutes are up.
-  Earlier milestones only changed `/spec`; nothing managed the agent's context.
+- **Why/how it is new:** in milestones 0 to 2 the agent always re-sent its whole history (up to about 175k tokens per
+  request by the end of a run), and we only changed `/spec`. The harness's cost tracking charges the full input price
+  for that history on every step, so long runs can reach the $3 limit before the 50 minutes are up. The real bill is
+  different: about 99% of the prompt tokens of our milestone 2 runs were cache hits, and replacing old turns breaks
+  the cached prefix. Replaying 56 recorded milestone 2 runs offline (both team members, including runs later
+  replaced), we estimate 48% lower cost at the harness's prices but only about 20% lower with ideal prompt caching.
 
 ### Improvement 2: verification tools
 
@@ -46,6 +48,7 @@ like the default one. None of them calls a model or an outside service, and none
   - **`coldstart`** restarts the app the way the grader does:
     - it stops whatever serves ports 8000–8002 and 6667, by PID together with its supervisor tree;
     - it moves the database files aside and starts only `bash /app/start.sh`;
+    - it checks that every third-party import is listed in `requirements.txt`, the only file the grader installs;
     - it smoke-tests three-node health, a bad WebSocket token, register, login, workspace and message, both on
       empty data and across nodes;
     - it kills node 8001 and checks that it comes back;
@@ -89,8 +92,8 @@ like the default one. None of them calls a model or an outside service, and none
   result of each check or tool, gives the time left, and asks the agent to change approach. There are at most 8
   notes per run. Code: `MarathonAgent.execute_actions`, `_watch_for_loop`.
 - **Why/how it is new:** the SWE-Marathon paper reports that pass rates fall as runs of identical tool calls grow
-  longer. In 16 of our 56 milestone 2 transcripts (both team members), the agent made three edits in a row after
-  which the same check failed in exactly the same way. No earlier milestone detected this.
+  longer. In 16 of 56 recorded milestone 2 runs, at least three turns in a row ended in the same failing output. No
+  earlier milestone detected this.
 
 ## 2. Experiments
 
@@ -108,8 +111,8 @@ our milestone 2 checks for components A to E, re-run on each run's final app in 
 | Improvement 3 only (`guard`) | baseline + submit guard |
 | Improvement 4 only (`loop`) | baseline + loop breaker |
 | All improvements (`all`) | baseline + all four |
-| Milestone 2 setup (`m2`) | our milestone 2 Run 5.3 specs and checks, all flags off |
-| Milestone 2 setup + all (`m2-all`, final setup) | Run 5.3 specs and checks + all four |
+| Milestone 2 setup (`m2`) | our milestone 2 specs and checks, all flags off |
+| Milestone 2 setup + all (`m2-all`, final setup) | our milestone 2 specs and checks + all four |
 
 | Setting | Repeat | Job folder | Check results | Cost | Ran checks (times) | Submitted with failures? | Problems |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -162,7 +165,8 @@ For each answer, name the runs you compared and give a results table.
 
 ## 4. Replay instructions
 
-The final setup is **`m2-all`**: our milestone 2 Run 5.3 specs and checks in `/spec`, with all four improvements on.
+The final setup is **`m2-all`**: our milestone 2 specs and checks in `/spec`, with all four improvements on. The
+specs are Rohit's Run 5.3 specs plus two rules that Sanjita's milestone 2 checks found missing (B3.8, B4.8).
 
 - **Files changed or added:**
   - `mini-swe-agent/src/minisweagent/agents/marathon.py` (new): the agent class with improvements 1, 3 and 4.
@@ -176,9 +180,9 @@ The final setup is **`m2-all`**: our milestone 2 Run 5.3 specs and checks in `/s
 
     The model and its settings are unchanged.
   - `tasks/slack-clone-course/course-staff-files/final_task/environment/milestone-specs/milestone-3-specs/`: the
-    final `/spec`, a copy of `tasks/slack-clone-course/student-files/m3-tools/m2-run-5.3-spec/`.
+    final `/spec`, a copy of `tasks/slack-clone-course/student-files/m3-tools/m2-combined-spec/`.
   - `tasks/slack-clone-course/student-files/m3-tools/`: `setting.py` (setting switcher), `run_setting.sh`
-    (runs one setting), and `m2-run-5.3-spec/` (the milestone 2 specs).
+    (runs one setting), `m2-combined-spec/` (the specs above) and `m2-run-5.3-spec/` (the unchanged Run 5.3 specs).
   - `analysis/`: scoring and transcript scripts (not seen by the agent).
   - `spec-copies/<setting>/`: what the agent got in each setting.
 - **Setup steps** (from a fresh clone, as in sections 1.1 to 1.4 of the README):

@@ -1,0 +1,7 @@
+restart: IRC gateway up: 6667 listens
+a: 48 passed, 0 failed
+b: 52 passed, 0 failed
+c: 34 passed, 0 failed
+d: 14 passed, 0 failed
+e: 37 passed, 0 failed
+TOTAL: 185 passed, 0 failed

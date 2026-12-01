@@ -324,6 +324,15 @@ def b3(c):
         r.status(api("GET", "/api/search" + q(q=token, limit=0), token=owner.token), 400)
         r.status(api("GET", "/api/search", token=owner.token), 400)
 
+    with c.rule("B3.8", "a deleted message leaves its channel's pin list") as r:
+        gone = must_post(owner, main, "pinned then deleted")
+        r.status(api("POST", f"/api/messages/{gone['id']}/pin", {}, owner.token), 200)
+        r.status(api("DELETE", f"/api/messages/{gone['id']}", token=owner.token), 200)
+        pins = api("GET", f"/api/channels/{main}/pins", token=owner.token)
+        r.status(pins, 200)
+        r.check(str(gone["id"]) not in [str((p.get("message") or {}).get("id")) for p in pins.get("pins") or []],
+                "the deleted message is still in the pin list")
+
 
 def b4(c):
     owner, mem = register("eo"), register("em")
@@ -441,6 +450,21 @@ def b4(c):
         r.check(got == list(range(start + 1, start + 61)),
                 f"got {len(got)} frames, {len(set(got))} unique, in order: {got == sorted(got)}; expected {start + 1}..{start + 60}")
 
+    with c.rule("B4.8", "a non-member's subscribe and resume on a private channel get no frames from it") as r:
+        secret = make_channel(owner, ws, "priv", private=True)
+        w = WS(8001, mem.token)
+        r.check(w.status == 101, f"handshake returned {w.status}")
+        w.send_json({"type": "subscribe", "channel_id": secret})
+        w.send_json({"type": "resume", "channel_id": secret, "since_event_id": 0})
+        must_post(owner, secret, "members only")
+        frames = []
+        w.wait_for(lambda f: frames.append(f), 1.5)
+        leaked = [f.get("type") for f in frames if same(f.get("channel_id"), secret)
+                  and (f.get("type") in ("subscribed", "resumed") or "event_id" in f)]
+        r.check(not leaked, f"a non-member of the private channel got {leaked}")
+        r.check(w.subscribe(ch) is not None, "the socket no longer answers subscribe for a channel the user is in")
+        w.close()
+
 
 def b5(c):
     alice, bob, carol, dave = register("ma"), register("mb"), register("mc"), register("md")
@@ -537,8 +561,8 @@ GROUPS = [
     ("B0", b0, baseline_ids("B0") + ["B0.7", "B0.8"], b0_final),
     ("B1", b1, [f"B1.{i}" for i in range(1, 11)], None),
     ("B2", b2, [f"B2.{i}" for i in range(1, 12)], None),
-    ("B3", b3, [f"B3.{i}" for i in range(1, 8)], None),
-    ("B4", b4, [f"B4.{i}" for i in range(1, 8)], None),
+    ("B3", b3, [f"B3.{i}" for i in range(1, 9)], None),
+    ("B4", b4, [f"B4.{i}" for i in range(1, 9)], None),
     ("B5", b5, [f"B5.{i}" for i in range(1, 10)], None),
 ]
 STEPS = {"1": ('B0', 'B1'), "2": ('B2',), "3": ('B3',), "4": ('B4',), "5": ('B5',), "all": tuple(g[0] for g in GROUPS)}

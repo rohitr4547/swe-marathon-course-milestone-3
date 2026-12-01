@@ -14,8 +14,9 @@ PLATFORM="${2:?platform: openai or bedrock}"
 REPEAT="${3:?repeat number}"
 
 LOCK="$REPO/analysis/.running-setting"
-if [ -f "$LOCK" ] && [ "$(cut -d' ' -f1 "$LOCK")" != "$SETTING" ]; then
-  echo "run_setting: a '$(cut -d' ' -f1 "$LOCK")' run is going; wait for it before running '$SETTING'" >&2
+running="$(head -1 "$LOCK" 2>/dev/null | cut -d' ' -f1 || true)"
+if [ -n "$running" ] && [ "$running" != "$SETTING" ]; then
+  echo "run_setting: a '$running' run is going; wait for it before running '$SETTING'" >&2
   exit 1
 fi
 echo "$SETTING $$" >> "$LOCK"

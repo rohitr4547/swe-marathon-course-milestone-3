@@ -20,7 +20,7 @@ FINAL = REPO / "tasks/slack-clone-course/course-staff-files/final_task"
 CONFIGS = [FINAL / f"agent_llm_config/mswea-{p}-gpt-5.6-luna-no-reasoning.yaml" for p in ("openai", "bedrock")]
 CONFIG = CONFIGS[0]
 SPECS = FINAL / "environment/milestone-specs/milestone-3-specs"
-M2_SPEC = HERE / "m2-run-5.3-spec"
+M2_SPEC = HERE / "m2-combined-spec"
 TOOLS = ["api-coverage", "coldstart", "uicheck"]
 OFF = dict(context_manager=False, tools=[], submit_guard=False, loop_breaker=False, spec=None)
 ALL = dict(context_manager=True, tools=TOOLS, submit_guard=True, loop_breaker=True, spec=None)

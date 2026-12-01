@@ -226,6 +226,41 @@ def app_processes() -> dict[str, list[int]]:
     return groups
 
 
+def undeclared_imports() -> list[str]:
+    """Third-party modules /app imports whose package is neither in requirements.txt nor required by one that is."""
+    import ast
+    from importlib import metadata
+
+    norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
+    req = APP / "requirements.txt"
+    todo = [m.group(0) for line in (req.read_text().splitlines() if req.exists() else [])
+            if (m := re.match(r"[A-Za-z0-9][\w.-]*", line.strip()))]
+    declared = set()
+    while todo:
+        name = norm(todo.pop())
+        if name in declared:
+            continue
+        declared.add(name)
+        try:
+            todo += [re.match(r"[\w.-]+", r).group(0) for r in metadata.requires(name) or [] if "extra ==" not in r]
+        except metadata.PackageNotFoundError:
+            pass
+    files = [f for f in APP.rglob("*.py") if not {"node_modules", "venv", ".venv"} & set(f.relative_to(APP).parts)]
+    local = {f.stem for f in files} | {d.name for d in APP.iterdir() if d.is_dir()}
+    owners, bad = metadata.packages_distributions(), set()
+    for f in files:
+        try:
+            nodes = list(ast.walk(ast.parse(f.read_text(errors="replace"))))
+        except SyntaxError:
+            continue
+        mods = [a.name for n in nodes if isinstance(n, ast.Import) for a in n.names]
+        mods += [n.module for n in nodes if isinstance(n, ast.ImportFrom) and n.module and not n.level]
+        for top in {m.split(".")[0] for m in mods} - local - set(sys.stdlib_module_names):
+            if not ({norm(d) for d in owners.get(top, [top])} & declared):
+                bad.add(f"{top} ({f.relative_to(APP)})")
+    return sorted(bad)
+
+
 def coldstart(argv: list[str]) -> int:
     results = []
 
@@ -237,6 +272,9 @@ def coldstart(argv: list[str]) -> int:
     if not (APP / "start.sh").exists():
         print("COLDSTART: /app/start.sh does not exist")
         return 1
+    missing = undeclared_imports()
+    record(not missing, "every third-party import is covered by /app/requirements.txt (all the grader installs)",
+           "not listed: " + ", ".join(missing) if missing else "")
     dupes = {c: p for c, p in app_processes().items() if len(p) > 1}
     for c, p in dupes.items():
         print(f"WARN {len(p)} copies of the same app process before restart (pids {p}): {c}")

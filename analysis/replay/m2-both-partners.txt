@@ -61,6 +61,7 @@ final_task__ka5iWQR      148    2.683    1.169    56%        -        -   142803
 final_task__qZH7U9c      156    2.639    1.224    54%        -        -   124588       4     0
 
 runs: 56 | total full-price cost $77.12 -> $40.16 with the context manager (48% less)
+with ideal prompt caching: $10.96 -> $8.75 (+20% saved)
 runs over the $3 cap: 2 without -> 0 with the context manager
 runs with >= 100 steps: 30, median saving 49%
 runs where the loop breaker would have fired: 16 (27 notes; kinds: ['the same output'])
