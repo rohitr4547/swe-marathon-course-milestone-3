@@ -1,0 +1,50 @@
+BEHAVIOUR [contract] POST /api/workspaces with slug "Bad Slug": got 201, the task says 400
+    rule:     "`slug` is kebab-case (regex `^[a-z0-9-]{2,32}$`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] creating a channel with a 251-character topic: got 201, the task says 400
+    rule:     "`topic` is a string up to 250 chars (longer → `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating a private channel: got 201, the task says 403
+    rule:     "Regular `member`s can create public channels but cannot create private ones (→ `403` for `{is_private: true}`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating an invitation: got 404, the task says 403
+    rule:     "`POST /api/workspaces/{slug}/invitations` — admin/owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] 3 problems of one kind:
+    - history with limit=0: got 200, the task says 400
+    - history with limit=201: got 200, the task says 400
+    - history with a malformed cursor: got 200, the task says 400
+    rule:     "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/channels/{id}/read: got 404, the task says 200
+    rule:     "returns `200 {read_state:{channel_id, last_read_event_id, unread_count, mention_count}}`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/search gave 404 without results/next_cursor
+    rule:     "returns `200 {results, next_cursor}` newest-first"
+    remedy:   return {results, next_cursor}
+BEHAVIOUR [contract] a member archiving a channel: got 404, the task says 403
+    rule:     "workspace-owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [api] 16 problems of one kind:
+    - GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+    - GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/channels/{id}/read  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 405 method not allowed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/invitations/{code}/accept  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/channels/{id}/unarchive  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/leave  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/archive  [Channels] -> 404 not routed
+    ... and 2 more
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [api] POST /api/files  -> 500 (crashed on a request with an empty body)
+    rule:     "`400` on validation"
+    remedy:   an empty body must get a 4xx answer; find the exception in the node log
+AIRLOCK: 0 setup, 27 behaviour problem(s); areas checked: start, api, contract, ui
+EXIT 1

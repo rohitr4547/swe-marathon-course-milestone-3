@@ -1,0 +1,2 @@
+setting	repeat	job	steps	cost	exit	runs airlock	runs oracle.py	runs spec checks	runs notes writes	gc messages	gc tokens freed	compactions	stub commands	airlock verdicts	submitted with failures	last results
+all	2	2026-12-01__21-49-38	371	3.003	LimitsExceeded	44	72	0	0	292	278299	4	0	refused	did not submit	oracle.py: ORACLE: 12 held, 0 violated, 4 not reached | airlock: AIRLOCK: 0 setup, 20 behaviour problem(s); areas checked: start, api, ui, spec

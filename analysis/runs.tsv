@@ -1,0 +1,15 @@
+setting	repeat	platform	job	cost_usd	run_exit	note
+all	1	openrouter	2026-12-01__22-19-20	1.181	0	Airlock v1 (no contract area, opens at $2.60): superseded, rerun with v2
+all	2	openrouter	2026-12-01__21-49-38	3.003	0	Airlock v1 (no contract area, opens at $2.60): superseded, rerun with v2
+baseline	1	openrouter	2026-12-01__22-45-38	0.136	1	
+baseline	2	openrouter	2026-12-01__22-47-08	0.134	1	
+oracle	1	openrouter	2026-12-01__22-52-56	0.01	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+oracle	2	openrouter	2026-12-01__22-54-26	1.172	1	
+airlock	1	openrouter	2026-12-01__23-10-35	0.22	1	Airlock v1 (no contract area, opens at $2.60): superseded, rerun with v2
+airlock	2	openrouter	2026-12-01__23-12-05	0.19	1	Airlock v1 (no contract area, opens at $2.60): superseded, rerun with v2
+memory	2	openrouter	2026-12-01__23-21-32	0.392	1	
+memory	1	openrouter	2026-12-01__23-20-02	0.463	1	
+oracle	3	openrouter	2026-12-01__23-33-47	0.01	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+m2-all	1	openrouter	2026-12-01__23-36-55	2.155	1	Airlock v1 (no contract area, opens at $2.60): superseded, rerun with v2
+m2-all	2	openrouter	2026-12-01__23-38-24	2.633	1	Airlock v1 (no contract area, opens at $2.60): superseded, rerun with v2
+baseline	3	openrouter	2026-12-02__00-10-36	0.35	1	

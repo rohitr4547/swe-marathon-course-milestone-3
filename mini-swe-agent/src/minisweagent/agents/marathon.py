@@ -42,8 +42,9 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     airlock: bool = False
     airlock_max_refusals: int = 3
     airlock_min_seconds_left: int = 420
-    airlock_max_cost: float = 2.6
-    """The airlock accepts any submission once the run has cost this much (the run's cap is $3)."""
+    airlock_max_cost: float = 2.2
+    """The airlock accepts any submission once the run has cost this much (the run's cap is $3), so that a refusal always
+    leaves enough budget to act on it."""
     agent_timeout_seconds: int = 3000
     task_file: str = "/tmp/mswea_task.md"
 

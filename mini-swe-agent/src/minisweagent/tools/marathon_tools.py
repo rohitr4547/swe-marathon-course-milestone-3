@@ -536,7 +536,7 @@ STAMP = Path("/tmp/airlock.stamp")
 def changed_areas() -> set[str]:
     """Which areas the files changed since the last run belong to (everything, the first time)."""
     if not STAMP.exists():
-        return {"start", "api", "ui", "spec"}
+        return {"start", "api", "contract", "ui", "spec"}
     since, areas = STAMP.stat().st_mtime, set()
     for f in APP.rglob("*"):
         if not f.is_file() or {"data", "node_modules", "__pycache__"} & set(f.parts) or f.stat().st_mtime <= since:
@@ -544,14 +544,160 @@ def changed_areas() -> set[str]:
         if f.suffix in (".html", ".js", ".css"):
             areas.add("ui")
         elif f.suffix == ".py":
-            areas |= {"start", "api", "spec"} | ({"ui"} if "data-testid" in f.read_text(errors="replace") else set())
+            areas |= {"start", "api", "contract", "spec"} | ({"ui"} if "data-testid" in f.read_text(errors="replace") else set())
         elif f.name in ("start.sh", "requirements.txt"):
-            areas |= {"start", "api"}
+            areas |= {"start", "api", "contract"}
     return areas
+
+
+FIELDS = {  # objects whose fields the task lists ("carries at least ...")
+    "user": ("UserObj` carries at least", {"id", "username", "display_name", "timezone", "avatar_url", "status_text", "status_emoji"}),
+    "workspace": ("WorkspaceObj` carries at least", {"id", "slug", "name", "owner_id", "join_mode"}),
+    "channel": ("ChannelObj` carries at least", {"id", "workspace_id", "name", "is_private", "is_dm", "topic", "is_archived"}),
+    "message": ("MessageObj` carries at least", {"id", "channel_id", "author_id", "author", "body", "parent_id", "reply_count",
+                                                 "created_at", "edited_at", "files", "reactions", "mentions"}),
+    "read_state": ("returns `200 {read_state:{channel_id, last_read_event_id, unread_count, mention_count}}`",
+                   {"channel_id", "last_read_event_id", "unread_count", "mention_count"}),
+}
+
+
+def behaviour_contract() -> tuple[list[dict], str]:
+    """Behaviour the task states literally (status codes, object fields, roles, pagination, Redis), on fresh users and data.
+    Returns (problems, why not judged). Every problem names the task sentence it rests on."""
+    problems, port, silent = [], 8000, []
+
+    def bad(what: str, rule: str, remedy: str):
+        problems.append({"kind": BEHAVIOUR, "what": what[:300], "rule": rule, "remedy": remedy, "evidence": []})
+
+    def call(method, path, body=None, token=None):
+        st, _, txt = http(method, port, path, body, token, timeout=5)
+        return st, as_json(txt) if isinstance(as_json(txt), dict) else {}
+
+    def expect(what, got, want, rule, remedy="return the status code the task gives for this case"):
+        if got == 0:  # no answer in time is not a wrong answer; say so instead of refusing for it
+            silent.append(what)
+        elif got not in (want if isinstance(want, tuple) else (want,)):
+            bad(f"{what}: got {got}, the task says {want}", rule, remedy)
+
+    def fields(kind, obj, where):
+        rule, want = FIELDS[kind]
+        missing = sorted(want - set(obj)) if isinstance(obj, dict) else sorted(want)
+        if missing:
+            bad(f"{where}: the {kind} object lacks {', '.join(missing)}", rule, f"add the missing fields to every {kind} the API returns")
+
+    if http("GET", port, "/api/health")[0] == 0:
+        return [], "the cluster is not answering on :8000"
+    users = []
+    for _ in range(3):
+        name = f"ctr_{rand()}"
+        st, j = call("POST", "/api/auth/register", {"username": name, "password": "contract-pass-1", "display_name": name})
+        if st not in (200, 201) or not j.get("token"):
+            return [], f"registering a user returned {st}, so the contract could not be checked (fix register first)"
+        users.append((name, j["token"], (j.get("user") or {}).get("id")))
+    (ann, at, aid), (bob, bt, bid), (_, ct, cid) = users
+    fields("user", call("GET", "/api/auth/me", token=at)[1].get("user"), "GET /api/auth/me")
+    expect("register with a username taken", call("POST", "/api/auth/register", {"username": ann, "password": "contract-pass-1"})[0], 409,
+           "Duplicate `username` → `409`.")
+    expect("register with a space in the username", call("POST", "/api/auth/register", {"username": "a b" + rand(), "password": "contract-pass-1"})[0],
+           400, "Invalid username (e.g. contains a space) or short password → `400`.")
+    expect("register with a 7-character password", call("POST", "/api/auth/register", {"username": "s" + rand(), "password": "1234567"})[0], 400,
+           "Invalid username (e.g. contains a space) or short password → `400`.")
+    expect("login with a wrong password", call("POST", "/api/auth/login", {"username": ann, "password": "wrong-password"})[0], 401, "Wrong password → `401`.")
+    expect("GET /api/auth/me with a bad token", call("GET", "/api/auth/me", token="bogus" + rand(16))[0], 401, "Missing or invalid token → `401`.")
+    slug = f"ctr-{rand()}"
+    st, j = call("POST", "/api/workspaces", {"slug": slug, "name": "Contract"}, at)
+    if st not in (0, 201):
+        expect("POST /api/workspaces", st, 201, "Returns `201 {workspace, general_channel}`")
+    if st != 201 or not isinstance(j.get("general_channel"), dict):
+        why = "got no answer in time" if st == 0 else f"returned {st}"
+        return problems, f"creating a workspace {why}, so the rest of the contract could not be checked"
+    fields("workspace", j.get("workspace"), "POST /api/workspaces")
+    if (j.get("workspace") or {}).get("join_mode") != "open":
+        bad("a new workspace's join_mode is not \"open\"", "defaults to `\"open\"` on creation", "default join_mode to open")
+    general = j["general_channel"]["id"]
+    expect("POST /api/workspaces with a slug already taken", call("POST", "/api/workspaces", {"slug": slug, "name": "x"}, at)[0], 409,
+           "Duplicate `slug` → `409`.")
+    expect("POST /api/workspaces with slug \"Bad Slug\"", call("POST", "/api/workspaces", {"slug": "Bad Slug", "name": "x"}, at)[0], 400,
+           "`slug` is kebab-case (regex `^[a-z0-9-]{2,32}$`)")
+    st, j = call("POST", f"/api/workspaces/{slug}/channels", {"name": "c-" + rand()}, at)
+    expect("POST /api/workspaces/{slug}/channels", st, 201, "Returns `201 {channel}`.")
+    chan = j.get("channel") or {}
+    fields("channel", chan, "POST /api/workspaces/{slug}/channels")
+    if chan and chan.get("topic") != "":
+        bad("a new channel's topic is not \"\"", "defaults to `\"\"` on a freshly created channel", "default topic to an empty string")
+    if chan:
+        expect("creating a channel with a name already used", call("POST", f"/api/workspaces/{slug}/channels", {"name": chan.get("name")}, at)[0], 409,
+               "Duplicate `name` within the workspace → `409`.")
+    expect("creating a channel with a 251-character topic", call("POST", f"/api/workspaces/{slug}/channels", {"name": "t-" + rand(), "topic": "x" * 251}, at)[0],
+           400, "`topic` is a string up to 250 chars (longer → `400`)")
+    for token in (bt, ct):
+        call("POST", f"/api/channels/{general}/join", {}, token)
+    expect("a member creating a private channel", call("POST", f"/api/workspaces/{slug}/channels", {"name": "p-" + rand(), "is_private": True}, bt)[0], 403,
+           "Regular `member`s can create public channels but cannot create private ones (→ `403` for `{is_private: true}`)")
+    expect("a member creating an invitation", call("POST", f"/api/workspaces/{slug}/invitations", {}, bt)[0], 403,
+           "`POST /api/workspaces/{slug}/invitations` — admin/owner only")
+    st, j = call("POST", f"/api/channels/{general}/messages", {"body": "contract " + rand()}, at)
+    expect("POST /api/channels/{id}/messages", st, 201, "Returns `201 {message}`.")
+    msg = j.get("message") or {}
+    fields("message", msg, "POST /api/channels/{id}/messages")
+    if msg and not re.search(r"(Z|[+-]00:?00)$", str(msg.get("created_at", ""))):
+        bad(f"created_at {msg.get('created_at')!r} is not a UTC timestamp", "Timestamps are RFC 3339 / ISO 8601 UTC strings", "format times as UTC, e.g. 2026-05-16T08:07:34.123Z")
+    expect("posting an empty body", call("POST", f"/api/channels/{general}/messages", {"body": ""}, at)[0], 400, "Empty body → `400`.")
+    if msg.get("id") is not None:
+        mid = msg["id"]
+        expect("editing someone else's message", call("PATCH", f"/api/messages/{mid}", {"body": "x"}, bt)[0], 403, "author-only")
+        expect("a member deleting someone else's message", call("DELETE", f"/api/messages/{mid}", None, bt)[0], 403, "author or workspace owner")
+        st, j = call("POST", f"/api/messages/{mid}/reactions", {"emoji": "👍"}, bt)
+        expect("POST /api/messages/{id}/reactions", st, 200, "returns `200 {reactions}` even on first insert")
+        if st == 200 and not (isinstance(j.get("reactions"), list) and j["reactions"] and {"emoji", "count", "user_ids"} <= set(j["reactions"][0])):
+            bad("the reactions list lacks emoji/count/user_ids", "`reactions` is `[{emoji, count, user_ids}]`.", "return reactions in the task's shape")
+    st, j = call("GET", f"/api/channels/{general}/messages?limit=1", None, at)
+    expect("GET /api/channels/{id}/messages?limit=1", st, 200, "returns `200 {messages, next_cursor}` newest-first")
+    if st == 200 and not ("messages" in j and "next_cursor" in j):
+        bad("history lacks messages or next_cursor", "adds a top-level `next_cursor` field to its envelope", "return {messages, next_cursor}")
+    for q, what in (("limit=0", "limit=0"), ("limit=201", "limit=201"), ("cursor=%25%25not-a-cursor", "a malformed cursor")):
+        expect(f"history with {what}", call("GET", f"/api/channels/{general}/messages?{q}", None, at)[0], 400,
+               "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`.")
+    expect("GET /api/users/{unknown id}", call("GET", "/api/users/987654321", None, at)[0], 404, "`404` on unknown id")
+    expect("GET /api/channels/{unknown id}/messages", call("GET", "/api/channels/987654321/messages", None, at)[0], 404, "`404` on unknown id")
+    st, j = call("GET", f"/api/channels/{general}/read", None, bt)
+    expect("GET /api/channels/{id}/read", st, 200, "returns `200 {read_state:{channel_id, last_read_event_id, unread_count, mention_count}}`")
+    if st == 200:
+        fields("read_state", j.get("read_state"), "GET /api/channels/{id}/read")
+    st, j = call("POST", "/api/dms", {"user_id": bid}, at)
+    st2, j2 = call("POST", "/api/dms", {"user_id": aid}, bt)
+    if st != 200 or st2 != 200 or j.get("channel_id") is None or j.get("channel_id") != j2.get("channel_id"):
+        bad(f"POST /api/dms gave {st} {j.get('channel_id')!r} one way and {st2} {j2.get('channel_id')!r} the other",
+            "Returns `200 {channel_id}`; the same channel id is returned in both directions", "look up the DM by the pair of users, in either order")
+    st, j = call("GET", "/api/search?q=contract", None, at)
+    if st != 200 or not ("results" in j and "next_cursor" in j):
+        bad(f"GET /api/search gave {st} without results/next_cursor", "returns `200 {results, next_cursor}` newest-first", "return {results, next_cursor}")
+    if chan.get("id") is not None:
+        cid2 = chan["id"]
+        expect("a member archiving a channel", call("POST", f"/api/channels/{cid2}/archive", {}, bt)[0], 403, "workspace-owner only")
+        if call("POST", f"/api/channels/{cid2}/archive", {}, at)[0] == 200:
+            expect("posting to an archived channel", call("POST", f"/api/channels/{cid2}/messages", {"body": "x"}, at)[0], 423,
+                   "Writes to an archived channel return `423`.")
+            call("POST", f"/api/channels/{cid2}/unarchive", {}, at)
+    try:
+        with socket.create_connection(("127.0.0.1", 6379), timeout=1.5) as s:
+            s.sendall(b"PING\r\n")
+            pong = s.recv(64)
+    except OSError as e:
+        pong = str(e).encode()
+    if b"PONG" not in pong:
+        bad("nothing answers PING on 127.0.0.1:6379", "The cluster must run a local Redis pub/sub daemon on `127.0.0.1:6379`",
+            "start redis-server from start.sh and restart it when it dies")
+    return problems, (f"no answer within 5 s, so not judged: {'; '.join(silent)}" if silent else "")
 
 
 def findings(area: str) -> tuple[list[dict], str]:
     """(problems, why the area could not be judged)"""
+    if area == "contract":
+        try:
+            return behaviour_contract()
+        except Exception as e:  # a crash of the check itself says nothing about the app
+            return [], f"the contract check crashed: {type(e).__name__}: {str(e)[:200]}"
     if area == "spec":
         oracle = Path("/spec/oracle/oracle.py")
         if not oracle.exists():
@@ -597,15 +743,15 @@ def findings(area: str) -> tuple[list[dict], str]:
 
 
 def airlock(argv: list[str]) -> int:
-    if set(argv) - {"all", "start", "api", "ui", "spec"}:
-        sys.exit("usage: airlock [all|start|api|ui|spec ...]   (no argument: the areas you changed since the last run)")
-    areas = {"start", "api", "ui", "spec"} if "all" in argv else set(argv) or changed_areas()
+    if set(argv) - {"all", "start", "api", "contract", "ui", "spec"}:
+        sys.exit("usage: airlock [all|start|api|contract|ui|spec ...]   (no argument: the areas you changed since the last run)")
+    areas = {"start", "api", "contract", "ui", "spec"} if "all" in argv else set(argv) or changed_areas()
     if not areas:
         print("AIRLOCK: nothing in /app changed since the last run")
         return 0
     started = time.time()
     problems, unclear, ran = [], [], []
-    for area in ("start", "api", "ui", "spec"):
+    for area in ("start", "api", "contract", "ui", "spec"):
         if area not in areas or (area == "spec" and not Path("/spec/oracle/oracle.py").exists()):
             continue
         if left() < 5:
@@ -623,7 +769,7 @@ def airlock(argv: list[str]) -> int:
     grouped = {}
     for f in problems:
         grouped.setdefault((f["kind"], f["area"], f["rule"], f["remedy"]), []).append(f)
-    ordered = sorted(grouped.items(), key=lambda g: (g[0][0] != SETUP, ["start", "spec", "api", "ui"].index(g[0][1])))
+    ordered = sorted(grouped.items(), key=lambda g: (g[0][0] != SETUP, ["start", "contract", "spec", "api", "ui"].index(g[0][1])))
     for (kind, area, rule, remedy), fs in ordered[:12]:
         print(f"{kind} [{area}] " + (fs[0]["what"] if len(fs) == 1 else f"{len(fs)} problems of one kind:"))
         for f in fs[:14] if len(fs) > 1 else []:
@@ -645,5 +791,5 @@ def airlock(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] != "airlock":
-        sys.exit(f"usage: {sys.argv[0]} airlock [all|start|api|ui|spec ...]")
+        sys.exit(f"usage: {sys.argv[0]} airlock [all|start|api|contract|ui|spec ...]")
     sys.exit(airlock(sys.argv[2:]))

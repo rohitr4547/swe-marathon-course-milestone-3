@@ -1,0 +1,30 @@
+<unknown>:163: SyntaxWarning: invalid escape sequence '\s'
+BEHAVIOUR [start] node 8001 comes back by itself (start.sh must supervise it): after 62.5s
+    rule:     "The killed node must come back without any external action within 60 s"
+    remedy:   start.sh must notice a dead node and start it again
+BEHAVIOUR [api] 10 problems of one kind:
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/channels/{id}/unarchive  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/leave  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/archive  [Channels] -> 404 not routed
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [ui] 7 problems of one kind:
+    - 2 elements share data-testid='channel-settings-btn' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='channel-topic-input' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='channel-topic-submit' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='channel-settings-title' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='channel-members-list' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='channel-settings-close' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='workspace-general-submit' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    rule:     "**`data-testid` selectors** are pinned for these elements"
+    remedy:   the named elements must be in the HTML that `/` serves, once each
+NOT JUDGED contract: creating a workspace got no answer in time, so the rest of the contract could not be checked
+AIRLOCK: 0 setup, 18 behaviour problem(s); areas checked: start, api, contract, ui; some areas not judged
+EXIT 1

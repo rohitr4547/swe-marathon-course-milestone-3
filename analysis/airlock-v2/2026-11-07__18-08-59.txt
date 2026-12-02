@@ -1,0 +1,29 @@
+BEHAVIOUR [contract] creating a channel with a 251-character topic: got 201, the task says 400
+    rule:     "`topic` is a string up to 250 chars (longer → `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating a private channel: got 201, the task says 403
+    rule:     "Regular `member`s can create public channels but cannot create private ones (→ `403` for `{is_private: true}`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating an invitation: got 404, the task says 403
+    rule:     "`POST /api/workspaces/{slug}/invitations` — admin/owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [api] 7 problems of one kind:
+    - GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - PATCH  /api/users/me  [Profiles] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [api] 2 problems of one kind:
+    - PATCH  /api/workspaces/{slug}/groups/{handle}  [User groups, invitations, roles] -> 0 no answer
+    - POST   /api/files  [Files] -> 0 no answer
+    rule:     "`400` on validation"
+    remedy:   the request hung or dropped the connection; find the exception or lock in the node log
+BEHAVIOUR [ui] a valid token does not sign the UI in (neither /?token=<token> nor localStorage huddle.token hides the auth form); the grader needs one of them
+    rule:     "supporting any one of those is sufficient"
+    remedy:   accept one of the token sources the task lists and hide the auth form
+AIRLOCK: 0 setup, 13 behaviour problem(s); areas checked: start, api, contract, ui
+EXIT 1

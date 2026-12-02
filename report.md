@@ -42,14 +42,20 @@ or an outside service, and none contains app code.
 
 - **What it is:** an `airlock` command, and the same checks enforced by the harness when the agent submits.
   - *Checks:* `start` restarts the app as the grader does (empty data, only `start.sh`) and tests boot, health, dependencies, a smoke
-    test across nodes and recovery of a killed node; `api` probes the 42 routes of the API contract with real ids; `ui` opens
-    the page in headless Chromium and checks pinned hooks, button roles and colours, sign-in and errors; `spec` runs Oracle
-    when `/spec/oracle` exists.
+    test across nodes and recovery of a killed node; `api` probes the 42 routes of the API contract with real ids; `contract`
+    checks behaviour the task states literally, each check citing its sentence: status codes for bad input, unknown ids,
+    duplicates and forbidden roles, the fields each object must carry, pagination limits, archived channels, DMs, search and
+    Redis on 6379; `ui` opens the page in headless Chromium and checks pinned hooks, button roles and colours, sign-in and
+    errors; `spec` runs Oracle when `/spec/oracle` exists.
   - *Report:* each problem has its evidence, the task sentence and a remedy. Problems are either **setup** (the app does not
     start cleanly) or **behaviour**; setup problems stop the other checks, whose failures would mean nothing. A check that
     could not run is listed as "not judged" and never refuses a submission by itself.
   - *Scope:* without arguments it checks only the areas changed since its last run.
-  - *Enforcement:* a submission with problems is refused, at most three times, and never with under 7 minutes left or after $2.60.
+  - *Enforcement:* a submission with problems is refused, at most three times, and never with under 7 minutes left or after $2.20,
+    so that a refusal always leaves budget to act on it.
+  - *Version 2:* the first version had no `contract` area and stopped refusing only at $2.60. In its first runs it passed a
+    262-line app built in 6 minutes, because every route existed and answered, and it refused one submission at $2.57, after which
+    the run hit the $3 cap without submitting again. Those runs are kept and marked in `analysis/runs.tsv` but not used below.
 - **Why/how it is new:** earlier milestones could only ask the agent, in the spec, to run checks before submitting; `ready.sh` in
   milestone 2 listed unpassed checks but could be ignored. Airlock is part of the agent, works with an empty `/spec`, and is enforced
   by the harness. On 43 saved apps it accepted 6 and refused 37 (many of those runs built only some components by design). The split

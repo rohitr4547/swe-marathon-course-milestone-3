@@ -36,7 +36,9 @@ if [ -z "$job" ] || [ ! -d "$STUDENT/../jobs/$job" ]; then
 fi
 printf 'setting=%s\nplatform=%s\nrepeat=%s\nagent_config_sha256=%s\n' "$SETTING" "$PLATFORM" "$REPEAT" "$sum" \
   > "$STUDENT/../jobs/$job/SETTING"
-cost="$(grep -o 'COST: total=\$[0-9.]*' "/tmp/m3-run-$SETTING-$REPEAT.log" | tail -1 | sed 's/.*\$//')"
+# A run that ends without a COST line (e.g. at the cost cap) must still be recorded, so a missing match is not fatal.
+cost="$(grep -o 'COST: total=\$[0-9.]*' "/tmp/m3-run-$SETTING-$REPEAT.log" | tail -1 | sed 's/.*\$//' || true)"
+[ -n "$cost" ] || cost="$(python3 -c 'import json,glob,sys; t=json.load(open(glob.glob(sys.argv[1] + "/*/agent/mini-swe-agent.trajectory.json")[0])); print(round(t["info"]["model_stats"]["instance_cost"], 3))' "$STUDENT/../jobs/$job" 2>/dev/null || true)"
 [ -f "$REPO/analysis/runs.tsv" ] || printf 'setting\trepeat\tplatform\tjob\tcost_usd\trun_exit\n' > "$REPO/analysis/runs.tsv"
 printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$SETTING" "$REPEAT" "$PLATFORM" "$job" "${cost:-?}" "$status" >> "$REPO/analysis/runs.tsv"
 echo "run_setting: $SETTING repeat $REPEAT -> jobs/$job (cost \$${cost:-?}, exit $status)"

@@ -1,0 +1,7 @@
+job	why it is not a run
+2026-12-01__19-30-51	harbor could not import mini_swe_agent_local (stale .venv); no trial, no model call
+2026-12-01__19-31-48	image build passed the task's 1200 s build timeout (Playwright downloads failing); no trial, no model call
+2026-12-01__21-45-39	harbor could not import mini_swe_agent_local (.pth files hidden by macOS); no trial, no model call
+2026-12-01__21-47-09	harbor could not import mini_swe_agent_local (.pth files hidden by macOS); no trial, no model call
+2026-12-01__21-48-07	harbor could not import mini_swe_agent_local (.pth files hidden by macOS); no trial, no model call
+2026-12-02__00-25-03	airlock repeat 3, stopped by us partway (runs paused to fix Airlock); incomplete

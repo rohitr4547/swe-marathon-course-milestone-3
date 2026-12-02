@@ -1,0 +1,10 @@
+BEHAVIOUR [ui] 2 problems of one kind:
+    - 52 pinned data-testid(s) missing from the initial HTML: auth-form, auth-submit, auth-toggle, workspace-create-form, empty-state-create-workspace, join-workspace-form, join-workspace-submit, channel-li
+    - DOM id(s) missing from the initial HTML: auth-modal, create-channel-modal, channel-settings-modal, workspace-settings-modal, create-invitation-form
+    rule:     "**`data-testid` selectors** are pinned for these elements"
+    remedy:   the named elements must be in the HTML that `/` serves, once each
+BEHAVIOUR [ui] request: 404 GET ?token=rc9kmt1OmgDBHplsVbCe2K28ASoHARjp
+    rule:     "The UI must be drivable by automated browsers"
+    remedy:   the page requests something the server does not answer
+AIRLOCK: 0 setup, 3 behaviour problem(s); areas checked: start, api, contract, ui
+EXIT 1

@@ -1,0 +1,43 @@
+BEHAVIOUR [contract] GET /api/auth/me: the user object lacks avatar_url, status_emoji, status_text, timezone
+    rule:     "UserObj` carries at least"
+    remedy:   add the missing fields to every user the API returns
+BEHAVIOUR [contract] POST /api/workspaces: the workspace object lacks join_mode
+    rule:     "WorkspaceObj` carries at least"
+    remedy:   add the missing fields to every workspace the API returns
+BEHAVIOUR [contract] a new workspace's join_mode is not "open"
+    rule:     "defaults to `"open"` on creation"
+    remedy:   default join_mode to open
+BEHAVIOUR [contract] POST /api/workspaces with a slug already taken: got 500, the task says 409
+    rule:     "Duplicate `slug` → `409`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] POST /api/workspaces with slug "Bad Slug": got 201, the task says 400
+    rule:     "`slug` is kebab-case (regex `^[a-z0-9-]{2,32}$`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] POST /api/workspaces/{slug}/channels: the channel object lacks is_archived, is_dm, is_private
+    rule:     "ChannelObj` carries at least"
+    remedy:   add the missing fields to every channel the API returns
+BEHAVIOUR [contract] creating a channel with a name already used: got 500, the task says 409
+    rule:     "Duplicate `name` within the workspace → `409`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] creating a channel with a 251-character topic: got 201, the task says 400
+    rule:     "`topic` is a string up to 250 chars (longer → `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating a private channel: got 201, the task says 403
+    rule:     "Regular `member`s can create public channels but cannot create private ones (→ `403` for `{is_private: true}`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] the reactions list lacks emoji/count/user_ids
+    rule:     "`reactions` is `[{emoji, count, user_ids}]`."
+    remedy:   return reactions in the task's shape
+BEHAVIOUR [contract] 3 problems of one kind:
+    - history with limit=0: got 200, the task says 400
+    - history with limit=201: got 200, the task says 400
+    - history with a malformed cursor: got 200, the task says 400
+    rule:     "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/channels/{unknown id}/messages: got 200, the task says 404
+    rule:     "`404` on unknown id"
+    remedy:   return the status code the task gives for this case
+... and 7 more kinds of problem; fix the ones above first
+NOT JUDGED contract: no answer within 5 s, so not judged: a member creating an invitation; a member archiving a channel
+AIRLOCK: 0 setup, 43 behaviour problem(s); areas checked: start, api, contract, ui; some areas not judged
+EXIT 1

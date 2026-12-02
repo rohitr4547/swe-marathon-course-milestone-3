@@ -1,0 +1,57 @@
+BEHAVIOUR [contract] creating a channel with a 251-character topic: got 201, the task says 400
+    rule:     "`topic` is a string up to 250 chars (longer → `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating a private channel: got 201, the task says 403
+    rule:     "Regular `member`s can create public channels but cannot create private ones (→ `403` for `{is_private: true}`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating an invitation: got 404, the task says 403
+    rule:     "`POST /api/workspaces/{slug}/invitations` — admin/owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] editing someone else's message: got 404, the task says 403
+    rule:     "author-only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member deleting someone else's message: got 404, the task says 403
+    rule:     "author or workspace owner"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] POST /api/messages/{id}/reactions: got 404, the task says 200
+    rule:     "returns `200 {reactions}` even on first insert"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] 3 problems of one kind:
+    - history with limit=0: got 200, the task says 400
+    - history with limit=201: got 200, the task says 400
+    - history with a malformed cursor: got 200, the task says 400
+    rule:     "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/channels/{id}/read: got 404, the task says 200
+    rule:     "returns `200 {read_state:{channel_id, last_read_event_id, unread_count, mention_count}}`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] POST /api/dms gave 404 None one way and 404 None the other
+    rule:     "Returns `200 {channel_id}`; the same channel id is returned in both directions"
+    remedy:   look up the DM by the pair of users, in either order
+BEHAVIOUR [contract] GET /api/search gave 404 without results/next_cursor
+    rule:     "returns `200 {results, next_cursor}` newest-first"
+    remedy:   return {results, next_cursor}
+BEHAVIOUR [contract] a member archiving a channel: got 404, the task says 403
+    rule:     "workspace-owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [api] 30 problems of one kind:
+    - GET    /api/users/{id}  [Profiles] -> 404 not routed
+    - GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+    - GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+    - GET    /api/messages/{parent_id}/replies  [Messages, threads, reactions] -> 404 not routed
+    - GET    /api/files/{id}  [Files] -> 404 not routed
+    - GET    /api/files/{id}/download  [Files] -> 404 not routed
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/channels/{id}/read  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/groups  [User groups, invitations, roles] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - PATCH  /api/users/me  [Profiles] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 405 method not allowed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - PATCH  /api/channels/{id}  [Channels] -> 404 not routed
+    ... and 16 more
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+... and 2 more kinds of problem; fix the ones above first
+AIRLOCK: 0 setup, 47 behaviour problem(s); areas checked: start, api, contract, ui
+EXIT 1
