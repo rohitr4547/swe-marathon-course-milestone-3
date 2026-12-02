@@ -3,8 +3,8 @@
     python3 analysis/mine_runs.py <job folder>...        (default: every job in analysis/runs.tsv)
 
 Prints one tab-separated row per run (also written to analysis/evidence.tsv): steps, cost, exit status, how often
-the agent ran each tool and the /spec checks, writes to its notes file, context-manager compactions, submit-guard
-holds, loop-breaker notes, and the last result each tool or check printed before the run ended.
+the agent ran the airlock, Oracle and the /spec checks, writes to its notes file, messages and tokens the garbage collector
+removed, compactions, airlock verdicts at submission, and the last result each tool or check printed before the run ended.
 """
 
 import csv
@@ -15,15 +15,13 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 JOBS = REPO / "tasks/slack-clone-course/jobs"
-TOOLS = ("api-coverage", "coldstart", "uicheck")
-LAST = {"api-coverage": r"COVERAGE: .*", "coldstart": r"COLDSTART: .*", "uicheck": r"UICHECK: .*",
-        "spec checks": r"RESULT: \d+ passed, \d+ failed"}
+TOOLS = ("airlock", "oracle.py")
+LAST = {"airlock": r"AIRLOCK: .*", "oracle.py": r"ORACLE: .*", "spec checks": r"RESULT: \d+ passed, \d+ failed"}
 
 
 def failing(line: str) -> bool:
     nums = lambda pat: [int(n) for n in re.findall(pat, line)]
-    return (any(n > 0 for n in nums(r"(\d+) failed") + nums(r"(\d+) missing") + nums(r"(\d+) returning 5xx")
-                + nums(r"(\d+) problem")) or "not answering" in line or "could not" in line)
+    return any(n > 0 for n in nums(r"(\d+) failed") + nums(r"(\d+) setup") + nums(r"(\d+) behaviour") + nums(r"(\d+) violated"))
 
 
 def mine(job: Path) -> dict:
@@ -39,7 +37,7 @@ def mine(job: Path) -> dict:
             continue
         cmd = " ; ".join(a.get("command", "") for a in m.get("extra", {}).get("actions", []))
         for t in TOOLS:
-            counts[t] += bool(re.search(rf"(^|[\s;&|(]){re.escape(t)}\b", cmd))
+            counts[t] += bool(re.search(rf"(^|[\s;&|(/]){re.escape(t)}\b", cmd))
         counts["spec checks"] += bool(re.search(r"/spec/\S*(check|ready|regression)\S*\.sh", cmd))
         counts["notes writes"] += bool(re.search(r">>?\s*/tmp/agent_notes\.md|tee\s+(-a\s+)?/tmp/agent_notes\.md", cmd))
         out = str(msgs[i + 1].get("content", "")) if i + 1 < len(msgs) else ""
@@ -48,16 +46,18 @@ def mine(job: Path) -> dict:
             if found and (k == "spec checks" or k in cmd):
                 last[k] = found[-1][:90]
     events = info.get("marathon", {}).get("events", [])
-    guard = [e for e in events if e["type"] == "submit_guard"]
+    locks = [e for e in events if e["type"] == "airlock"]
     return {
         "setting": setting.get("setting", "?"), "repeat": setting.get("repeat", "?"), "job": job.name,
         "steps": info.get("model_stats", {}).get("api_calls"),
         "cost": round((result.get("stats", {}) or {}).get("cost_usd") or info.get("model_stats", {}).get("instance_cost") or 0, 3),
         "exit": info.get("exit_status"),
         **{f"runs {k}": v for k, v in counts.items()},
+        "gc messages": sum(len(e["messages"]) for e in events if e["type"] == "gc"),
+        "gc tokens freed": sum(e["tokens_freed"] for e in events if e["type"] == "gc"),
         "compactions": sum(e["type"] == "compaction" for e in events),
-        "guard holds": sum(bool(e.get("held")) for e in guard), "guard checks": len(guard),
-        "loop notes": sum(e["type"] == "loop_breaker" for e in events),
+        "stub commands": sum(e["type"] == "gc_stub_in_command" for e in events),
+        "airlock verdicts": ",".join(e["verdict"] + (f" ({e['why_open']})" if e["why_open"] else "") for e in locks),
         "submitted with failures": ("yes" if info.get("exit_status") == "Submitted" and any(map(failing, last.values()))
                                     else "no" if info.get("exit_status") == "Submitted" else "did not submit"),
         "last results": " | ".join(f"{k}: {v}" for k, v in last.items()),

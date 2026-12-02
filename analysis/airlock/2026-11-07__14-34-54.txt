@@ -1,0 +1,36 @@
+BEHAVIOUR [api] 8 problems of one kind:
+    - GET    /api/users/{id}  [Profiles] -> 404 not routed
+    - GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+    - GET    /api/channels/{id}/members  [Channels] -> 404 not routed
+    - GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/channels/{id}/read  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/groups  [User groups, invitations, roles] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [api] 11 problems of one kind:
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 0 no answer
+    - POST   /api/messages/{id}/pin  [Channels] -> 0 no answer
+    - POST   /api/dms  [DMs] -> 0 no answer
+    - POST   /api/files  [Files] -> 0 no answer
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 0 no answer
+    - POST   /api/invitations/{code}/accept  [User groups, invitations, roles] -> 0 no answer
+    - POST   /api/channels/{id}/unarchive  [Channels] -> 0 no answer
+    - POST   /api/channels/{id}/leave  [Channels] -> 0 no answer
+    - POST   /api/channels/{id}/archive  [Channels] -> 0 no answer
+    - DELETE /api/messages/{id}/pin  [Channels] -> 0 no answer
+    - DELETE /api/messages/{id}/reactions/{emoji}  [Messages, threads, reactions] -> 0 no answer
+    rule:     "`400` on validation"
+    remedy:   the request hung or dropped the connection; find the exception or lock in the node log
+BEHAVIOUR [api] 6 problems of one kind:
+    - PATCH /api/users/me  -> 500 (crashed on a request with an empty body)
+    - PATCH /api/workspaces/{slug}  -> 500 (crashed on a request with an empty body)
+    - PATCH /api/workspaces/{slug}/members/{user_id}  -> 500 (crashed on a request with an empty body)
+    - PATCH /api/workspaces/{slug}/groups/{handle}  -> 500 (crashed on a request with an empty body)
+    - POST /api/workspaces  -> 500 (crashed on a request with an empty body)
+    - POST /api/workspaces/{slug}/channels  -> 500 (crashed on a request with an empty body)
+    rule:     "`400` on validation"
+    remedy:   an empty body must get a 4xx answer; find the exception in the node log
+AIRLOCK: 0 setup, 25 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

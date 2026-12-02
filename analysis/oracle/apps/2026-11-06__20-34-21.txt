@@ -1,0 +1,93 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (0/5 claims held)
+    NOT REACHED [rest] POST /api/channels/2/messages on :8002: no answer (timed out)
+        task (derived): "returns `200 {messages, next_cursor}` newest-first"
+    NOT REACHED [nodes] POST /api/channels/2/messages on :8002: no answer (timed out)
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] POST /api/channels/2/messages on :8002: no answer (timed out)
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] POST /api/channels/2/messages on :8002: no answer (timed out)
+        task (literal): "Durable per-channel broadcast frames carry"
+    NOT REACHED [irc] IRC JOIN #w-cb57dca5/general got no 366: [':huddle 005 nae2c0e711 :Huddle', ':huddle 422 nae2c0e711 :MOTD File is missing']
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+NOT REACHED R03 What someone may not read reaches them on no surface at all  (0/5 claims held)
+    NOT REACHED [rest] POST /api/channels/5/join on :8000: no answer (timed out)
+        task (derived): "Non-members of a private channel get `403` on the pin list."
+    NOT REACHED [listing] POST /api/channels/5/join on :8000: no answer (timed out)
+        task (literal): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [search] POST /api/channels/5/join on :8000: no answer (timed out)
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] POST /api/channels/5/join on :8000: no answer (timed out)
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [replay] POST /api/channels/5/join on :8000: no answer (timed out)
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+NOT REACHED R04 A deleted message is gone from every place it was visible, and stays gone  (0/5 claims held)
+    NOT REACHED [rest] DELETE /api/messages/3 on :8000: no answer (timed out)
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [nodes] DELETE /api/messages/3 on :8000: no answer (timed out)
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [search] DELETE /api/messages/3 on :8000: no answer (timed out)
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [thread] DELETE /api/messages/3 on :8000: no answer (timed out)
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [ws] DELETE /api/messages/3 on :8000: no answer (timed out)
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] POST /api/channels/4/messages on :8000: no answer (timed out)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] POST /api/channels/4/messages on :8000: no answer (timed out)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] POST /api/channels/4/messages on :8000: no answer (timed out)
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] no `subscribed` frame for channel 6 on :8000
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] no `subscribed` frame for channel 6 on :8000
+        task (derived): "sent at the end of a resume's catch-up"
+NOT REACHED R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile  (0/4 claims held)
+    NOT REACHED [rest] POST /api/channels/7/messages on :8002: no answer (timed out)
+        task (literal): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    NOT REACHED [nodes] POST /api/channels/7/messages on :8002: no answer (timed out)
+        task (literal): "a cursor issued by one node is valid on the other two, and it is not invalidated by new messages arriving"
+    NOT REACHED [replies] POST /api/channels/7/messages on :8002: no answer (timed out)
+        task (derived): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    NOT REACHED [search] POST /api/channels/7/messages on :8002: no answer (timed out)
+        task (derived): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+NOT REACHED R08 Doing it twice equals doing it once  (0/4 claims held)
+    NOT REACHED [reactions] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "idempotent per (user, emoji)"
+    NOT REACHED [pins] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "`POST /api/messages/{id}/pin` is idempotent"
+    NOT REACHED [dms] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "the same channel id is returned in both directions and on repeated calls"
+    NOT REACHED [leave] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R09 Undoing puts things back as they were  (0/4 claims held)
+    NOT REACHED [reactions] POST /api/workspaces on :8000: no answer (timed out)
+        task (derived): "removes the caller's reaction and returns `200 {reactions}`"
+    NOT REACHED [pins] POST /api/workspaces on :8000: no answer (timed out)
+        task (derived): "returns `200 {"unpinned":true}`"
+    NOT REACHED [archive] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "Unarchive restores write access."
+    NOT REACHED [join] POST /api/workspaces on :8000: no answer (timed out)
+        task (derived): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R10 An edit replaces the old text everywhere and nothing else about the message  (0/4 claims held)
+    NOT REACHED [rest] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "Edits set `edited_at`."
+    NOT REACHED [nodes] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] POST /api/workspaces on :8000: no answer (timed out)
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R11 Every count equals the length of the list it counts
+HELD R12 The read position only moves forward, and every view of it agrees
+VIOLATED R13 Who is mentioned does not depend on how the sentence is written around it  (3/4 claims held)
+    VIOLATED [edits] mentions after editing the mention in vs posting it directly: []  !=  ["2"]
+        task (derived): "`mentions` is the list of resolved user ids referenced as `@username`"
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+ORACLE: 20 held, 1 violated, 36 not reached
+
+real	0m11.205s

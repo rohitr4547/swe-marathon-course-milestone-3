@@ -1,14 +1,13 @@
-"""Replays recorded mini-swe-agent trajectories through MarathonAgent's context manager and loop breaker, offline.
+"""Replays recorded mini-swe-agent trajectories through MarathonAgent's garbage collector, offline.
 
-No model is called: for every step of a recorded run, it rebuilds the request the context manager would have sent
-instead of the full history, and feeds each (command, output) pair to the loop breaker. Prints one row per run and
-a total, using the harness's GPT 5.6 Luna prices (full input price on every step, as the milestone 3 cost tracking
-does).
+No model is called: for every step of a recorded run, it rebuilds the request the garbage collector would have sent
+instead of the full history. Prints one row per run and a total, using the harness's GPT 5.6 Luna prices (full input price
+on every step, as the milestone 3 cost tracking does) and idealised prompt-cache prices. The recorded agent did not see the
+stubs, so this measures size, not behaviour.
 
     uv run python analysis/replay_transcripts.py <trajectory.json or job folder> ...
 """
 
-import copy
 import json
 import statistics
 import sys
@@ -55,7 +54,7 @@ def cached_cost(prev: list[dict], cur: list[dict]) -> float:
 def replay(path: Path) -> dict:
     msgs = json.loads(path.read_text())["messages"]
     steps = [i for i, m in enumerate(msgs) if m.get("role") == "assistant"]
-    cm, lb = agent(context_manager=True), agent(loop_breaker=True)
+    cm = agent(garbage_collector=True)
     full_in = sent_in = out = 0
     full_cap = sent_cap = None
     full_cached = sent_cached = 0.0
@@ -63,7 +62,7 @@ def replay(path: Path) -> dict:
     for n, i in enumerate(steps, 1):
         cm.messages, cm.n_calls = msgs[:i], n
         full_in += tokens(msgs[:i])
-        view = list(cm._context_view())
+        view = list(cm._view())
         sent_in += tokens(view)
         full_cached += cached_cost(prev_full, msgs[:i])
         sent_cached += cached_cost(prev_sent, view)
@@ -73,17 +72,12 @@ def replay(path: Path) -> dict:
             full_cap = n
         if sent_cap is None and sent_in * IN_PRICE + out * OUT_PRICE > CAP:
             sent_cap = n
-        obs = [copy.deepcopy(m) for m in msgs[i + 1:i + 2] if m.get("role") == "user"]
-        if obs:
-            lb.messages, lb.n_calls = msgs[:i + 2], n
-            lb._watch_for_loop(msgs[i], obs)
-    loops = [e for e in lb.events if e["type"] == "loop_breaker"]
     return dict(run=path.parent.parent.name, steps=len(steps),
                 full_cost=full_in * IN_PRICE + out * OUT_PRICE, sent_cost=sent_in * IN_PRICE + out * OUT_PRICE,
                 full_cached=full_cached + out * OUT_PRICE, sent_cached=sent_cached + out * OUT_PRICE,
                 full_cap=full_cap, sent_cap=sent_cap, max_request=max([tokens(msgs[:i]) for i in steps] or [0]),
-                compactions=sum(e["type"] == "compaction" for e in cm.events), loop_notes=len(loops),
-                loop_kinds=sorted({e["kind"] for e in loops}))
+                compactions=sum(e["type"] == "compaction" for e in cm.events),
+                collected=len(cm.collected), freed=sum(e.get("tokens_freed", 0) for e in cm.events))
 
 
 def trajectories(args: list[str]) -> list[Path]:
@@ -96,23 +90,22 @@ def trajectories(args: list[str]) -> list[Path]:
 if __name__ == "__main__":
     rows = [replay(p) for p in trajectories(sys.argv[1:])]
     print(f"{'run':<22}{'steps':>6}{'full $':>9}{'sent $':>9}{'saved':>7}{'cap@full':>9}{'cap@sent':>9}"
-          f"{'max req':>9}{'compact':>8}{'loops':>6}")
+          f"{'max req':>9}{'compact':>8}{'gc msgs':>8}")
     for r in rows:
         print(f"{r['run']:<22}{r['steps']:>6}{r['full_cost']:>9.3f}{r['sent_cost']:>9.3f}"
               f"{1 - r['sent_cost'] / max(r['full_cost'], 1e-9):>7.0%}{str(r['full_cap'] or '-'):>9}"
-              f"{str(r['sent_cap'] or '-'):>9}{r['max_request']:>9}{r['compactions']:>8}{r['loop_notes']:>6}")
+              f"{str(r['sent_cap'] or '-'):>9}{r['max_request']:>9}{r['compactions']:>8}{r['collected']:>8}")
     if rows:
         full, sent = sum(r["full_cost"] for r in rows), sum(r["sent_cost"] for r in rows)
         long = [r for r in rows if r["steps"] >= 100]
-        print(f"\nruns: {len(rows)} | total full-price cost ${full:.2f} -> ${sent:.2f} with the context manager "
+        print(f"\nruns: {len(rows)} | total full-price cost ${full:.2f} -> ${sent:.2f} with the garbage collector "
               f"({1 - sent / full:.0%} less)")
         fc, sc = sum(r["full_cached"] for r in rows), sum(r["sent_cached"] for r in rows)
         print(f"with ideal prompt caching: ${fc:.2f} -> ${sc:.2f} ({1 - sc / fc:+.0%} saved)")
         print(f"runs over the ${CAP:.0f} cap: {sum(bool(r['full_cap']) for r in rows)} without -> "
-              f"{sum(bool(r['sent_cap']) for r in rows)} with the context manager")
+              f"{sum(bool(r['sent_cap']) for r in rows)} with the garbage collector")
         if long:
             print(f"runs with >= 100 steps: {len(long)}, median saving "
                   f"{statistics.median(1 - r['sent_cost'] / r['full_cost'] for r in long):.0%}")
-        print(f"runs where the loop breaker would have fired: {sum(r['loop_notes'] > 0 for r in rows)} "
-              f"({sum(r['loop_notes'] for r in rows)} notes; kinds: "
-              f"{sorted({k for r in rows for k in r['loop_kinds']})})")
+        print(f"tokens freed by collecting (once per message): {sum(r['freed'] for r in rows)}; compactions: "
+              f"{sum(r['compactions'] for r in rows)} in {sum(r['compactions'] > 0 for r in rows)} runs")

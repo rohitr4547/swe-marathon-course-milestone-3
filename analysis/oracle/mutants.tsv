@@ -1,0 +1,36 @@
+mutant	caught	violated claims	not reached
+search_ignores_membership	yes	R03.search	
+listing_shows_private	yes	R03.listing	
+history_open_to_all	yes	R03.rest	
+ws_open_to_all	yes	R03.replay R03.ws	
+ws_open_only_for_resume	yes	R03.replay	
+delete_kept_in_history	yes	R04.nodes R04.rest	
+delete_kept_in_search	yes	R04.search	
+delete_kept_in_replies	yes	R04.thread	
+delete_sends_no_event	yes	R04.ws	
+edit_sends_no_event	yes	R10.ws	
+edit_no_edited_at	yes	R10.rest	
+event_ids_skip	yes	R05.ws R06.tail R12.rest R14.ws	
+irc_not_in_sequence	yes	R05.irc	
+irc_wrong_author	yes	R16.author	
+irc_out_wrong_body	yes	R02.irc R05.irc	
+replay_off_by_one	yes	R06.ws	R03.replay
+resume_not_subscribed	yes	R06.tail	
+ws_one_node_silent	yes	R02.ws R05.ws R06.tail R10.ws	R03.ws R05.nodes
+cursor_off_by_one	yes	R07.nodes R07.rest	
+cursor_per_node	yes	R07.nodes	
+search_never_ends	yes	R07.search	
+pin_twice_listed_after_unpin	yes	R09.pins	
+dm_per_direction	yes	R08.dms	
+unreact_removes_everyone	yes	R09.reactions	
+archive_not_enforced	yes	R09.archive	
+reply_count_all_messages	yes	R11.replies	
+read_moves_back	yes	R12.rest	
+detail_unread_wrong	yes	R12.detail	
+mention_in_word	yes	R13.rest	
+mention_outsiders	yes	R13.outsiders	
+group_ignores_channel	yes	R13.groups	
+anyone_edits	yes	R14.history R14.nodes R14.ws	
+private_by_member_on_one_node	yes	R14.nodes	
+history_oldest_first	yes	R07.nodes R07.rest R15.rest	
+leave_keeps_member	yes	R09.join	

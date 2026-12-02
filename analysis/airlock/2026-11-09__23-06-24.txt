@@ -1,0 +1,23 @@
+BEHAVIOUR [api] 16 problems of one kind:
+    - PATCH  /api/users/me  [Profiles] -> 405 method not allowed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 405 method not allowed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 405 method not allowed
+    - PATCH  /api/workspaces/{slug}/groups/{handle}  [User groups, invitations, roles] -> 405 method not allowed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 405 method not allowed
+    - POST   /api/messages/{id}/pin  [Channels] -> 405 method not allowed
+    - POST   /api/dms  [DMs] -> 405 method not allowed
+    - POST   /api/files  [Files] -> 405 method not allowed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 405 method not allowed
+    - POST   /api/invitations/{code}/accept  [User groups, invitations, roles] -> 405 method not allowed
+    - POST   /api/channels/{id}/unarchive  [Channels] -> 405 method not allowed
+    - POST   /api/channels/{id}/leave  [Channels] -> 405 method not allowed
+    - POST   /api/channels/{id}/archive  [Channels] -> 405 method not allowed
+    - DELETE /api/messages/{id}/pin  [Channels] -> 405 method not allowed
+    ... and 2 more
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [ui] 2 elements share data-testid='workspace-general-submit' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    rule:     "**`data-testid` selectors** are pinned for these elements"
+    remedy:   the named elements must be in the HTML that `/` serves, once each
+AIRLOCK: 0 setup, 17 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

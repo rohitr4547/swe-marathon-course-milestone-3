@@ -1,0 +1,39 @@
+BEHAVIOUR [api] 20 problems of one kind:
+    - GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+    - GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+    - GET    /api/messages/{parent_id}/replies  [Messages, threads, reactions] -> 404 not routed
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/channels/{id}/read  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 405 method not allowed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - PATCH  /api/channels/{id}  [Channels] -> 404 not routed
+    - PATCH  /api/messages/{id}  [Messages, threads, reactions] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/invitations/{code}/accept  [User groups, invitations, roles] -> 404 not routed
+    ... and 6 more
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [ui] 2 problems of one kind:
+    - 36 pinned data-testid(s) missing from the initial HTML: workspace-create-form, empty-state-create-workspace, join-workspace-form, join-workspace-submit, dms-list, current-user, workspace-settings-btn,
+    - DOM id(s) missing from the initial HTML: create-channel-modal, channel-settings-modal, workspace-settings-modal, create-invitation-form
+    rule:     "**`data-testid` selectors** are pinned for these elements"
+    remedy:   the named elements must be in the HTML that `/` serves, once each
+BEHAVIOUR [ui] 3 problems of one kind:
+    - logout-btn: resting colours rgb(0, 122, 90) / rgb(255, 255, 255), the task pins rgb(224, 30, 90) / rgb(255, 255, 255)
+    - new-channel-btn: resting colours rgb(0, 122, 90) / rgb(255, 255, 255), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    - close-thread: resting colours rgb(0, 122, 90) / rgb(255, 255, 255), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    rule:     "**Button roles and colours** are pinned."
+    remedy:   set the role attribute and the exact resting colours on the named button
+BEHAVIOUR [ui] a valid token does not sign the UI in (neither /?token=<token> nor localStorage huddle.token hides the auth form); the grader needs one of them
+    rule:     "supporting any one of those is sufficient"
+    remedy:   accept one of the token sources the task lists and hide the auth form
+BEHAVIOUR [ui] 2 problems of one kind:
+    - request: 404 GET app.js
+    - request: failed GET app.js
+    rule:     "The UI must be drivable by automated browsers"
+    remedy:   the page requests something the server does not answer
+AIRLOCK: 0 setup, 28 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

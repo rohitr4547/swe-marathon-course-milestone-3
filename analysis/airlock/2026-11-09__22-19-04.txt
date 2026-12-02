@@ -1,0 +1,13 @@
+BEHAVIOUR [api] 5 problems of one kind:
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [ui] request: 404 GET ?token=9pTWXJja_pRQF8cy-XVbGqrz0D4eUeT_
+    rule:     "The UI must be drivable by automated browsers"
+    remedy:   the page requests something the server does not answer
+AIRLOCK: 0 setup, 6 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

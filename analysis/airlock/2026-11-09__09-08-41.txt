@@ -1,0 +1,23 @@
+BEHAVIOUR [api] 13 problems of one kind:
+    - GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/channels/{id}/read  [Search, slash commands, mentions, read state] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - PATCH  /api/channels/{id}  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/channels/{id}/unarchive  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/leave  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/archive  [Channels] -> 404 not routed
+    - DELETE /api/messages/{id}/pin  [Channels] -> 404 not routed
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [api] 2 problems of one kind:
+    - POST   /api/workspaces  [Workspaces] -> 0 no answer
+    - POST   /api/workspaces/{slug}/channels  [Workspaces] -> 0 no answer
+    rule:     "`400` on validation"
+    remedy:   the request hung or dropped the connection; find the exception or lock in the node log
+AIRLOCK: 0 setup, 15 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

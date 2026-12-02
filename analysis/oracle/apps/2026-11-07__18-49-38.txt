@@ -1,0 +1,39 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (4/5 claims held)
+    NOT REACHED [irc] IRC JOIN #w-gb8d68e5/general got no 366: [':huddle 005 ne1f934e16 :CHANTYPES=# PREFIX=(ov)@+', ':huddle 422 ne1f934e16 :MOTD File is missing']
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+HELD R03 What someone may not read reaches them on no surface at all
+VIOLATED R04 A deleted message is gone from every place it was visible, and stays gone  (4/5 claims held)
+    VIOLATED [ws] no message.deleted frame for a message deleted on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (2/3 claims held)
+    NOT REACHED [irc] IRC JOIN #w-c15fe298/general got no 366: [':huddle 005 nb9cb41724 :CHANTYPES=# PREFIX=(ov)@+', ':huddle 422 nb9cb41724 :MOTD File is missing']
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] resume on :8001 ended with None
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] resume on :8001 ended with None
+        task (derived): "sent at the end of a resume's catch-up"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+VIOLATED R10 An edit replaces the old text everywhere and nothing else about the message  (3/4 claims held)
+    VIOLATED [ws] no message.updated frame for an edit made on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R11 Every count equals the length of the list it counts
+VIOLATED R12 The read position only moves forward, and every view of it agrees  (2/3 claims held)
+    VIOLATED [rest] position and unread after reading all but two: [2, 4]  !=  [2, 2]
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+NOT REACHED R13 Who is mentioned does not depend on how the sentence is written around it  (3/4 claims held)
+    NOT REACHED [edits] unexpected response shape: KeyError: 'mentions'
+        task (derived): "`mentions` is the list of resolved user ids referenced as `@username`"
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+NOT REACHED R16 IRC is another door to the same room: what comes in there is an ordinary message  (0/2 claims held)
+    NOT REACHED [inbound] IRC JOIN #w-c877ee551/c-c797fb352 got no 366: [':huddle 005 nje3394553 :CHANTYPES=# PREFIX=(ov)@+', ':huddle 422 nje3394553 :MOTD File is missing']
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+    NOT REACHED [author] IRC JOIN #w-c877ee551/c-c797fb352 got no 366: [':huddle 005 nje3394553 :CHANTYPES=# PREFIX=(ov)@+', ':huddle 422 nje3394553 :MOTD File is missing']
+        task (derived): "PASS-authenticated with a workspace bearer token"
+ORACLE: 47 held, 3 violated, 7 not reached
+
+real	0m8.494s

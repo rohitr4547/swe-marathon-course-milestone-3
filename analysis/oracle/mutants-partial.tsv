@@ -1,0 +1,5 @@
+mutant	caught	violated claims	not reached
+cursor_off_by_one	yes	R07.nodes R07.rest	
+cursor_per_node	yes	R07.nodes	
+search_never_ends	yes	R07.search	
+event_ids_skip	yes	R05.ws R06.tail R12.rest R14.ws	

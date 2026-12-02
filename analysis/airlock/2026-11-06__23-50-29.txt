@@ -1,0 +1,15 @@
+BEHAVIOUR [ui] 10 problems of one kind:
+    - 2 elements share data-testid='current-user' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='logout-btn' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='workspace-create-form' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 3 elements share data-testid='workspace-general-submit' (1 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='close-thread' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='join-workspace-submit' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='channel-topic-submit' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='send-btn' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='thread-send' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='create-invitation-submit' (0 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    rule:     "**`data-testid` selectors** are pinned for these elements"
+    remedy:   the named elements must be in the HTML that `/` serves, once each
+AIRLOCK: 0 setup, 10 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

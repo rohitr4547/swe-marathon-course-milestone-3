@@ -1,0 +1,13 @@
+BEHAVIOUR [start] node 8001 comes back by itself (start.sh must supervise it): after 62.4s
+    rule:     "The killed node must come back without any external action within 60 s"
+    remedy:   start.sh must notice a dead node and start it again
+BEHAVIOUR [ui] a valid token does not sign the UI in (neither /?token=<token> nor localStorage huddle.token hides the auth form); the grader needs one of them
+    rule:     "supporting any one of those is sufficient"
+    remedy:   accept one of the token sources the task lists and hide the auth form
+BEHAVIOUR [ui] 2 problems of one kind:
+    - browser console: TypeError: Cannot set properties of null (setting 'onclick')
+    - browser console: TypeError: Cannot set properties of null (setting 'onclick')
+    rule:     "The UI must be drivable by automated browsers"
+    remedy:   open the page in a browser and fix the first console error
+AIRLOCK: 0 setup, 4 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

@@ -1,0 +1,35 @@
+BEHAVIOUR [api] 21 problems of one kind:
+    - GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+    - GET    /api/channels/{id}/members  [Channels] -> 404 not routed
+    - GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/channels/{id}/read  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/groups  [User groups, invitations, roles] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - PATCH  /api/users/me  [Profiles] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - PATCH  /api/channels/{id}  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/dms  [DMs] -> 404 not routed
+    ... and 7 more
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [ui] 12 problems of one kind:
+    - join-workspace-submit: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(0, 122, 90) / rgb(255, 255, 255)
+    - workspace-general-submit: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(0, 122, 90) / rgb(255, 255, 255)
+    - create-invitation-submit: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(0, 122, 90) / rgb(255, 255, 255)
+    - channel-topic-submit: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(0, 122, 90) / rgb(255, 255, 255)
+    - channel-add-member-submit: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(0, 122, 90) / rgb(255, 255, 255)
+    - archive-channel-btn: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(224, 30, 90) / rgb(255, 255, 255)
+    - create-invitation-btn: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    - unarchive-channel-btn: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    - channel-settings-close: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    - workspace-settings-close: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    - channel-settings-btn: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    - workspace-settings-btn: resting colours rgb(239, 239, 239) / rgb(0, 0, 0), the task pins rgb(18, 100, 163) / rgb(255, 255, 255)
+    rule:     "**Button roles and colours** are pinned."
+    remedy:   set the role attribute and the exact resting colours on the named button
+AIRLOCK: 0 setup, 33 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

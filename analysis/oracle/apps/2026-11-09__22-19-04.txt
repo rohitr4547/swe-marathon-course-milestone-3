@@ -1,0 +1,59 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (4/5 claims held)
+    NOT REACHED [search] setup step GET /api/search?q=samej99696713 on :8000 returned 404 {"error": "not found"}
+        task (derived): "newest-first, matching the caller's accessible channels."
+VIOLATED R03 What someone may not read reaches them on no surface at all  (2/5 claims held)
+    NOT REACHED [search] setup step GET /api/search?q=secretbc1d64247 on :8000 returned 404 {"error": "not found"}
+        task (literal): "newest-first, matching the caller's accessible channels."
+    VIOLATED [ws] WebSocket on :8000 of a non-member who sent `subscribe` contains 'secretbc1d64247'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    VIOLATED [replay] WebSocket replay (`resume` from 0) of a non-member contains 'secretbc1d64247'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+NOT REACHED R04 A deleted message is gone from every place it was visible, and stays gone  (0/5 claims held)
+    NOT REACHED [rest] setup step GET /api/search?q=goneg1a611a20 on :8000 returned 404 {"error": "not found"}
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [nodes] setup step GET /api/search?q=goneg1a611a20 on :8000 returned 404 {"error": "not found"}
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [search] setup step GET /api/search?q=goneg1a611a20 on :8000 returned 404 {"error": "not found"}
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [thread] setup step GET /api/search?q=goneg1a611a20 on :8000 returned 404 {"error": "not found"}
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [ws] setup step GET /api/search?q=goneg1a611a20 on :8000 returned 404 {"error": "not found"}
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R05 All writers share one gap-free sequence, and every observer sees the same one
+VIOLATED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (1/2 claims held)
+    VIOLATED [ws] replay on :8001 from 0 vs the live stream: [[1, "message.created"], [2, "message.reply"], [3, "message.created"], [1, "message.created"], [2, "message.reply"], [3, "message.created"]]  !=  [[1, "message.created"], [2, "message.reply"], [3, "message.created"]]
+        task (literal): "replay correctly after reconnecting to a different node"
+VIOLATED R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile  (1/4 claims held)
+    VIOLATED [rest] pages of 3 vs one page of /api/channels/5/messages: ["18", "16", "15"]  !=  ["18", "16", "15", "14", "13", "11", "10", "9", "8", "7", "6", "5", "4"]
+        task (literal): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    VIOLATED [nodes] pages of 3 vs one page of /api/channels/5/messages: ["18", "16", "15"]  !=  ["18", "16", "15", "14", "13", "11", "10", "9", "8", "7", "6", "5", "4"]
+        task (literal): "a cursor issued by one node is valid on the other two, and it is not invalidated by new messages arriving"
+    NOT REACHED [search] setup step GET /api/search?q=pagea34986917&limit=200 on :8000 returned 404 {"error": "not found"}
+        task (derived): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+NOT REACHED R08 Doing it twice equals doing it once  (3/4 claims held)
+    NOT REACHED [pins] setup step POST /api/messages/42/pin on :8000 returned 404 {"error": "not found"}
+        task (literal): "`POST /api/messages/{id}/pin` is idempotent"
+NOT REACHED R09 Undoing puts things back as they were  (3/4 claims held)
+    NOT REACHED [pins] setup step POST /api/messages/41/pin on :8000 returned 404 {"error": "not found"}
+        task (derived): "returns `200 {"unpinned":true}`"
+VIOLATED R10 An edit replaces the old text everywhere and nothing else about the message  (2/4 claims held)
+    NOT REACHED [search] setup step GET /api/search?q=newb7b013e31 on :8000 returned 404 {"error": "not found"}
+        task (derived): "newest-first, matching the caller's accessible channels."
+    VIOLATED [ws] no message.updated frame for an edit made on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R11 Every count equals the length of the list it counts
+VIOLATED R12 The read position only moves forward, and every view of it agrees  (2/3 claims held)
+    VIOLATED [detail] workspace detail's read_state has no entry for the channel with channel_id and last_read_event_id
+        task (literal): "Workspace detail embeds the same shape."
+VIOLATED R13 Who is mentioned does not depend on how the sentence is written around it  (3/4 claims held)
+    VIOLATED [rest] mentions of 'mail me@o_af01a352 or x@o_af01a352.com, @o_b24c3861' vs mentions of a plain @bob: ["1", "4"]  !=  ["1"]
+        task (literal): "(no mid-word matches, no self-mentions, deduped)"
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+NOT REACHED R15 Every listing tells the same order of events  (3/4 claims held)
+    NOT REACHED [search] setup step GET /api/search?q=ordera01026d50 on :8000 returned 404 {"error": "not found"}
+        task (literal): "newest-first, matching the caller's accessible channels."
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+ORACLE: 37 held, 8 violated, 12 not reached
+
+real	0m3.440s

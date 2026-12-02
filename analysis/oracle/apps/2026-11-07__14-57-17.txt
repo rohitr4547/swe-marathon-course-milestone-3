@@ -1,0 +1,49 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+VIOLATED R03 What someone may not read reaches them on no surface at all  (2/5 claims held)
+    VIOLATED [search] search on :8000 as a non-member contains 'secreta3a0ab010'
+        task (literal): "newest-first, matching the caller's accessible channels."
+    VIOLATED [ws] WebSocket on :8000 of a non-member who sent `subscribe` contains 'secreta3a0ab010'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    VIOLATED [replay] WebSocket replay (`resume` from 0) of a non-member contains 'secreta3a0ab010'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+VIOLATED R04 A deleted message is gone from every place it was visible, and stays gone  (4/5 claims held)
+    VIOLATED [ws] no message.deleted frame for a message deleted on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R05 All writers share one gap-free sequence, and every observer sees the same one
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+VIOLATED R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile  (2/4 claims held)
+    VIOLATED [rest] pages of 3 vs one page of /api/channels/8/messages: ["33", "30", "25"]  !=  ["33", "30", "25", "24", "23", "15", "13", "12", "11", "10", "9", "8", "7"]
+        task (literal): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    VIOLATED [nodes] pages of 3 vs one page of /api/channels/8/messages: ["33", "30", "25"]  !=  ["33", "30", "25", "24", "23", "15", "13", "12", "11", "10", "9", "8", "7"]
+        task (literal): "a cursor issued by one node is valid on the other two, and it is not invalidated by new messages arriving"
+NOT REACHED R08 Doing it twice equals doing it once  (3/4 claims held)
+    NOT REACHED [pins] setup step POST /api/messages/44/pin on :8000 returned 404 {"error": "not found"}
+        task (literal): "`POST /api/messages/{id}/pin` is idempotent"
+NOT REACHED R09 Undoing puts things back as they were  (1/4 claims held)
+    NOT REACHED [pins] setup step GET /api/channels/12/pins on :8000 returned 404 {"error": "not found"}
+        task (derived): "returns `200 {"unpinned":true}`"
+    NOT REACHED [archive] setup step POST /api/channels/13/archive on :8000 returned 404 {"error": "not found"}
+        task (literal): "Unarchive restores write access."
+    NOT REACHED [join] setup step POST /api/channels/14/leave on :8002 returned 404 {"error": "not found"}
+        task (derived): "leaves idempotently and returns `200 {channel}`"
+VIOLATED R10 An edit replaces the old text everywhere and nothing else about the message  (3/4 claims held)
+    VIOLATED [ws] no message.updated frame for an edit made on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R11 Every count equals the length of the list it counts  (2/3 claims held)
+    NOT REACHED [members] setup step GET /api/workspaces/w-h4e062835/members on :8000 returned 404 {"error": "not found"}
+        task (derived): "listing every workspace member with their role"
+VIOLATED R12 The read position only moves forward, and every view of it agrees  (1/3 claims held)
+    VIOLATED [rest] position and unread after reading all but two: [2, 0]  !=  [2, 2]
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+    VIOLATED [detail] workspace detail's read_state has no entry for the channel with channel_id and last_read_event_id
+        task (literal): "Workspace detail embeds the same shape."
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+VIOLATED R14 A permission is the same permission on every node, and a refusal leaves no trace  (2/3 claims held)
+    VIOLATED [nodes] archive as a member: status on the three nodes: [404, 404, 404]  !=  [403, 403, 403]
+        task (derived): "`403` on auth-but-forbidden"
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+ORACLE: 42 held, 10 violated, 5 not reached
+
+real	0m3.696s

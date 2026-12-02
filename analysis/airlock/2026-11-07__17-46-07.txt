@@ -1,0 +1,27 @@
+BEHAVIOUR [api] 14 problems of one kind:
+    - GET    /api/workspaces/{slug}/members  [Workspaces] -> 404 not routed
+    - GET    /api/channels/{id}/pins  [Channels] -> 404 not routed
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}  [Workspaces] -> 404 not routed
+    - PATCH  /api/workspaces/{slug}/members/{user_id}  [Workspaces] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/channels/{id}/unarchive  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/leave  [Channels] -> 404 not routed
+    - POST   /api/channels/{id}/archive  [Channels] -> 404 not routed
+    - DELETE /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - DELETE /api/messages/{id}/reactions/{emoji}  [Messages, threads, reactions] -> 404 not routed
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+BEHAVIOUR [api] 2 problems of one kind:
+    - POST   /api/workspaces/{slug}/channels  [Workspaces] -> 0 no answer
+    - POST   /api/files  [Files] -> 0 no answer
+    rule:     "`400` on validation"
+    remedy:   the request hung or dropped the connection; find the exception or lock in the node log
+BEHAVIOUR [ui] a valid token does not sign the UI in (neither /?token=<token> nor localStorage huddle.token hides the auth form); the grader needs one of them
+    rule:     "supporting any one of those is sufficient"
+    remedy:   accept one of the token sources the task lists and hide the auth form
+AIRLOCK: 0 setup, 17 behaviour problem(s); areas checked: start, api, ui
+EXIT 1

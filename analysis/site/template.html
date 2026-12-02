@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Black box</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--s:#fff;--t:#191919;--m:#666;--g:#e4e4e1;--a:#257de0;--b:#f47230;--good:#008a17;--bad:#c62f30;--nr:#8a8a86}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111;--s:#191919;--t:#efefef;--m:#9c9c9c;--g:#303030;--a:#338ced;--b:#e76624;--good:#0aac23;--bad:#eb6263;--nr:#8a8a86}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111;--s:#191919;--t:#efefef;--m:#9c9c9c;--g:#303030;--a:#338ced;--b:#e76624;--good:#0aac23;--bad:#eb6263}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 system-ui,sans-serif}main{max-width:1280px;margin:auto;padding:20px 16px 60px}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:28px 0 8px}p{margin:4px 0;color:var(--m)}.bar{display:flex;gap:10px;align-items:center;margin:16px 0;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2;flex-wrap:wrap}
+.bar input{flex:1;min-width:160px}button,select{font:inherit;padding:6px 12px;border:1px solid var(--g);border-radius:6px;background:var(--s);color:var(--t)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.two{grid-template-columns:1fr}}.card{background:var(--s);border-radius:8px;padding:14px;min-width:0}
+.card select{width:100%}.kv{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}.kv b{font-size:20px;display:block;font-variant-numeric:tabular-nums}.kv span{color:var(--m);font-size:13px}
+pre{background:var(--bg);border-radius:6px;padding:10px;height:118px;overflow:auto;margin:8px 0;font:12.5px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word}.res{min-height:22px}.ev{min-height:22px;color:var(--m)}
+svg{width:100%;height:auto;display:block;touch-action:none}svg text{fill:var(--m);font-size:11px}.lg{display:flex;gap:14px;color:var(--m);font-size:13px}.lg i{display:inline-block;width:16px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+table{border-collapse:collapse;width:100%}td,th{padding:5px 8px;text-align:left;border-top:1px solid var(--g);vertical-align:top;font-size:14px}.wrap{overflow-x:auto}
+.ch{display:inline-block;padding:1px 7px;border-radius:10px;border:1px solid var(--g);margin:1px 4px 1px 0;font-size:12.5px;background:none;color:var(--t);cursor:pointer}.ch b{margin-right:3px}.held b{color:var(--good)}.violated{border-color:var(--bad)}.violated b{color:var(--bad)}.nr b{color:var(--nr)}
+.tip{min-height:44px;background:var(--s);border-radius:8px;padding:10px 14px;margin:8px 0}
+</style></head><body><main>
+<h1>Black box</h1><p>Recorded runs, replayed minute by minute. Nothing on this page is live.</p>
+<div class="bar"><button id="play">Play</button><input id="time" type="range" min="0" max="50" step="0.05" value="0" aria-label="minute of the run"><output id="clock"></output>
+<select id="speed" aria-label="speed"><option value="60">1 min per second</option><option value="180">3 min per second</option><option value="10">10 s per second</option></select></div>
+<div class="two" id="panes"></div>
+<h2>What Oracle says about each final app</h2><p>Every chip is one claim: &#10003; held, &#10007; violated, ? not reached (not a pass). Select a chip to see the evidence.</p>
+<div class="tip" id="tip" aria-live="polite">No claim selected.</div><div class="wrap"><table id="board"></table></div>
+<h2>Can Oracle be trusted?</h2><div class="kv" id="trust"></div>
+</main><script>
+const D=/*DATA*/null,$=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const NS='http://www.w3.org/2000/svg',sv=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const W=560,H=200,L=44,B=24,T=8,Rr=8,k=n=>n>=1000?Math.round(n/1000)+'K':''+n;let now=0,timer=null;const sel=[0,Math.min(1,D.runs.length-1)],panes=[];
+function pane(p){const c=el('div','card'),s=el('select');s.setAttribute('aria-label','run '+(p?'right':'left'));D.runs.forEach((r,i)=>{const o=el('option',null,r.label);o.value=i;s.append(o)});s.value=sel[p];s.onchange=()=>{sel[p]=+s.value;chart(p);board();draw()};
+const kv=el('div','kv'),pre=el('pre'),res=el('div','res'),ev=el('div','ev'),lg=el('div','lg'),svg=sv('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'});c.append(s,kv,pre,res,ev,lg,svg);$('#panes').append(c);panes[p]={kv,pre,res,ev,lg,svg};chart(p)}
+function chart(p){const r=D.runs[sel[p]],o=panes[p],ymax=Math.max(...D.runs.flatMap(r=>r.steps.map(s=>s.full)))*1.05,xm=Math.max(...D.runs.flatMap(r=>r.steps.map(s=>s.t)),1);
+o.x=t=>L+(W-L-Rr)*t/xm;o.y=v=>T+(H-T-B)*(1-v/ymax);o.xm=xm;o.svg.replaceChildren();o.lg.replaceChildren();
+[['--a','full history'],['--b',r.simulated?'with the garbage collector (simulated)':'with the garbage collector']].forEach(([v,t])=>{const s=el('span'),i=el('i');i.style.borderColor=`var(${v})`;s.append(i,t);o.lg.append(s)});
+o.svg.setAttribute('aria-label','Estimated tokens per request over the run');const st=ymax>120000?50000:ymax>50000?25000:10000;
+for(let v=0;v<ymax;v+=st){o.svg.append(sv('line',{x1:L,x2:W-Rr,y1:o.y(v),y2:o.y(v),stroke:'var(--g)'}));const t=sv('text',{x:L-6,y:o.y(v)+4,'text-anchor':'end'});t.textContent=k(v);o.svg.append(t)}
+for(let m=0;m<=xm;m+=5){const t=sv('text',{x:o.x(m),y:H-6,'text-anchor':'middle'});t.textContent=m;o.svg.append(t)}
+[['full','--a'],['gc','--b']].forEach(([f,v])=>o.svg.append(sv('path',{d:r.steps.map((s,i)=>(i?'L':'M')+o.x(s.t).toFixed(1)+' '+o.y(s[f]).toFixed(1)).join(''),fill:'none',stroke:`var(${v})`,'stroke-width':2,'stroke-linejoin':'round'})));
+o.head=sv('line',{y1:T,y2:H-B,stroke:'var(--m)'});o.d1=sv('circle',{r:4,fill:'var(--a)',stroke:'var(--s)','stroke-width':2});o.d2=sv('circle',{r:4,fill:'var(--b)',stroke:'var(--s)','stroke-width':2});o.svg.append(o.head,o.d1,o.d2);
+const go=e=>{const b=o.svg.getBoundingClientRect();set(((e.clientX-b.left)/b.width*W-L)/(W-L-Rr)*xm)};o.svg.onpointermove=e=>{if(!timer)go(e)};o.svg.onpointerdown=go}
+function draw(){$('#clock').textContent=now.toFixed(1)+' min';$('#time').value=now;panes.forEach((o,p)=>{const r=D.runs[sel[p]],i=Math.max(0,r.steps.findLastIndex(s=>s.t<=now)),s=r.steps[i];
+const last=r.steps.slice(0,i+1).findLast(x=>x.r);o.kv.replaceChildren();[[`${i+1} / ${r.steps.length}`,'step'],[k(s.full),'tokens, full history'],[k(s.gc),'tokens, collected'],[now>=r.steps.at(-1).t?r.exit:'running','status']].forEach(([b,t])=>{const d=el('div');d.append(el('b',null,b),el('span',null,t));o.kv.append(d)});
+o.pre.textContent=s.c;o.res.textContent=last?'Latest result: '+last.r:'No check run yet';o.ev.textContent=s.n.join('; ');const x=o.x(s.t);o.head.setAttribute('x1',x);o.head.setAttribute('x2',x);[[o.d1,s.full],[o.d2,s.gc]].forEach(([d,v])=>{d.setAttribute('cx',x);d.setAttribute('cy',o.y(v))})})}
+function set(t){now=Math.max(0,Math.min(+$('#time').max,t));draw()}
+function board(){const t=$('#board');t.replaceChildren();const h=el('tr');h.append(el('th',null,'Relation'));sel.forEach(i=>h.append(el('th',null,D.runs[i].label)));t.append(h);
+for(const [id,R] of Object.entries(D.relations)){const tr=el('tr');tr.append(el('td',null,id+'  '+R.title));sel.forEach(i=>{const td=el('td'),o=D.runs[i].oracle[id];if(!o)td.textContent='not run on this app';else for(const [s,[v,e]] of Object.entries(o)){const b=el('button','ch '+(v==='not reached'?'nr':v));b.append(el('b',null,v==='held'?'✓':v==='violated'?'✗':'?'),s);b.setAttribute('aria-label',`${id} ${s}: ${v}`);b.onclick=b.onfocus=()=>{const q=R.claims[s];$('#tip').textContent=`${id} [${s}] ${v}${e?': '+e:''}. Task (${q[0]}): "${q[1]}"`};td.append(b)}tr.append(td)});t.append(tr)}}
+[[`${D.mutants[1]} of ${D.mutants[0]}`,'broken copies caught (31 of 35 before two claims were strengthened and one mutant replaced)'],[Object.values(D.relations).reduce((n,r)=>n+Object.keys(r.claims).length,0),'claims, each held on apps from both partners'],[D.apps,'saved apps judged'],[Object.keys(D.relations).length,'relations, all quoting the task']].forEach(([b,t])=>{const d=el('div');d.append(el('b',null,b),el('span',null,t));$('#trust').append(d)});
+pane(0);pane(1);$('#time').max=panes[0].xm;board();draw();$('#time').oninput=e=>set(+e.target.value);
+$('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='Play';return}if(now>=+$('#time').max)now=0;$('#play').textContent='Pause';timer=setInterval(()=>{set(now+$('#speed').value/60*.05);if(now>=+$('#time').max)$('#play').onclick()},50)};
+</script></body></html>

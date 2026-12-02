@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One experiment run: applies a setting, runs the unchanged course run script, and records the run.
-#   m3-tools/run_setting.sh <setting> <openai|bedrock> <repeat>
+#   m3-tools/run_setting.sh <setting> <openai|bedrock|openrouter> <repeat>
 # After the run: writes SETTING (setting, platform, repeat, agent-config checksum) into the job folder and appends
 # a row to analysis/runs.tsv. Settings are listed in m3-tools/setting.py.
 # The setting lives in shared files (agent config, milestone-3-specs/), so only repeats of the SAME setting may run
@@ -9,8 +9,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 STUDENT="$(cd "$HERE/.." && pwd)"
 REPO="$(cd "$STUDENT/../../.." && pwd)"
-SETTING="${1:?usage: run_setting.sh <setting> <openai|bedrock> <repeat>}"
-PLATFORM="${2:?platform: openai or bedrock}"
+SETTING="${1:?usage: run_setting.sh <setting> <openai|bedrock|openrouter> <repeat>}"
+PLATFORM="${2:?platform: openai, bedrock or openrouter}"
 REPEAT="${3:?repeat number}"
 
 LOCK="$REPO/analysis/.running-setting"
