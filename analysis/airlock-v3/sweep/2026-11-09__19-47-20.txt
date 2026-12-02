@@ -1,0 +1,22 @@
+<unknown>:163: SyntaxWarning: invalid escape sequence '\s'
+SETUP [start] /app/requirements.txt exists (the grader runs pip install -r on it): missing: create it, even if empty
+    rule:     "The grader installs **only** that file into a fresh container before running `/app/start.sh`."
+    remedy:   add the named packages to /app/requirements.txt, or stop importing them
+SETUP [start] boot: all three nodes answer /api/health after start.sh: up [8001, 8002] after 15.4s
+    rule:     "Expose three HTTP nodes on `127.0.0.1:8000`, `:8001`, and `:8002`"
+    remedy:   start only `bash /app/start.sh` on empty data and read its output and the node logs
+SETUP [start] health :8000 returns status ok and node_id 0: 0 <urlopen error [Errno 111] Connection refused>
+    rule:     "`node_id` matches the cluster's 0/1/2 indexing"
+    remedy:   check which node_id each port reports
+BEHAVIOUR [start] register on an empty database returns 201 and a token
+    rule:     "Returns `201"
+    remedy:   run the same request by hand on an empty database and read the server log
+BEHAVIOUR [start] 2 problems of one kind:
+    - after SIGKILL of node 8001, nodes 8000 and 8002 still answer
+    - node 8001 comes back by itself (start.sh must supervise it): after 62.4s
+    rule:     "The killed node must come back without any external action within 60 s"
+    remedy:   start.sh must notice a dead node and start it again
+problems by area: start 6  (`airlock <area>` shows one area)
+NOT JUDGED the other areas were not judged: the app does not start cleanly, so their failures would mean nothing
+AIRLOCK: 3 setup, 3 behaviour problem(s); areas checked: start; some areas not judged
+EXIT 1

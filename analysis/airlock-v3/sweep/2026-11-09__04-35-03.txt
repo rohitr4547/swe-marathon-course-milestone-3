@@ -1,0 +1,43 @@
+BEHAVIOUR [contract] a member creating an invitation: got 404, the task says 403
+    rule:     "`POST /api/workspaces/{slug}/invitations` — admin/owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] 3 problems of one kind:
+    - history with limit=0: got 200, the task says 400
+    - history with limit=201: got 200, the task says 400
+    - history with a malformed cursor: got 200, the task says 400
+    rule:     "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/channels/{id}/read: got 404, the task says 200
+    rule:     "returns `200 {read_state:{channel_id, last_read_event_id, unread_count, mention_count}}`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/search gave 404 without results/next_cursor
+    rule:     "returns `200 {results, next_cursor}` newest-first"
+    remedy:   return {results, next_cursor}
+BEHAVIOUR [contract] a member archiving a channel: got 404, the task says 403
+    rule:     "workspace-owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] transfer_ownership to a non-admin: got 404, the task says 400
+    rule:     "The target must already be an `admin` (otherwise `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] the owner creating an invitation: got 404, the task says 201
+    rule:     "returns `201 {invitation}` with a `code`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] joining a private channel without an invitation: got 200, the task says 403
+    rule:     "private channel without invite → `403`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] posting in a private channel as a non-member: got 201, the task says 403
+    rule:     "`403` on auth-but-forbidden"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a non-member listing pins of a private channel: got 404, the task says 403
+    rule:     "Non-members of a private channel get `403` on the pin list."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] after two replies the parent shows reply_count 2, or replies appear in the channel list
+    rule:     "`message.reply` (thread reply)"
+    remedy:   count replies on the parent and keep replies out of the top-level list
+BEHAVIOUR [contract] POST /api/messages/{id}/pin gave 404 {}
+    rule:     "returns `200 {pin:{message_id, pinned_by, pinned_at}}`"
+    remedy:   return the pin object
+... and 6 more kinds of problem; fix the ones above first
+problems by area: api 11, contract 19  (`airlock <area>` shows one area)
+AIRLOCK: 0 setup, 30 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

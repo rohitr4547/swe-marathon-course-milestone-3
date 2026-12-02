@@ -1,0 +1,5 @@
+BEHAVIOUR [contract] POST /api/auth/register got no answer within 5 s; just before it this check sent: PATCH /api/workspaces/ctr-t36zl0/groups/grped0dyi -> 403; DELETE /api/workspaces/ctr-t36zl0/groups/grped0dyi -> 200; POST /api/channels/3/read -> 200; POST /api/channels/3/read -> 200
+    rule:     "The HTTP API uses REST"
+    remedy:   one of those requests probably left a lock or transaction open on an error path; send them by hand in that order and read the node log
+AIRLOCK: 0 setup, 1 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

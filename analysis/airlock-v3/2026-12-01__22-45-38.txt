@@ -1,0 +1,42 @@
+BEHAVIOUR [start] WebSocket with a bad token is rejected: HTTP/1.1 101 Switching Protocols
+    rule:     "`401` when missing or invalid."
+    remedy:   refuse the WebSocket handshake when the token is unknown
+BEHAVIOUR [start] node 8001 comes back by itself (start.sh must supervise it): after 62.4s
+    rule:     "The killed node must come back without any external action within 60 s"
+    remedy:   start.sh must notice a dead node and start it again
+BEHAVIOUR [contract] creating a channel with a 251-character topic: got 201, the task says 400
+    rule:     "`topic` is a string up to 250 chars (longer → `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating an invitation: got 404, the task says 403
+    rule:     "`POST /api/workspaces/{slug}/invitations` — admin/owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] 3 problems of one kind:
+    - history with limit=0: got 200, the task says 400
+    - history with limit=201: got 200, the task says 400
+    - history with a malformed cursor: got 200, the task says 400
+    rule:     "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] PATCH /api/users/me with timezone "Mars/Olympus": got 200, the task says 400
+    rule:     "invalid timezone or out-of-range field length → `400`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] setting a role to owner with PATCH: got 404, the task says 400
+    rule:     "setting `role` to `owner` via PATCH is rejected (→ `400`) — use `transfer_ownership`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member changing someone's role: got 404, the task says 403
+    rule:     "Promoting/demoting between `admin` and `member`/`guest` is owner-or-admin"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] the owner making a member admin: got 404, the task says 200
+    rule:     "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] transfer_ownership to a non-admin: got 404, the task says 400
+    rule:     "The target must already be an `admin` (otherwise `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] the owner creating an invitation: got 404, the task says 201
+    rule:     "returns `201 {invitation}` with a `code`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] joining a private channel without an invitation: got 200, the task says 403
+    rule:     "private channel without invite → `403`"
+    remedy:   return the status code the task gives for this case
+... and 21 more kinds of problem; fix the ones above first
+AIRLOCK: 0 setup, 58 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

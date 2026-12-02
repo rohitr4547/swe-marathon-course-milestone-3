@@ -1,0 +1,6 @@
+BEHAVIOUR [contract] POST /api/auth/register with wrong JSON types gave 500
+    rule:     "`400` on validation"
+    remedy:   check the type of every body field and answer 400
+problems by area: contract 1  (`airlock <area>` shows one area)
+AIRLOCK: 0 setup, 1 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

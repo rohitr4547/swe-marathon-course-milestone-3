@@ -1,0 +1,48 @@
+BEHAVIOUR [contract] creating a channel with a name already used: got 201, the task says 409
+    rule:     "Duplicate `name` within the workspace → `409`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating an invitation: got 404, the task says 403
+    rule:     "`POST /api/workspaces/{slug}/invitations` — admin/owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] 3 problems of one kind:
+    - history with limit=0: got 200, the task says 400
+    - history with limit=201: got 200, the task says 400
+    - history with a malformed cursor: got 200, the task says 400
+    rule:     "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/search gave 404 without results/next_cursor
+    rule:     "returns `200 {results, next_cursor}` newest-first"
+    remedy:   return {results, next_cursor}
+BEHAVIOUR [contract] transfer_ownership to a non-admin: got 404, the task says 400
+    rule:     "The target must already be an `admin` (otherwise `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] the owner creating an invitation: got 404, the task says 201
+    rule:     "returns `201 {invitation}` with a `code`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] POST /api/messages/{id}/pin gave 404 {"error": "not found"}
+    rule:     "returns `200 {pin:{message_id, pinned_by, pinned_at}}`"
+    remedy:   return the pin object
+BEHAVIOUR [contract] pinning the same message again: got 404, the task says 200
+    rule:     "`POST /api/messages/{id}/pin` is idempotent"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/channels/{id}/pins gave 200; the pinned message is listed 0 times
+    rule:     "returns `200 {pins: [{message, pinned_by, pinned_at}, ...], next_cursor}`"
+    remedy:   list each pin once with its message
+BEHAVIOUR [contract] history with limit=2 and 5+ messages gave 200, 2 messages, next_cursor None
+    rule:     "an opaque string when more results exist"
+    remedy:   return next_cursor when more results exist
+BEHAVIOUR [contract] POST /api/auth/register got no answer within 5 s (either it hangs itself, or an earlier request left a lock or transaction open); the requests sent just before it: PATCH /api/workspaces/ctr-c55t0a/groups/grpkvy0fs -> 403; DELETE /api/workspaces/ctr-c55t0a/groups/grpkvy0fs -> 200; POST /api/channels/
+    rule:     "The HTTP API uses REST"
+    remedy:   send that request (and those before it) by hand and read the node log; a bad body must get a 4xx, and an error path must release its lock
+BEHAVIOUR [api] 5 problems of one kind:
+    - GET    /api/search  [Search, slash commands, mentions, read state] -> 404 not routed
+    - GET    /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    - POST   /api/workspaces/{slug}/transfer_ownership  [Workspaces] -> 404 not routed
+    - POST   /api/messages/{id}/pin  [Channels] -> 404 not routed
+    - POST   /api/workspaces/{slug}/invitations  [User groups, invitations, roles] -> 404 not routed
+    rule:     "The grader drives the running cluster over HTTP, WebSocket, and IRC sockets and asserts the shapes below."
+    remedy:   this route is in the task's API contract and is not built yet
+... and 1 more kinds of problem; fix the ones above first
+problems by area: api 5, contract 13, ui 1  (`airlock <area>` shows one area)
+AIRLOCK: 0 setup, 19 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

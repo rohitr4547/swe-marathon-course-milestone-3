@@ -6,3 +6,4 @@ job	why it is not a run
 2026-12-01__21-48-07	harbor could not import mini_swe_agent_local (.pth files hidden by macOS); no trial, no model call
 2026-12-02__00-25-03	airlock repeat 3, stopped by us partway (runs paused to fix Airlock); incomplete
 2026-12-02__01-01-35	all repeat 4, stopped by us after about a minute to fix Airlock; incomplete
+2026-12-02__01-07-42	airlock repeat 6, stopped by us partway when runs were paused for the status report; incomplete

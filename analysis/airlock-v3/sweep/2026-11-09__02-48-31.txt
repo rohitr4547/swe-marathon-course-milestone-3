@@ -1,0 +1,9 @@
+BEHAVIOUR [ui] 3 problems of one kind:
+    - 2 elements share data-testid='channel-settings-close' (2 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='workspace-settings-close' (2 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    - 2 elements share data-testid='workspace-general-submit' (2 visible); the grader's Playwright selectors are strict, so a pinned single element must appear once
+    rule:     "**`data-testid` selectors** are pinned for these elements"
+    remedy:   the named elements must be in the HTML that `/` serves, once each
+problems by area: ui 3  (`airlock <area>` shows one area)
+AIRLOCK: 0 setup, 3 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

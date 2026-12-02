@@ -1,0 +1,2 @@
+AIRLOCK: 0 setup, 0 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 0

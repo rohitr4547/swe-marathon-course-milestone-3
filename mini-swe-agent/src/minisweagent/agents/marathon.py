@@ -40,7 +40,7 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     """After compacting, keep about this many tokens of the most recent turns."""
     notes_file: str = "/tmp/agent_notes.md"
     airlock: bool = False
-    airlock_max_refusals: int = 3
+    airlock_max_refusals: int = 5
     airlock_min_seconds_left: int = 420
     airlock_max_cost: float = 2.2
     """The airlock accepts any submission once the run has cost this much (the run's cap is $3), so that a refusal always

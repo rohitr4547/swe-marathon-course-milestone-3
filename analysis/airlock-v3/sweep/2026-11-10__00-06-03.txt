@@ -1,0 +1,43 @@
+BEHAVIOUR [contract] creating a channel with a name already used: got 201, the task says 409
+    rule:     "Duplicate `name` within the workspace → `409`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] creating a channel with a 251-character topic: got 201, the task says 400
+    rule:     "`topic` is a string up to 250 chars (longer → `400`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating a private channel: got 201, the task says 403
+    rule:     "Regular `member`s can create public channels but cannot create private ones (→ `403` for `{is_private: true}`)"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member creating an invitation: got 404, the task says 403
+    rule:     "`POST /api/workspaces/{slug}/invitations` — admin/owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] editing someone else's message: got 404, the task says 403
+    rule:     "author-only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] a member deleting someone else's message: got 404, the task says 403
+    rule:     "author or workspace owner"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] 3 problems of one kind:
+    - history with limit=0: got 200, the task says 400
+    - history with limit=201: got 200, the task says 400
+    - history with a malformed cursor: got 200, the task says 400
+    rule:     "A malformed or unrecognized cursor → `400`. `limit` defaults to `50`, max `200`; out of range → `400`."
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/channels/{id}/read: got 404, the task says 200
+    rule:     "returns `200 {read_state:{channel_id, last_read_event_id, unread_count, mention_count}}`"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/search gave 404 without results/next_cursor
+    rule:     "returns `200 {results, next_cursor}` newest-first"
+    remedy:   return {results, next_cursor}
+BEHAVIOUR [contract] a member archiving a channel: got 404, the task says 403
+    rule:     "workspace-owner only"
+    remedy:   return the status code the task gives for this case
+BEHAVIOUR [contract] GET /api/workspaces/{slug}/members gave 404; the creator's role is None, not 'owner'
+    rule:     "`200 {members: [{user_id, role, ...}]}` listing every workspace member with their role"
+    remedy:   list members with user_id and role
+BEHAVIOUR [contract] a member renaming the workspace: got 405, the task says 403
+    rule:     "admin/owner only"
+    remedy:   return the status code the task gives for this case
+... and 36 more kinds of problem; fix the ones above first
+problems by area: api 20, contract 37, realtime 8, ui 8  (`airlock <area>` shows one area)
+AIRLOCK: 0 setup, 73 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

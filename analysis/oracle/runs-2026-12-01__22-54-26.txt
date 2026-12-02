@@ -1,0 +1,31 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+HELD R03 What someone may not read reaches them on no surface at all
+VIOLATED R04 A deleted message is gone from every place it was visible, and stays gone  (4/5 claims held)
+    VIOLATED [ws] no message.deleted frame for a message deleted on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+VIOLATED R05 All writers share one gap-free sequence, and every observer sees the same one  (2/3 claims held)
+    VIOLATED [irc] 2 of 4 IRC messages appeared as message.created on the web while web writers were active
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] the live subscriber did not see the last message
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] the live subscriber did not see the last message
+        task (derived): "sent at the end of a resume's catch-up"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+VIOLATED R09 Undoing puts things back as they were  (3/4 claims held)
+    VIOLATED [reactions] reactions after adding and removing 👀 vs before: []  !=  [{"emoji": "\ud83d\udc40", "count": 1, "user_ids": ["8bbc529dc4164164916b264a8408628c"]}]
+        task (derived): "removes the caller's reaction and returns `200 {reactions}`"
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+VIOLATED R12 The read position only moves forward, and every view of it agrees  (2/3 claims held)
+    VIOLATED [detail] workspace detail's read_state has no entry for the channel with channel_id and last_read_event_id
+        task (literal): "Workspace detail embeds the same shape."
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+ORACLE: 51 held, 4 violated, 2 not reached
+
+real	0m5.883s

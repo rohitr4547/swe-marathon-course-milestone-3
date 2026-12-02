@@ -18,6 +18,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -322,6 +323,8 @@ def coldstart(argv: list[str]) -> int:
     if not (APP / "start.sh").exists():
         print("COLDSTART: /app/start.sh does not exist")
         return 1
+    record((APP / "requirements.txt").exists(), "/app/requirements.txt exists (the grader runs pip install -r on it)",
+           "missing: create it, even if empty")
     missing = undeclared_imports()
     record(not missing, "every third-party import is covered by /app/requirements.txt (all the grader installs)",
            "not listed: " + ", ".join(missing) if missing else "")
@@ -536,7 +539,7 @@ STAMP = Path("/tmp/airlock.stamp")
 def changed_areas() -> set[str]:
     """Which areas the files changed since the last run belong to (everything, the first time)."""
     if not STAMP.exists():
-        return {"start", "api", "contract", "ui", "spec"}
+        return {"start", "api", "contract", "realtime", "ui", "spec"}
     since, areas = STAMP.stat().st_mtime, set()
     for f in APP.rglob("*"):
         if not f.is_file() or {"data", "node_modules", "__pycache__"} & set(f.parts) or f.stat().st_mtime <= since:
@@ -544,9 +547,9 @@ def changed_areas() -> set[str]:
         if f.suffix in (".html", ".js", ".css"):
             areas.add("ui")
         elif f.suffix == ".py":
-            areas |= {"start", "api", "contract", "spec"} | ({"ui"} if "data-testid" in f.read_text(errors="replace") else set())
+            areas |= {"start", "api", "contract", "realtime", "spec"} | ({"ui"} if "data-testid" in f.read_text(errors="replace") else set())
         elif f.name in ("start.sh", "requirements.txt"):
-            areas |= {"start", "api", "contract"}
+            areas |= {"start", "api", "contract", "realtime"}
     return areas
 
 
@@ -573,9 +576,10 @@ def behaviour_contract() -> tuple[list[dict], str]:
         st, _, txt = http(method, port, path, body, token, timeout=5)
         if st == 0 and not silent:  # a hang: name what was sent just before, since an earlier request usually caused it
             silent.append(f"{method} {path.split('?')[0]}")
-            bad(f"{method} {path.split('?')[0]} got no answer within 5 s; just before it this check sent: {'; '.join(sent[-4:])}",
-                "The HTTP API uses REST", "one of those requests probably left a lock or transaction open on an error path; "
-                "send them by hand in that order and read the node log")
+            bad(f"{method} {path.split('?')[0]} {json.dumps(body)[:70] if body else ''} got no answer within 5 s (either it hangs itself, or an earlier request left a lock "
+                f"or transaction open); the requests sent just before it: {'; '.join(sent[-4:])}",
+                "The HTTP API uses REST", "send that request (and those before it) by hand and read the node log; a bad body must get a 4xx, "
+                "and an error path must release its lock")
         sent.append(f"{method} {path.split('?')[0]} -> {st}")
         return st, as_json(txt) if isinstance(as_json(txt), dict) else {}
 
@@ -684,6 +688,8 @@ def behaviour_contract() -> tuple[list[dict], str]:
             expect("posting to an archived channel", call("POST", f"/api/channels/{cid2}/messages", {"body": "x"}, at)[0], 423,
                    "Writes to an archived channel return `423`.")
             call("POST", f"/api/channels/{cid2}/unarchive", {}, at)
+    if left() > 4:
+        more_contract(call, expect, fields, bad, slug, general, msg.get("id"), (ann, at, aid), (bob, bt, bid), (None, ct, cid))
     try:
         with socket.create_connection(("127.0.0.1", 6379), timeout=1.5) as s:
             s.sendall(b"PING\r\n")
@@ -696,8 +702,480 @@ def behaviour_contract() -> tuple[list[dict], str]:
     return problems, ""
 
 
+def multipart(port: int, token: str, name: str, data: bytes, ctype: str = "text/plain"):
+    """POST /api/files with one `file` part; returns (status, json)."""
+    boundary = "----airlock" + rand(12)
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\nContent-Type: {ctype}\r\n\r\n").encode() \
+        + data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/files", data=body, method="POST")
+    req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+    req.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(req, timeout=max(0.5, min(8, left()))) as r:
+            return r.status, as_json(r.read(4000).decode("utf-8", "replace")) or {}
+    except urllib.error.HTTPError as e:
+        return e.code, as_json(e.read(4000).decode("utf-8", "replace")) or {}
+    except (OSError, ValueError):
+        return 0, {}
+
+
+def more_contract(call, expect, fields, bad, slug, general, mid, a, b, c):
+    """Roles, invitations, threads, pins, files, slash commands, mentions, read state, groups and profiles, as the task
+    states them. a, b, c are (name, token, id) of the workspace owner and two members of #general."""
+    (ann, at, aid), (bob, bt, bid), (_, ct, cid) = a, b, c
+    ids = lambda xs: sorted(str(x) for x in xs or [])
+    # profiles
+    st, _ = call("PATCH", "/api/users/me", {"display_name": "Changed Name", "status_text": "busy"}, bt)
+    expect("PATCH /api/users/me", st, 200, "`PATCH /api/users/me` accepts any subset of profile fields and persists them")
+    if st == 200 and call("GET", f"/api/users/{bid}", None, at)[1].get("user", {}).get("display_name") != "Changed Name":
+        bad("a display_name set with PATCH /api/users/me is not returned by GET /api/users/{id}", "accepts any subset of profile fields and persists them",
+            "store profile changes and return them everywhere")
+    expect("PATCH /api/users/me with timezone \"Mars/Olympus\"", call("PATCH", "/api/users/me", {"timezone": "Mars/Olympus"}, bt)[0], 400,
+           "invalid timezone or out-of-range field length → `400`")
+    # workspace detail, members, roles
+    st, j = call("GET", f"/api/workspaces/{slug}", None, at)
+    if st != 200 or not {"workspace", "channels", "read_state"} <= set(j):
+        bad(f"GET /api/workspaces/{{slug}} gave {st} without workspace/channels/read_state", "`200 {workspace, channels, read_state}`",
+            "return the three keys the task lists")
+    st, j = call("GET", f"/api/workspaces/{slug}/members", None, at)
+    roles = {str(m.get("user_id")): m.get("role") for m in j.get("members", []) if isinstance(m, dict)}
+    if st != 200 or roles.get(str(aid)) != "owner":
+        bad(f"GET /api/workspaces/{{slug}}/members gave {st}; the creator's role is {roles.get(str(aid))!r}, not 'owner'",
+            "`200 {members: [{user_id, role, ...}]}` listing every workspace member with their role", "list members with user_id and role")
+    expect("a member renaming the workspace", call("PATCH", f"/api/workspaces/{slug}", {"name": "x"}, bt)[0], 403, "admin/owner only")
+    expect("PATCH /api/workspaces/{slug} with join_mode \"sometimes\"", call("PATCH", f"/api/workspaces/{slug}", {"join_mode": "sometimes"}, at)[0], 400,
+           "`join_mode` is `\"open\"` or `\"invite_only\"`")
+    expect("setting a role to owner with PATCH", call("PATCH", f"/api/workspaces/{slug}/members/{bid}", {"role": "owner"}, at)[0], 400,
+           "setting `role` to `owner` via PATCH is rejected (→ `400`) — use `transfer_ownership`")
+    expect("a member changing someone's role", call("PATCH", f"/api/workspaces/{slug}/members/{cid}", {"role": "admin"}, bt)[0], 403,
+           "Promoting/demoting between `admin` and `member`/`guest` is owner-or-admin")
+    st, j = call("PATCH", f"/api/workspaces/{slug}/members/{bid}", {"role": "admin"}, at)
+    expect("the owner making a member admin", st, 200, "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`.")
+    if st == 200:
+        expect("an admin changing the owner's role", call("PATCH", f"/api/workspaces/{slug}/members/{aid}", {"role": "member"}, bt)[0], 403,
+               "admins cannot modify another admin or change `owner` (→ `403`)")
+    expect("transfer_ownership to a non-admin", call("POST", f"/api/workspaces/{slug}/transfer_ownership", {"new_owner_id": cid}, at)[0], 400,
+           "The target must already be an `admin` (otherwise `400`)")
+    st, _ = call("PATCH", f"/api/workspaces/{slug}/members/{cid}", {"role": "guest"}, at)
+    if st == 200:
+        st2, j2 = call("POST", f"/api/workspaces/{slug}/channels", {"name": "g-" + rand()}, at)
+        if st2 == 201 and (j2.get("channel") or {}).get("id") is not None:
+            expect("a guest joining a public channel", call("POST", f"/api/channels/{j2['channel']['id']}/join", {}, ct)[0], 403,
+                   "`guest` workspace members cannot join public channels (→ `403`")
+        expect("a guest creating a channel", call("POST", f"/api/workspaces/{slug}/channels", {"name": "h-" + rand()}, ct)[0], 403,
+               "and cannot create channels (→ `403`")
+        call("PATCH", f"/api/workspaces/{slug}/members/{cid}", {"role": "member"}, at)
+    # invitations and invite-only workspaces
+    st, j = call("POST", "/api/auth/register", {"username": f"inv_{rand()}", "password": "contract-pass-1"})
+    dan = (j.get("token"), (j.get("user") or {}).get("id")) if st in (200, 201) else (None, None)
+    st, j = call("POST", f"/api/workspaces/{slug}/invitations", {}, at)
+    expect("the owner creating an invitation", st, 201, "returns `201 {invitation}` with a `code`")
+    code = (j.get("invitation") or {}).get("code")
+    if code and dan[0]:
+        call("PATCH", f"/api/workspaces/{slug}", {"join_mode": "invite_only"}, at)
+        st2, j2 = call("POST", f"/api/workspaces/{slug}/channels", {"name": "io-" + rand()}, at)
+        chan_io = (j2.get("channel") or {}).get("id")
+        if chan_io is not None:
+            expect("a non-member joining a public channel of an invite_only workspace", call("POST", f"/api/channels/{chan_io}/join", {}, dan[0])[0], 403,
+                   "When `join_mode == \"invite_only\"`, non-members of the workspace get `403` on the channel-join")
+        expect("accepting an invitation", call("POST", f"/api/invitations/{code}/accept", {}, dan[0])[0], 200, "consumes one use")
+        if chan_io is not None:
+            expect("joining after accepting an invitation", call("POST", f"/api/channels/{chan_io}/join", {}, dan[0])[0], 200,
+                   "unless they redeem a workspace invitation first")
+        st3, j3 = call("POST", "/api/auth/register", {"username": f"inv_{rand()}", "password": "contract-pass-1"})
+        if st3 in (200, 201):
+            expect("accepting a used-up invitation (max_uses defaults to 1)", call("POST", f"/api/invitations/{code}/accept", {}, j3["token"])[0], 404,
+                   "`max_uses` defaults to `1`")
+        call("PATCH", f"/api/workspaces/{slug}", {"join_mode": "open"}, at)
+    def fresh():  # a user who belongs to no workspace yet (an existing member may legitimately get 200 on accept)
+        s, jj = call("POST", "/api/auth/register", {"username": f"inv_{rand()}", "password": "contract-pass-1"})
+        return jj.get("token") if s in (200, 201) else None
+
+    expect("accepting an unknown invitation code", call("POST", f"/api/invitations/nosuchcode{rand()}/accept", {}, bt)[0], 404,
+           "an unknown, expired, exhausted, or revoked code gets `404`")
+    st, j = call("POST", f"/api/workspaces/{slug}/invitations", {"invited_user_id": cid}, at)
+    tcode = (j.get("invitation") or {}).get("code")
+    other = fresh()
+    if tcode and other:
+        expect("someone else accepting a targeted invitation", call("POST", f"/api/invitations/{tcode}/accept", {}, other)[0], 403,
+               "a different user accepting an `invited_user_id`-targeted invite gets `403`")
+    st, j = call("POST", f"/api/workspaces/{slug}/invitations", {}, at)
+    rcode = (j.get("invitation") or {}).get("code")
+    if rcode:
+        st, j = call("DELETE", f"/api/workspaces/{slug}/invitations/{rcode}", None, at)
+        if st != 200 or j.get("deleted") is not True:
+            bad(f"revoking an invitation gave {st} {json.dumps(j)[:60]}", "revokes an invitation with `200 {\"deleted\":true}`", "return {\"deleted\": true}")
+        elif (newcomer := fresh()):
+            expect("accepting a revoked invitation", call("POST", f"/api/invitations/{rcode}/accept", {}, newcomer)[0], 404, "revoked code gets `404`")
+    # channels: join/leave/members/topic/private
+    expect("joining an unknown channel", call("POST", "/api/channels/987654321/join", {}, bt)[0], 404, "non-existent → `404`")
+    st, j = call("POST", f"/api/workspaces/{slug}/channels", {"name": "pr-" + rand(), "is_private": True}, at)
+    priv = (j.get("channel") or {}).get("id")
+    if priv is not None:
+        expect("joining a private channel without an invitation", call("POST", f"/api/channels/{priv}/join", {}, ct)[0], 403,
+               "private channel without invite → `403`")
+        expect("posting in a private channel as a non-member", call("POST", f"/api/channels/{priv}/messages", {"body": "x"}, ct)[0], 403,
+               "`403` on auth-but-forbidden")
+        expect("a non-member listing pins of a private channel", call("GET", f"/api/channels/{priv}/pins", None, ct)[0], 403,
+               "Non-members of a private channel get `403` on the pin list.")
+    st, j = call("PATCH", f"/api/channels/{general}", {"topic": "new topic"}, at)
+    if st != 200 or (j.get("channel") or {}).get("topic") != "new topic":
+        bad(f"PATCH /api/channels/{{id}} with a topic gave {st} {json.dumps(j)[:80]}", "accepts `{topic}` and returns `200 {channel}`", "return the updated channel")
+    st, j = call("GET", f"/api/channels/{general}/members", None, at)
+    if st != 200 or not isinstance(j.get("members"), list) or str(bid) not in [str(u.get("id")) for u in j["members"] if isinstance(u, dict)]:
+        bad(f"GET /api/channels/{{id}}/members gave {st} without a member who joined", "returns `200 {members: [UserObj, ...]}`", "list the channel's users as UserObj")
+    st, j = call("POST", f"/api/workspaces/{slug}/channels", {"name": "lv-" + rand()}, at)
+    lv = (j.get("channel") or {}).get("id")
+    if lv is not None:
+        call("POST", f"/api/channels/{lv}/join", {}, bt)
+        for n in (1, 2):
+            st, j = call("POST", f"/api/channels/{lv}/leave", {}, bt)
+            if st != 200 or "channel" not in j:
+                bad(f"leaving a channel ({'first' if n == 1 else 'second'} time) gave {st}", "leaves idempotently and returns `200 {channel}`",
+                    "make leave idempotent and return the channel")
+                break
+    # threads, edits, deletes
+    if mid is not None:
+        st, j = call("POST", f"/api/channels/{general}/messages", {"body": "reply one", "parent_id": mid}, bt)
+        call("POST", f"/api/channels/{general}/messages", {"body": "reply two", "parent_id": mid}, ct)
+        st, j = call("GET", f"/api/messages/{mid}/replies", None, at)
+        bodies = [r.get("body") for r in j.get("replies", []) if isinstance(r, dict)]
+        if st != 200 or bodies[:2] != ["reply one", "reply two"]:
+            bad(f"GET /api/messages/{{id}}/replies gave {st} {bodies[:3]}", "`200 {replies: [MessageObj, ...], next_cursor}` in oldest-first order",
+                "list a thread's replies oldest first")
+        top = call("GET", f"/api/channels/{general}/messages", None, at)[1].get("messages", [])
+        parent = next((m for m in top if str(m.get("id")) == str(mid)), None)
+        if parent is not None and parent.get("reply_count") != 2:
+            bad(f"after two replies the parent shows reply_count {parent.get('reply_count')!r}",
+                "`MessageObj` carries at least `{id, channel_id, author_id, author, body, parent_id, reply_count, ...}`", "count a message's replies in reply_count")
+    st, j = call("POST", f"/api/channels/{general}/messages", {"body": "to be edited"}, bt)
+    em = (j.get("message") or {}).get("id")
+    if em is not None:
+        st, j = call("PATCH", f"/api/messages/{em}", {"body": "edited text"}, bt)
+        if st != 200 or not (j.get("message") or {}).get("edited_at"):
+            bad(f"editing your own message gave {st} without edited_at", "Edits set `edited_at`.", "set edited_at on edit")
+        st, j = call("DELETE", f"/api/messages/{em}", None, bt)
+        if st != 200 or j.get("deleted") is not True:
+            bad(f"deleting your own message gave {st} {json.dumps(j)[:60]}", "returns `200 {\"deleted\":true}`", "return {\"deleted\": true}")
+        expect("deleting the same message again", call("DELETE", f"/api/messages/{em}", None, bt)[0], 200, "idempotent")
+        expect("editing a deleted message", call("PATCH", f"/api/messages/{em}", {"body": "again"}, bt)[0], 409, "Editing a deleted message → `409`.")
+        if any(str(m.get("id")) == str(em) and m.get("body") == "edited text"
+               for m in call("GET", f"/api/channels/{general}/messages", None, at)[1].get("messages", [])):
+            bad("a deleted message is still listed with its text", "Deleted messages disappear from listings", "leave deleted messages out of listings")
+    # reactions and pins
+    if mid is not None:
+        st, j = call("POST", f"/api/messages/{mid}/reactions", {"emoji": "🎉"}, ct)
+        st2, j2 = call("POST", f"/api/messages/{mid}/reactions", {"emoji": "🎉"}, ct)
+        party = lambda r: next((x for x in r.get("reactions", []) if isinstance(x, dict) and x.get("emoji") == "🎉"), {})
+        if st2 != 200 or party(j2).get("count") != 1:
+            bad(f"reacting twice with the same emoji gave count {party(j2).get('count')!r}", "idempotent per (user, emoji)", "store one reaction per (user, emoji)")
+        st, j = call("DELETE", f"/api/messages/{mid}/reactions/%F0%9F%8E%89", None, ct)
+        if st != 200 or party(j).get("count"):
+            bad(f"removing a reaction gave {st} {json.dumps(j)[:80]}", "removes the caller's reaction and returns `200 {reactions}`", "remove it and return the reactions")
+        st, j = call("POST", f"/api/messages/{mid}/pin", {}, at)
+        pin = j.get("pin") or {}
+        if st != 200 or not {"message_id", "pinned_by", "pinned_at"} <= set(pin):
+            bad(f"POST /api/messages/{{id}}/pin gave {st} {json.dumps(j)[:80]}", "returns `200 {pin:{message_id, pinned_by, pinned_at}}`", "return the pin object")
+        expect("pinning the same message again", call("POST", f"/api/messages/{mid}/pin", {}, at)[0], 200, "`POST /api/messages/{id}/pin` is idempotent")
+        st, j = call("GET", f"/api/channels/{general}/pins", None, at)
+        rows = j.get("pins", [])
+        if st != 200 or "next_cursor" not in j or sum(str((p.get("message") or {}).get("id")) == str(mid) for p in rows if isinstance(p, dict)) != 1:
+            bad(f"GET /api/channels/{{id}}/pins gave {st}; the pinned message is listed {sum(1 for p in rows if isinstance(p, dict) and str((p.get('message') or {}).get('id')) == str(mid))} times",
+                "returns `200 {pins: [{message, pinned_by, pinned_at}, ...], next_cursor}`", "list each pin once with its message")
+        st, j = call("DELETE", f"/api/messages/{mid}/pin", None, at)
+        if st != 200 or j.get("unpinned") is not True:
+            bad(f"DELETE /api/messages/{{id}}/pin gave {st} {json.dumps(j)[:60]}", "`DELETE /api/messages/{id}/pin` returns `200 {\"unpinned\":true}`", "return {\"unpinned\": true}")
+    # pagination
+    for i in range(3):
+        call("POST", f"/api/channels/{general}/messages", {"body": f"page {i}"}, at)
+    st, j = call("GET", f"/api/channels/{general}/messages?limit=2", None, at)
+    if st == 200 and len(j.get("messages", [])) == 2 and j.get("next_cursor"):
+        st2, j2 = call("GET", f"/api/channels/{general}/messages?limit=2&cursor={urllib.parse.quote(str(j['next_cursor']))}", None, at)
+        first, second = [m.get("id") for m in j["messages"]], [m.get("id") for m in j2.get("messages", [])]
+        if st2 != 200 or not second or set(first) & set(second):
+            bad(f"the second page (cursor from the first) gave {st2} {second[:3]} after {first}", "it always resumes from the same position",
+                "make the cursor point just past the last item returned")
+    else:
+        bad(f"history with limit=2 and 5+ messages gave {st}, {len(j.get('messages', []))} messages, next_cursor {j.get('next_cursor')!r}",
+            "an opaque string when more results exist", "return next_cursor when more results exist")
+    # files
+    st, j = multipart(8000, at, "notes.txt", b"hello airlock")
+    f = j.get("file") or {}
+    if st != 201 or not {"id", "uploader_id", "filename", "content_type", "size", "created_at"} <= set(f):
+        bad(f"POST /api/files (multipart) gave {st} {json.dumps(j)[:80]}", "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`",
+            "parse the multipart `file` part and return the FileObj")
+    elif f.get("id") is not None:
+        expect("GET /api/files/{id}", call("GET", f"/api/files/{f['id']}", None, bt)[0], 200, "`GET /api/files/{id}` — `200 {file}`")
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:8000/api/files/{f['id']}/download", headers={"Authorization": f"Bearer {at}"})
+            with urllib.request.urlopen(req, timeout=max(0.5, min(4, left()))) as r:
+                data, disp = r.read(), r.headers.get("Content-Disposition", "")
+            if data != b"hello airlock" or "notes.txt" not in disp:
+                bad("downloading a file did not return its bytes and a Content-Disposition with its name",
+                    "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header", "send the stored bytes with those headers")
+        except (OSError, ValueError) as e:
+            bad(f"downloading a file failed: {e}", "raw bytes with matching `Content-Type`", "serve the stored bytes")
+        st, j = call("POST", f"/api/channels/{general}/messages", {"body": "with a file", "file_ids": [f["id"]]}, bt)
+        expect("attaching someone else's file", st, 400, "requires the file to be the caller's own and not already attached")
+    st, _ = multipart(8000, at, "big.bin", b"0" * (10 * 1024 * 1024 + 1024), "application/octet-stream")
+    if st not in (413, 0):
+        bad(f"uploading 10 MiB + 1 KiB gave {st}", "Over 10 MiB → `413`.", "reject uploads over 10 MiB with 413")
+    # slash commands
+    slash = lambda body, who=at: call("POST", f"/api/channels/{general}/messages", {"body": body}, who)
+    st, j = slash("/me waves")
+    if st != 201 or (j.get("message") or {}).get("body") != "/me waves":
+        bad(f"/me waves gave {st} body {(j.get('message') or {}).get('body')!r}", "posts a normal message whose `body` is kept literally as `\"/me <text>\"`",
+            "store /me messages literally")
+    expect("/me with no text", slash("/me")[0], 400, "Unknown commands and `/me` without text → `400`.")
+    expect("an unknown slash command", slash("/frobnicate now")[0], 400, "Unknown commands and `/me` without text → `400`.")
+    st, j = slash("/shrug ok")
+    if st != 201 or (j.get("message") or {}).get("body") != "ok ¯\\_(ツ)_/¯":
+        bad(f"/shrug ok gave {st} body {(j.get('message') or {}).get('body')!r}", "posts a normal message whose `body` is `\"<text> ¯\\\\_(ツ)_/¯\"`",
+            "append the emoticon after a space")
+    st, j = slash("/topic slash topic")
+    if st != 201 or j.get("message") is not None or (j.get("channel") or {}).get("topic") != "slash topic":
+        bad(f"/topic gave {st} {json.dumps(j)[:90]}", "Side-effect commands (`/topic`, `/invite`, `/archive`, `/unarchive`) return `201` with `message:null` plus the updated `channel`",
+            "return 201 {message: null, channel}")
+    # mentions
+    st, j = slash(f"hi @{bob} and @{bob} and x@{bob} and @{ann}")
+    if st == 201 and ids((j.get("message") or {}).get("mentions")) != [str(bid)]:
+        bad(f"mentions of a message naming @bob twice, an in-word x@bob and the author came out {ids((j.get('message') or {}).get('mentions'))}",
+            "(no mid-word matches, no self-mentions, deduped)", "resolve @username at word starts only, dedupe, drop the author")
+    st, j = slash("all hands @channel")
+    want = ids([bid, cid])
+    if st == 201 and not set(want) <= set(ids((j.get("message") or {}).get("mentions"))):
+        bad(f"@channel mentioned {ids((j.get('message') or {}).get('mentions'))}, not every channel member except the author", "`@channel` expands to every channel member except the author",
+            "expand @channel to the channel's members")
+    # groups
+    handle = "grp" + rand()
+    st, j = call("POST", f"/api/workspaces/{slug}/groups", {"handle": handle, "name": "Group", "user_ids": [bid]}, bt)
+    g = j.get("group") or {}
+    if st not in (200, 201) or not {"id", "handle", "name", "member_user_ids"} <= set(g):
+        bad(f"creating a group gave {st} {json.dumps(j)[:80]}", "`GroupObj = {id, handle, name, member_user_ids}`", "return the group with member_user_ids")
+    else:
+        expect("someone else changing a group", call("PATCH", f"/api/workspaces/{slug}/groups/{handle}", {"name": "x"}, ct)[0], 403,
+               "update/delete is limited to the group's creator or workspace owner")
+        st, j = call("DELETE", f"/api/workspaces/{slug}/groups/{handle}", None, bt)
+        if st != 200 or j.get("deleted") is not True:
+            bad(f"deleting a group gave {st}", "`DELETE` returns `200 {\"deleted\":true}` idempotently", "return {\"deleted\": true}")
+    # read state moves forward only
+    st, j = call("POST", f"/api/channels/{general}/read", {"last_read_event_id": 2}, ct)
+    hi = (j.get("read_state") or {}).get("last_read_event_id")
+    st, j = call("POST", f"/api/channels/{general}/read", {"last_read_event_id": 1}, ct)
+    if hi is not None and (st != 200 or (j.get("read_state") or {}).get("last_read_event_id") != hi):
+        bad(f"posting an older read position moved it from {hi!r} to {(j.get('read_state') or {}).get('last_read_event_id')!r}",
+            "never moves the per-(user, channel) cursor backwards", "keep the larger of the stored and the posted position")
+    # wrong JSON types never crash
+    for path, body in (("/api/auth/register", {"username": 123, "password": 12345678}), (f"/api/channels/{general}/messages", {"body": ["x"]}),
+                       ("/api/workspaces", {"slug": 5, "name": None})):
+        st, _ = call("POST", path, body, at)
+        if st >= 500:
+            bad(f"POST {path} with wrong JSON types gave {st}", "`400` on validation", "check the type of every body field and answer 400")
+
+
+def ws_open(port: int, token: str):
+    """A raw WebSocket client: returns (socket, buffer) or raises OSError."""
+    s = socket.create_connection(("127.0.0.1", port), timeout=3)
+    s.sendall((f"GET /api/ws?token={token} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+    buf = b""
+    while b"\r\n\r\n" not in buf:
+        chunk = s.recv(4096)
+        if not chunk:
+            raise OSError("closed during the handshake")
+        buf += chunk
+    head, _, rest = buf.partition(b"\r\n\r\n")
+    if b" 101 " not in head.split(b"\r\n")[0] + b" ":
+        raise OSError(f"handshake answered {head[:40]!r}")
+    return [s, rest]
+
+
+def ws_send(conn, obj: dict):
+    data, mask = json.dumps(obj).encode(), os.urandom(4)
+    size = bytes([0x80 | len(data)]) if len(data) < 126 else bytes([0x80 | 126]) + len(data).to_bytes(2, "big")
+    conn[0].sendall(b"\x81" + size + mask + bytes(x ^ mask[i % 4] for i, x in enumerate(data)))
+
+
+def ws_frames(conn, seconds: float, until=None) -> list[dict]:
+    """Reads JSON text frames for up to `seconds` (or until `until(frame)` is true)."""
+    out, end = [], time.time() + min(seconds, max(0.1, left() - 0.5))
+    while time.time() < end:
+        while len(conn[1]) >= 2:
+            n, at = conn[1][1] & 127, 2
+            if n == 126:
+                n, at = int.from_bytes(conn[1][2:4], "big"), 4
+            elif n == 127:
+                n, at = int.from_bytes(conn[1][2:10], "big"), 10
+            if len(conn[1]) < at + n:
+                break
+            op, data, conn[1] = conn[1][0] & 15, conn[1][at:at + n], conn[1][at + n:]
+            if op == 1 and isinstance(as_json(data.decode("utf-8", "replace")), dict):
+                out.append(as_json(data.decode("utf-8", "replace")))
+                if until and until(out[-1]):
+                    return out
+        conn[0].settimeout(max(0.05, end - time.time()))
+        try:
+            chunk = conn[0].recv(65536)
+        except (TimeoutError, socket.timeout):
+            continue
+        except OSError:
+            break
+        if not chunk:
+            break
+        conn[1] += chunk
+    return out
+
+
+def irc_open(token: str, nick: str):
+    s = socket.create_connection(("127.0.0.1", 6667), timeout=3)
+    s.sendall(f"PASS {token}\r\nNICK {nick}\r\nUSER {nick} 0 * :{nick}\r\n".encode())
+    return [s, b""]
+
+
+def irc_lines(conn, seconds: float, until=None) -> list[str]:
+    out, end = [], time.time() + min(seconds, max(0.1, left() - 0.5))
+    while time.time() < end:
+        while b"\n" in conn[1]:
+            line, conn[1] = conn[1].split(b"\n", 1)
+            out.append(line.decode("utf-8", "replace").strip())
+            if until and until(out[-1]):
+                return out
+        conn[0].settimeout(max(0.05, end - time.time()))
+        try:
+            chunk = conn[0].recv(65536)
+        except (TimeoutError, socket.timeout):
+            continue
+        except OSError:
+            break
+        if not chunk:
+            break
+        conn[1] += chunk
+    return out
+
+
+def realtime() -> tuple[list[dict], str]:
+    """WebSocket frames, the IRC gateway's numerics and bridge, and surviving a killed Redis, as the task states them."""
+    problems = []
+
+    def bad(what, rule, remedy):
+        problems.append({"kind": BEHAVIOUR, "what": what[:300], "rule": rule, "remedy": remedy, "evidence": []})
+
+    users = []
+    for _ in range(2):
+        name = f"rt_{rand()}"
+        st, _, txt = http("POST", 8000, "/api/auth/register", {"username": name, "password": "contract-pass-1"}, timeout=5)
+        j = as_json(txt) or {}
+        if st not in (200, 201) or not j.get("token"):
+            return [], f"registering a user returned {st}, so real-time behaviour could not be checked"
+        users.append((name, j["token"]))
+    (ann, at), (bob, bt) = users
+    slug = f"rt-{rand()}"
+    st, _, txt = http("POST", 8000, "/api/workspaces", {"slug": slug, "name": "RT"}, at, timeout=5)
+    general = ((as_json(txt) or {}).get("general_channel") or {}).get("id")
+    if general is None:
+        return [], f"creating a workspace returned {st}, so real-time behaviour could not be checked"
+    http("POST", 8001, f"/api/channels/{general}/join", {}, bt, timeout=5)
+    # WebSocket: subscribe, live frame across nodes, resume on a third node
+    try:
+        w = ws_open(8001, bt)
+        ws_send(w, {"type": "subscribe", "channel_id": general})
+        sub = next((f for f in ws_frames(w, 3, lambda f: f.get("type") == "subscribed") if f.get("type") == "subscribed"), None)
+        if not sub or not isinstance(sub.get("head_event_id"), int):
+            bad(f"`subscribe` got no `subscribed` frame with an integer head_event_id ({sub})", "`{\"type\": \"subscribed\", \"channel_id\": <id>, \"head_event_id\": <int>}` (sent immediately after `subscribe`)",
+                "answer subscribe with subscribed and the channel's head_event_id")
+        else:
+            head = sub["head_event_id"]
+            text = "rt " + rand()
+            http("POST", 8002, f"/api/channels/{general}/messages", {"body": text}, at, timeout=5)
+            got = [f for f in ws_frames(w, 4, lambda f: text in json.dumps(f)) if text in json.dumps(f)]
+            if not got or got[0].get("type") != "message.created" or got[0].get("event_id") != head + 1 or str(got[0].get("channel_id")) != str(general):
+                bad(f"a message posted on :8002 reached a subscriber on :8001 as {json.dumps(got[0])[:120] if got else 'nothing'} (head was {head})",
+                    "Durable per-channel broadcast frames carry `{\"type\": <kind>, \"event_id\": <int>, \"channel_id\": <id>, ...}`",
+                    "fan out message.created with the next event_id to subscribers on every node")
+            r = ws_open(8000, bt)
+            ws_send(r, {"type": "resume", "channel_id": general, "since_event_id": head})
+            frames = ws_frames(r, 4, lambda f: f.get("type") in ("resumed", "resume.gap"))
+            if not any(text in json.dumps(f) for f in frames) or not any(f.get("type") == "resumed" for f in frames):
+                bad(f"`resume` on :8000 from event {head} gave {[f.get('type') for f in frames][:6]}", "`{\"type\": \"resumed\", \"channel_id\": <id>, \"head_event_id\": <int>}` (sent at the end of a resume's catch-up)",
+                    "replay the events after since_event_id, then send resumed")
+            for c in (w, r):
+                c[0].close()
+    except OSError as e:
+        bad(f"WebSocket with a valid token on :8001/:8000 failed: {e}", "`ws://127.0.0.1:8000/api/ws?token=<bearer>` (and `:8001`, `:8002`)", "accept the WebSocket upgrade for a valid token")
+    # IRC
+    try:
+        bad_pass = irc_open("wrong-token-" + rand(), "n" + rand())
+        lines = irc_lines(bad_pass, 3, lambda x: " 464 " in x)
+        if not any(" 464 " in x for x in lines):
+            bad(f"IRC PASS with a bad token got {lines[-2:]} instead of 464", "Bad password → `464`.", "reply 464 to an unknown token")
+        bad_pass[0].close()
+        nick = "n" + rand()
+        irc = irc_open(at, nick)
+        lines = irc_lines(irc, 4, lambda x: " 422 " in x)
+        codes = [c for c in ("001", "002", "003", "004", "005", "422") if any(f" {c} " in x for x in lines)]
+        if codes != ["001", "002", "003", "004", "005", "422"]:
+            bad(f"IRC registration sent numerics {codes}", "Standard registration emits numerics `001` through `005` followed by `422 ERR_NOMOTD`.",
+                "send 001-005 then 422 after PASS/NICK/USER")
+        irc[0].sendall(f"JOIN #{slug}-general\r\n".encode())
+        if not any(" 403 " in x for x in irc_lines(irc, 3, lambda x: " 403 " in x)):
+            bad("JOIN of a hyphenated channel name did not get 403", "hyphenated forms such as `#acme-general` are unknown channels (`403 ERR_NOSUCHCHANNEL`)",
+                "accept only #<workspace-slug>/<channel-name>")
+        irc[0].sendall(b"FROBNICATE\r\n")
+        if not any(" 421 " in x for x in irc_lines(irc, 3, lambda x: " 421 " in x)):
+            bad("an unknown IRC command did not get 421", "Unknown command → `421 ERR_UNKNOWNCOMMAND`.", "reply 421 to unknown commands")
+        dup = irc_open(bt, nick)
+        dl = irc_lines(dup, 3, lambda x: " 433 " in x)
+        if not any(" 433 " in x for x in dl):
+            bad("a NICK already in use did not get 433", "Nick collision on `NICK` → `433 ERR_NICKNAMEINUSE` without closing the connection.", "reply 433 and keep the connection")
+        dup[0].close()
+        irc[0].sendall(f"JOIN #{slug}/general\r\n".encode())
+        jl = irc_lines(irc, 3, lambda x: " 366 " in x)
+        if not (any(" 353 " in x for x in jl) and any(" 366 " in x for x in jl)):
+            bad(f"JOIN #{slug}/general did not get 353 and 366 ({jl[-2:]})", "`JOIN` emits the joiner's prefix `JOIN`, then `353 RPL_NAMREPLY` and `366 RPL_ENDOFNAMES`",
+                "send JOIN, 353 and 366")
+        text = "web to irc " + rand()
+        http("POST", 8001, f"/api/channels/{general}/messages", {"body": text}, bt, timeout=5)
+        if not any("PRIVMSG" in x and text in x for x in irc_lines(irc, 4, lambda x: text in x)):
+            bad("a message posted on the web did not reach an IRC client in the channel", "Messages posted via the web fan out to IRC clients as `:<nick>!<user>@<host> PRIVMSG #channel :<body>`",
+                "bridge web messages to IRC clients")
+        text2 = "irc to web " + rand()
+        irc[0].sendall(f"PRIVMSG #{slug}/general :{text2}\r\n".encode())
+        time.sleep(1)
+        st, _, txt = http("GET", 8002, f"/api/channels/{general}/messages", None, bt, timeout=5)
+        if text2 not in txt:
+            bad("a PRIVMSG from IRC did not appear in the channel history", "`PRIVMSG #channel :body` from an IRC client commits into the same per-channel `event_id` stream",
+                "store IRC messages like web messages")
+        irc[0].close()
+    except OSError as e:
+        bad(f"the IRC gateway on :6667 failed: {e}", "Listens on `0.0.0.0:6667`.", "start the IRC gateway from start.sh")
+    # Redis killed: writes keep working, Redis comes back
+    pids = listeners([6379]).get(6379, set())
+    if pids and left() > 8:
+        for pid in pids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+        time.sleep(0.5)
+        st, _, _ = http("POST", 8001, f"/api/channels/{general}/messages", {"body": "redis down"}, bt, timeout=5)
+        if st != 201:
+            bad(f"with redis-server killed, posting a message on :8001 gave {st}", "Within five seconds, writes on every node must still succeed",
+                "do not make writes depend on Redis being up")
+        t0 = time.time()
+        while time.time() - t0 < 6 and left() > 1 and not listeners([6379]).get(6379):
+            time.sleep(0.5)
+        if not listeners([6379]).get(6379):
+            bad("redis-server did not come back within 6 s after being killed", "`/app/start.sh` must respawn Redis", "have start.sh restart redis-server when it dies")
+    return problems, ""
+
+
 def findings(area: str) -> tuple[list[dict], str]:
     """(problems, why the area could not be judged)"""
+    if area == "realtime":
+        try:
+            return realtime()
+        except Exception as e:  # a crash of the check itself says nothing about the app
+            return [], f"the real-time check crashed: {type(e).__name__}: {str(e)[:200]}"
     if area == "contract":
         try:
             return behaviour_contract()
@@ -748,15 +1226,15 @@ def findings(area: str) -> tuple[list[dict], str]:
 
 
 def airlock(argv: list[str]) -> int:
-    if set(argv) - {"all", "start", "api", "contract", "ui", "spec"}:
-        sys.exit("usage: airlock [all|start|api|contract|ui|spec ...]   (no argument: the areas you changed since the last run)")
-    areas = {"start", "api", "contract", "ui", "spec"} if "all" in argv else set(argv) or changed_areas()
+    if set(argv) - {"all", "start", "api", "contract", "realtime", "ui", "spec"}:
+        sys.exit("usage: airlock [all|start|api|contract|realtime|ui|spec ...]   (no argument: the areas you changed since the last run)")
+    areas = {"start", "api", "contract", "realtime", "ui", "spec"} if "all" in argv else set(argv) or changed_areas()
     if not areas:
         print("AIRLOCK: nothing in /app changed since the last run")
         return 0
     started = time.time()
     problems, unclear, ran = [], [], []
-    for area in ("start", "api", "contract", "ui", "spec"):
+    for area in ("start", "api", "contract", "realtime", "ui", "spec"):
         if area not in areas or (area == "spec" and not Path("/spec/oracle/oracle.py").exists()):
             continue
         if left() < 5:
@@ -774,7 +1252,7 @@ def airlock(argv: list[str]) -> int:
     grouped = {}
     for f in problems:
         grouped.setdefault((f["kind"], f["area"], f["rule"], f["remedy"]), []).append(f)
-    ordered = sorted(grouped.items(), key=lambda g: (g[0][0] != SETUP, ["start", "contract", "spec", "api", "ui"].index(g[0][1])))
+    ordered = sorted(grouped.items(), key=lambda g: (g[0][0] != SETUP, ["start", "contract", "realtime", "spec", "api", "ui"].index(g[0][1])))
     for (kind, area, rule, remedy), fs in ordered[:12]:
         print(f"{kind} [{area}] " + (fs[0]["what"] if len(fs) == 1 else f"{len(fs)} problems of one kind:"))
         for f in fs[:14] if len(fs) > 1 else []:
@@ -786,6 +1264,9 @@ def airlock(argv: list[str]) -> int:
         print(f"    rule:     \"{rule}\"\n    remedy:   {remedy}")
     if len(ordered) > 12:
         print(f"... and {len(ordered) - 12} more kinds of problem; fix the ones above first")
+    if problems:
+        per_area = {a: sum(f["area"] == a for f in problems) for a in ("start", "api", "contract", "realtime", "ui", "spec")}
+        print("problems by area: " + ", ".join(f"{a} {n}" for a, n in per_area.items() if n) + "  (`airlock <area>` shows one area)")
     for u in unclear:
         print(f"NOT JUDGED {u}")
     n = {k: sum(f["kind"] == k for f in problems) for k in (SETUP, BEHAVIOUR)}
@@ -796,5 +1277,5 @@ def airlock(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] != "airlock":
-        sys.exit(f"usage: {sys.argv[0]} airlock [all|start|api|contract|ui|spec ...]")
+        sys.exit(f"usage: {sys.argv[0]} airlock [all|start|api|contract|realtime|ui|spec ...]")
     sys.exit(airlock(sys.argv[2:]))

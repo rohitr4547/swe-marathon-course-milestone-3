@@ -1,0 +1,5 @@
+BEHAVIOUR [contract] someone else accepting a targeted invitation: got 200, the task says 403
+    rule:     "a different user accepting an `invited_user_id`-targeted invite gets `403`"
+    remedy:   return the status code the task gives for this case
+AIRLOCK: 0 setup, 1 behaviour problem(s); areas checked: start, api, contract, realtime, ui
+EXIT 1

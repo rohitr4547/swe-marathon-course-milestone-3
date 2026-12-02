@@ -1,0 +1,8 @@
+<unknown>:267: SyntaxWarning: invalid escape sequence '\s'
+SETUP [start] /app/requirements.txt exists (the grader runs pip install -r on it): missing: create it, even if empty
+    rule:     "The grader installs **only** that file into a fresh container before running `/app/start.sh`."
+    remedy:   add the named packages to /app/requirements.txt, or stop importing them
+problems by area: start 1  (`airlock <area>` shows one area)
+NOT JUDGED the other areas were not judged: the app does not start cleanly, so their failures would mean nothing
+AIRLOCK: 1 setup, 0 behaviour problem(s); areas checked: start; some areas not judged
+EXIT 1

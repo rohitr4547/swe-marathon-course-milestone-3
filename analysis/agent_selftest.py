@@ -31,7 +31,7 @@ outputs += [act(f"seq {i} {i + 40}") for i in range(8)]
 outputs += [act("python3 /spec/oracle/oracle.py R01 R02"), act("airlock | tail -5"), act("airlock | tail -3"), act("rm /app/zz_scratch.txt; touch /app/start.sh; airlock start | tail -3")]
 outputs += [act(f"python3 -c \"print('filler{i} ' * 1200)\"") for i in range(12)]
 outputs += [act("bash -c 'sed -i \"s/^redis/#redis/\" /app/requirements.txt 2>/dev/null; echo import not_a_listed_module_xyz >> /app/zz_probe.py; echo ok'"), act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"),
-            act("rm /app/zz_probe.py"), act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"), act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"), act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")]
+            act("rm /app/zz_probe.py")] + [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")] * 6
 
 agent = MarathonAgent(
     Recorder(outputs=outputs), LocalEnvironment(), system_template="You are a test.", instance_template="Task:\n{{task}}",
@@ -58,7 +58,7 @@ checks = {
     "requests stay near the budget": max(s["tokens"] for s in seen[12:]) < 33000,
     "submission with a setup problem refused": bool(locks) and locks[0]["verdict"] == "refused" and "SETUP" in locks[0]["report"],
     "setup problem hides the other areas": "the other areas were not judged" in locks[0]["report"],
-    "run ends (passed, or opened after three refusals)": result.get("exit_status") == "Submitted" and agent.refusals <= 3,
+    "run ends (passed, or opened after the refusal limit)": result.get("exit_status") == "Submitted" and agent.refusals <= agent.config.airlock_max_refusals,
     "state-of-work note lists check results": "oracle.py" in (agent.note or {}).get("content", ""),
 }
 for k, v in checks.items():

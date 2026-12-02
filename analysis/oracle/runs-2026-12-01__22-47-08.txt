@@ -1,0 +1,134 @@
+cluster did not fully start
+NOT REACHED R01 One account looks the same however it is reached: register, login, me, profile, on any node  (0/2 claims held)
+    NOT REACHED [rest] GET /api/users/1 on :8000: no answer (Remote end closed connection without response)
+        task (literal): "returns `200 {user}` for the bearer-token holder"
+    NOT REACHED [nodes] POST /api/auth/login on :8001: no answer (timed out)
+        task (literal): "Resource ids are stable across the cluster."
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (0/5 claims held)
+    NOT REACHED [rest] POST /api/channels/3/join on :8000: no answer (Remote end closed connection without response)
+        task (derived): "returns `200 {messages, next_cursor}` newest-first"
+    NOT REACHED [nodes] POST /api/channels/3/join on :8000: no answer (Remote end closed connection without response)
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] POST /api/channels/3/join on :8000: no answer (Remote end closed connection without response)
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] POST /api/channels/3/join on :8000: no answer (Remote end closed connection without response)
+        task (literal): "Durable per-channel broadcast frames carry"
+    NOT REACHED [irc] POST /api/channels/3/join on :8000: no answer (Remote end closed connection without response)
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+NOT REACHED R03 What someone may not read reaches them on no surface at all  (0/5 claims held)
+    NOT REACHED [rest] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (derived): "Non-members of a private channel get `403` on the pin list."
+    NOT REACHED [listing] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [search] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [replay] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+NOT REACHED R04 A deleted message is gone from every place it was visible, and stays gone  (0/5 claims held)
+    NOT REACHED [rest] POST /api/channels/2/join on :8000: no answer (Remote end closed connection without response)
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [nodes] POST /api/channels/2/join on :8000: no answer (Remote end closed connection without response)
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [search] POST /api/channels/2/join on :8000: no answer (Remote end closed connection without response)
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [thread] POST /api/channels/2/join on :8000: no answer (Remote end closed connection without response)
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [ws] POST /api/channels/2/join on :8000: no answer (Remote end closed connection without response)
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "sent at the end of a resume's catch-up"
+NOT REACHED R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile  (0/4 claims held)
+    NOT REACHED [rest] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    NOT REACHED [nodes] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "a cursor issued by one node is valid on the other two, and it is not invalidated by new messages arriving"
+    NOT REACHED [replies] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (derived): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    NOT REACHED [search] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (derived): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+NOT REACHED R08 Doing it twice equals doing it once  (0/4 claims held)
+    NOT REACHED [reactions] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "idempotent per (user, emoji)"
+    NOT REACHED [pins] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "`POST /api/messages/{id}/pin` is idempotent"
+    NOT REACHED [dms] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "the same channel id is returned in both directions and on repeated calls"
+    NOT REACHED [leave] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R09 Undoing puts things back as they were  (0/4 claims held)
+    NOT REACHED [reactions] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "removes the caller's reaction and returns `200 {reactions}`"
+    NOT REACHED [pins] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "returns `200 {"unpinned":true}`"
+    NOT REACHED [archive] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Unarchive restores write access."
+    NOT REACHED [join] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R10 An edit replaces the old text everywhere and nothing else about the message  (0/4 claims held)
+    NOT REACHED [rest] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "Edits set `edited_at`."
+    NOT REACHED [nodes] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R11 Every count equals the length of the list it counts  (0/3 claims held)
+    NOT REACHED [replies] setup step POST /api/channels/6/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "`{id, channel_id, author_id, author, body, parent_id, reply_count, created_at, edited_at, files, reactions, mentions}`"
+    NOT REACHED [reactions] setup step POST /api/channels/6/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "`reactions` is `[{emoji, count, user_ids}]`."
+    NOT REACHED [members] setup step POST /api/channels/6/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "listing every workspace member with their role"
+NOT REACHED R12 The read position only moves forward, and every view of it agrees  (0/3 claims held)
+    NOT REACHED [rest] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+    NOT REACHED [nodes] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [detail] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Workspace detail embeds the same shape."
+NOT REACHED R13 Who is mentioned does not depend on how the sentence is written around it  (0/4 claims held)
+    NOT REACHED [rest] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "(no mid-word matches, no self-mentions, deduped)"
+    NOT REACHED [outsiders] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "referencing a user who is not a member of the channel's workspace is excluded"
+    NOT REACHED [groups] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (literal): "expands to group members who also belong to the destination channel, excluding the author"
+    NOT REACHED [edits] POST /api/workspaces on :8000: no answer (Remote end closed connection without response)
+        task (derived): "`mentions` is the list of resolved user ids referenced as `@username`"
+NOT REACHED R14 A permission is the same permission on every node, and a refusal leaves no trace  (0/3 claims held)
+    NOT REACHED [nodes] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "`403` on auth-but-forbidden"
+    NOT REACHED [history] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "Empty body → `400`."
+    NOT REACHED [ws] setup step POST /api/workspaces on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R15 Every listing tells the same order of events  (0/4 claims held)
+    NOT REACHED [rest] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "returns `200 {messages, next_cursor}` newest-first."
+    NOT REACHED [replies] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "in oldest-first order"
+    NOT REACHED [search] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] setup step POST /api/workspaces on :8000 returned 409 {"error": "duplicate slug"}
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R16 IRC is another door to the same room: what comes in there is an ordinary message  (0/2 claims held)
+    NOT REACHED [inbound] POST /api/workspaces/w-g8527c619/channels on :8000: no answer (Remote end closed connection without response)
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+    NOT REACHED [author] POST /api/workspaces/w-g8527c619/channels on :8000: no answer (Remote end closed connection without response)
+        task (derived): "PASS-authenticated with a workspace bearer token"
+ORACLE: 0 held, 0 violated, 57 not reached
+
+real	0m5.189s

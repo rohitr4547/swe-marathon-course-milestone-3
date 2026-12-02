@@ -9,4 +9,4 @@ docker exec "$C" sh -c 'mv /spec /spec-image; mkdir -p /spec'
 [ "${2:-}" = with-oracle ] && COPYFILE_DISABLE=1 tar --no-xattrs -C "$REPO/tasks/slack-clone-course/student-files/m3-tools/oracle-spec" -cf - . | docker exec -i "$C" tar -C /spec -xf - 2>/dev/null
 docker cp "$REPO/mini-swe-agent/src/minisweagent/tools/marathon_tools.py" "$C:/tmp/marathon_tools.py" >/dev/null
 docker cp "$REPO/tasks/slack-clone-course/course-staff-files/final_task/instruction.md" "$C:/tmp/mswea_task.md" >/dev/null
-docker exec "$C" bash -c 'cd /app; [ ! -f requirements.txt ] || pip install -q -r requirements.txt >/dev/null 2>&1; MSWEA_TOOL_BUDGET=130 timeout 150 /opt/venv/bin/python3 /tmp/marathon_tools.py airlock all; echo "EXIT $?"'
+docker exec -e AREA="${AREA:-all}" "$C" bash -c 'cd /app; [ ! -f requirements.txt ] || pip install -q -r requirements.txt >/dev/null 2>&1; MSWEA_TOOL_BUDGET=130 timeout 150 /opt/venv/bin/python3 /tmp/marathon_tools.py airlock ${AREA:-all}; echo "EXIT $?"'

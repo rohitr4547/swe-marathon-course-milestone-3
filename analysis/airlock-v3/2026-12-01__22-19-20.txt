@@ -1,0 +1,6 @@
+BEHAVIOUR [contract] POST /api/workspaces got no answer within 5 s (either it hangs itself, or an earlier request left a lock or transaction open); the requests sent just before it: POST /api/auth/register -> 400; POST /api/auth/register -> 400; POST /api/auth/login -> 401; GET /api/auth/me -> 401
+    rule:     "The HTTP API uses REST"
+    remedy:   send that request (and those before it) by hand and read the node log; a bad body must get a 4xx, and an error path must release its lock
+NOT JUDGED realtime: registering a user returned 0, so real-time behaviour could not be checked
+AIRLOCK: 0 setup, 1 behaviour problem(s); areas checked: start, api, contract, realtime, ui; some areas not judged
+EXIT 1
