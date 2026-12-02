@@ -564,18 +564,24 @@ FIELDS = {  # objects whose fields the task lists ("carries at least ...")
 def behaviour_contract() -> tuple[list[dict], str]:
     """Behaviour the task states literally (status codes, object fields, roles, pagination, Redis), on fresh users and data.
     Returns (problems, why not judged). Every problem names the task sentence it rests on."""
-    problems, port, silent = [], 8000, []
+    problems, port, silent, sent = [], 8000, [], []
 
     def bad(what: str, rule: str, remedy: str):
         problems.append({"kind": BEHAVIOUR, "what": what[:300], "rule": rule, "remedy": remedy, "evidence": []})
 
     def call(method, path, body=None, token=None):
         st, _, txt = http(method, port, path, body, token, timeout=5)
+        if st == 0 and not silent:  # a hang: name what was sent just before, since an earlier request usually caused it
+            silent.append(f"{method} {path.split('?')[0]}")
+            bad(f"{method} {path.split('?')[0]} got no answer within 5 s; just before it this check sent: {'; '.join(sent[-4:])}",
+                "The HTTP API uses REST", "one of those requests probably left a lock or transaction open on an error path; "
+                "send them by hand in that order and read the node log")
+        sent.append(f"{method} {path.split('?')[0]} -> {st}")
         return st, as_json(txt) if isinstance(as_json(txt), dict) else {}
 
     def expect(what, got, want, rule, remedy="return the status code the task gives for this case"):
-        if got == 0:  # no answer in time is not a wrong answer; say so instead of refusing for it
-            silent.append(what)
+        if got == 0:  # already reported once as a hang by call()
+            pass
         elif got not in (want if isinstance(want, tuple) else (want,)):
             bad(f"{what}: got {got}, the task says {want}", rule, remedy)
 
@@ -609,8 +615,7 @@ def behaviour_contract() -> tuple[list[dict], str]:
     if st not in (0, 201):
         expect("POST /api/workspaces", st, 201, "Returns `201 {workspace, general_channel}`")
     if st != 201 or not isinstance(j.get("general_channel"), dict):
-        why = "got no answer in time" if st == 0 else f"returned {st}"
-        return problems, f"creating a workspace {why}, so the rest of the contract could not be checked"
+        return problems, "" if st == 0 else f"creating a workspace returned {st}, so the rest of the contract could not be checked"
     fields("workspace", j.get("workspace"), "POST /api/workspaces")
     if (j.get("workspace") or {}).get("join_mode") != "open":
         bad("a new workspace's join_mode is not \"open\"", "defaults to `\"open\"` on creation", "default join_mode to open")
@@ -688,7 +693,7 @@ def behaviour_contract() -> tuple[list[dict], str]:
     if b"PONG" not in pong:
         bad("nothing answers PING on 127.0.0.1:6379", "The cluster must run a local Redis pub/sub daemon on `127.0.0.1:6379`",
             "start redis-server from start.sh and restart it when it dies")
-    return problems, (f"no answer within 5 s, so not judged: {'; '.join(silent)}" if silent else "")
+    return problems, ""
 
 
 def findings(area: str) -> tuple[list[dict], str]:
