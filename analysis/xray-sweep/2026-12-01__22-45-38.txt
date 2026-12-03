@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-01__22-45-38/final_task__BztSyDe/artifacts/app
+ORACLE: 18 held, 4 violated, 35 not reached
+events logged: 14
+  IndexError: index out of range at app.py:233 in <genexpr>() x7; swallowed by `except: pass` at app.py:234

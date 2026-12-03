@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-02__21-19-46/final_task__uYjnk4q/artifacts/app
+ORACLE: 0 held, 0 violated, 57 not reached
+events logged: 14
+  FileNotFoundError: [Errno 2] No such file or directory: '/app/data.json.tmp' -> '/app/data.json' at server.py:18 in save() x2; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)

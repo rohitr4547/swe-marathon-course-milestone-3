@@ -1,0 +1,10 @@
+=== tasks/slack-clone-course/jobs/2026-12-01__22-47-08/final_task__zNEt8gW/artifacts/app
+ORACLE: 0 held, 2 violated, 55 not reached
+events logged: 74
+  InterfaceError: bad parameter or other API misuse at server.py:113 in do_POST() x2; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
+  TypeError: 'NoneType' object is not subscriptable at server.py:30 in channel() x2; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
+  DatabaseError: another row available at server.py:113 in do_POST() x2; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
+  TypeError: 'NoneType' object is not subscriptable at server.py:29 in ws(); not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
+  InterfaceError: bad parameter or other API misuse at server.py:114 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
+  InterfaceError: bad parameter or other API misuse at server.py:112 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
+  AttributeError: 'sqlite3.Connection' object has no attribute 'lastrowid' at server.py:124 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)

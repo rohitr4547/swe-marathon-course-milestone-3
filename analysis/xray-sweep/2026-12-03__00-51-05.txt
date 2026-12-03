@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-03__00-51-05/final_task__gUmAR99/artifacts/app
+ORACLE: 0 held, 0 violated, 57 not reached
+events logged: 5
+  OperationalError: database is locked at server.py:10 in db(); not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
