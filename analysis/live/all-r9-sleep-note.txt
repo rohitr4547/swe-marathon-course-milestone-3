@@ -1,0 +1,1 @@
+all r9 (jobs/2026-12-02__23-46-30): host slept 23:48-00:06 (battery) during the first model call; the call was retried, the container clock and the harness timer paused, so the run started effectively at 00:06

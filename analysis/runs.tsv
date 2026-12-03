@@ -29,3 +29,8 @@ airlock	9	openrouter	2026-12-02__23-03-33	0.119	1	Airlock v4 (ledger without cla
 airlock	10	openrouter	2026-12-02__23-05-03	0.094	1	Airlock v4 (ledger without claim cap or budget rule): superseded by v5; the agent covered 7-10 sections with 1-2 checks and marked the rest not built with 18-43 min left
 all	7	openrouter	2026-12-02__23-12-18	0.528	1	Airlock v4 (ledger without claim cap or budget rule): superseded by v5; the agent covered 7-10 sections with 1-2 checks and marked the rest not built with 18-43 min left
 all	8	openrouter	2026-12-02__23-13-48	0.929	1	Airlock v4 (ledger without claim cap or budget rule): superseded by v5; the agent covered 7-10 sections with 1-2 checks and marked the rest not built with 18-43 min left
+airlock	11	openrouter	2026-12-03__00-49-35	0.309	1	Airlock v5: refused at step 1, then passed with 42 min left (16 covered, 6 n/a)
+airlock	12	openrouter	2026-12-03__00-51-05	0.144	1	Airlock v5: one keep-building refusal, then passed with 44 min left; several checks are health pings claiming 2 sections
+all	10	openrouter	2026-12-03__00-58-00	0.549	1	Airlock v5: one refusal (hidden failure), passed with 37 min left; Oracle 57/57
+all	11	openrouter	2026-12-03__00-59-30	1.896	1	Airlock v5: passed with 24 min left; Oracle 57/57
+all	12	openrouter	2026-12-03__01-25-53	3.003	1	Airlock v5: refused with 16 min left (14 sections not built, not accepted yet); hit the $3 cap (LimitsExceeded)

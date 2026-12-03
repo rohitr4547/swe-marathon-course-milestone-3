@@ -1,0 +1,13 @@
+[batch] 20:59 real spend so far $8.2047 of $24
+[batch] oracle:4,5: using key ...9f34 ($10.42950288 left)
+[batch] oracle 4: run_setting: oracle repeat 4 -> jobs/2026-12-02__20-59-40 (cost $0.799, exit 1)
+[batch] oracle 5: run_setting: oracle repeat 5 -> jobs/2026-12-02__21-01-10 (cost $0.011, exit 1)
+[batch] 21:11 real spend so far $8.3463 of $24
+[batch] airlock:7,8: using key ...9f34 ($10.28010116 left)
+[batch] airlock 7: run_setting: airlock repeat 7 -> jobs/2026-12-02__21-11-10 (cost $0.168, exit 1)
+[batch] airlock 8: run_setting: airlock repeat 8 -> jobs/2026-12-02__21-12-41 (cost $0.108, exit 1)
+[batch] 21:18 real spend so far $8.4304 of $24
+[batch] xray:1,2: using key ...9f34 ($10.19564027 left)
+[batch] xray 1: run_setting: xray repeat 1 -> jobs/2026-12-02__21-18-16 (cost $0.229, exit 1)
+[batch] xray 2: run_setting: xray repeat 2 -> jobs/2026-12-02__21-19-46 (cost $0.083, exit 1)
+[batch] 21:25 done; real spend $8.5332 of $24

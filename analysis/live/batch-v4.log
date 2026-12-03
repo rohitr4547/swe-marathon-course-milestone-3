@@ -1,0 +1,10 @@
+[batch] 23:03 real spend so far $8.5394 of $24
+[batch] airlock:9,10: using key ...9f34 ($10.09481295 left)
+[batch] airlock 9: run_setting: airlock repeat 9 -> jobs/2026-12-02__23-03-33 (cost $0.119, exit 1)
+[batch] airlock 10: run_setting: airlock repeat 10 -> jobs/2026-12-02__23-05-03 (cost $0.094, exit 1)
+[batch] 23:12 real spend so far $8.6071 of $24
+[batch] all:7,8: using key ...9f34 ($10.02512866 left)
+[batch] all 7: run_setting: all repeat 7 -> jobs/2026-12-02__23-12-18 (cost $0.528, exit 1)
+[batch] all 8: run_setting: all repeat 8 -> jobs/2026-12-02__23-13-48 (cost $0.929, exit 1)
+[batch] 23:46 real spend so far $9.7081 of $24
+[batch] all:9: using key ...9f34 ($8.90243313 left)

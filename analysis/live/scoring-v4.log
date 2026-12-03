@@ -1,0 +1,5 @@
+2026-12-02__23-03-33	18/48	10/52	3/34	1/14	5/37  total 37 passed, 148 failed
+2026-12-02__23-05-03	21/48	12/52	4/34	2/14	5/37  total 44 passed, 141 failed
+2026-12-02__23-12-18	21/48	26/52	10/34	8/14	15/37  total 80 passed, 105 failed
+2026-12-02__23-13-48	16/48	26/52	10/34	2/14	3/37  total 57 passed, 128 failed
+evidence: analysis/evidence.tsv

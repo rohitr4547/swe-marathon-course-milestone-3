@@ -1,0 +1,7 @@
+[batch] 21:25 real spend so far $0 of $15
+[batch] m2-all 3: run_setting: m2-all repeat 3 -> jobs/2026-12-02__21-25-11 (cost $3.017, exit 1)
+[batch] m2-all 4: run_setting: m2-all repeat 4 -> jobs/2026-12-02__21-26-40 (cost $3.008, exit 1)
+[batch] 21:41 real spend so far $6.025 of $15
+[batch] all 5: run_setting: all repeat 5 -> jobs/2026-12-02__21-41-56 (cost $1.67, exit 1)
+[batch] all 6: run_setting: all repeat 6 -> jobs/2026-12-02__21-43-25 (cost $1.459, exit 1)
+[batch] 21:56 done; Bedrock spend $9.154 of $15

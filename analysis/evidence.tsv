@@ -1,2 +1,31 @@
 setting	repeat	job	steps	cost	exit	runs airlock	runs oracle.py	runs spec checks	runs notes writes	gc messages	gc tokens freed	compactions	stub commands	airlock verdicts	submitted with failures	last results
+all	1	2026-12-01__22-19-20	152	1.181	Submitted	23	17	0	0	114	116249	1	0	passed	no	oracle.py: ORACLE: 11 held, 0 violated, 0 not reached | airlock: AIRLOCK: 0 setup, 0 behaviour problem(s); areas checked: start, api, ui, spec
 all	2	2026-12-01__21-49-38	371	3.003	LimitsExceeded	44	72	0	0	292	278299	4	0	refused	did not submit	oracle.py: ORACLE: 12 held, 0 violated, 4 not reached | airlock: AIRLOCK: 0 setup, 20 behaviour problem(s); areas checked: start, api, ui, spec
+baseline	1	2026-12-01__22-45-38	25	0.136	Submitted	0	0	0	0	0	0	0	0		no	
+baseline	2	2026-12-01__22-47-08	29	0.134	Submitted	0	0	0	0	0	0	0	0		no	
+oracle	1	2026-12-01__22-52-56	1	0.01	Submitted	0	0	0	0	0	0	0	0		no	
+oracle	2	2026-12-01__22-54-26	98	1.172	Submitted	0	53	0	0	0	0	0	0		no	oracle.py: ORACLE: 2 held, 0 violated, 0 not reached
+airlock	1	2026-12-01__23-10-35	37	0.22	Submitted	13	0	0	0	0	0	0	0	refused,passed	no	airlock: AIRLOCK: 0 setup, 0 behaviour problem(s); areas checked: start, api, ui
+airlock	2	2026-12-01__23-12-05	32	0.19	Submitted	10	0	0	0	0	0	0	0	refused,passed	no	airlock: AIRLOCK: 0 setup, 0 behaviour problem(s); areas checked: start, api, ui
+memory	2	2026-12-01__23-21-32	71	0.392	Submitted	0	0	0	0	43	56401	0	0		no	
+memory	1	2026-12-01__23-20-02	79	0.463	Submitted	0	0	0	0	51	58520	0	0		no	
+oracle	3	2026-12-01__23-33-47	1	0.01	Submitted	0	0	0	0	0	0	0	0		no	
+m2-all	1	2026-12-01__23-36-55	245	2.155	Submitted	0	0	94	0	235	181760	2	0	passed	no	spec checks: RESULT: 7 passed, 0 failed
+m2-all	2	2026-12-01__23-38-24	299	2.633	Submitted	0	0	102	0	269	183637	4	0	open (near the cost cap)	no	spec checks: RESULT: 9 passed, 0 failed
+baseline	3	2026-12-02__00-10-36	49	0.35	Submitted	0	0	0	0	0	0	0	0		no	
+airlock	5	2026-12-02__00-49-03	62	0.486	Submitted	23	0	0	0	0	0	0	0	refused,passed	no	airlock: AIRLOCK: 0 setup, 0 behaviour problem(s); areas checked: start, api, contract, ui
+airlock	4	2026-12-02__00-47-33	63	0.492	Submitted	27	0	0	0	0	0	0	0	inconclusive	no	airlock: AIRLOCK: 0 setup, 0 behaviour problem(s); areas checked: contract; some areas not judged
+oracle	5	2026-12-02__21-01-10	1	0.011	Submitted	0	0	0	0	0	0	0	0		no	
+oracle	4	2026-12-02__20-59-40	67	0.799	Submitted	0	14	0	0	0	0	0	0		yes	oracle.py: ORACLE: 10 held, 10 violated, 3 not reached
+airlock	7	2026-12-02__21-11-10	32	0.168	Submitted	1	0	0	0	0	0	0	0	refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 vacuous, 5 counted (need 5); the app is left run
+airlock	8	2026-12-02__21-12-41	21	0.108	Submitted	1	0	0	0	0	0	0	0	refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 vacuous, 5 counted (need 5); the app is left run
+xray	1	2026-12-02__21-18-16	31	0.229	Submitted	0	0	0	0	0	0	0	0		no	
+xray	2	2026-12-02__21-19-46	16	0.083	Submitted	0	0	0	0	0	0	0	0		no	
+m2-all	4	2026-12-02__21-26-40	183	3.008	LimitsExceeded	0	0	63	0	170	127729	2	0		did not submit	spec checks: RESULT: 5 passed, 2 failed
+m2-all	3	2026-12-02__21-25-11	200	3.017	LimitsExceeded	0	0	99	0	213	180719	1	0		did not submit	spec checks: RESULT: 6 passed, 3 failed
+all	6	2026-12-02__21-43-25	109	1.459	Submitted	2	30	0	0	76	68050	0	0	refused,passed	no	oracle.py: ORACLE: 57 held, 0 violated, 0 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 vacuous, 5 counted (need 5); the app is left run
+all	5	2026-12-02__21-41-56	110	1.67	Submitted	19	4	0	0	95	87063	0	0	refused,passed	yes	oracle.py: ORACLE: 36 held, 17 violated, 4 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 vacuous, 5 counted (need 5); the app is left run
+airlock	9	2026-12-02__23-03-33	23	0.119	Submitted	4	0	0	0	0	0	0	0	refused,refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 1 passing; the app
+airlock	10	2026-12-02__23-05-03	19	0.094	Submitted	8	0	0	0	0	0	0	0	refused,refused,refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 2 passing; the app
+all	7	2026-12-02__23-12-18	85	0.528	Submitted	9	8	0	0	62	71864	0	0	refused,passed	yes	oracle.py: ORACLE: 33 held, 8 violated, 16 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 1 passing; ledger:
+all	8	2026-12-02__23-13-48	124	0.929	Submitted	8	33	0	0	108	129873	0	0	refused,passed	no	oracle.py: ORACLE: 4 held, 0 violated, 0 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 1 passing; ledger:
