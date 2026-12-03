@@ -24,7 +24,12 @@ def act(cmd):
 
 
 big = "\n".join(f"# OLD-VIEW-MARK line {i} of a scratch file used by the self-test" for i in range(60))
-outputs = [act("cat /spec/README.md"), act(f"cat > /app/zz_scratch.txt <<'EOF'\n{big}\nEOF"), act("cat /app/zz_scratch.txt"),
+xray_steps = [act("cp /fx-xray/app/server.py /app/zz_xray_app.py && (nohup python3 /app/zz_xray_app.py 9100 >/dev/null 2>&1 &) ; sleep 1.5; echo started"),
+              act("curl -s -o /dev/null -w '%{http_code}' localhost:9100/swallow"),
+              act("curl -s -o /dev/null -w '%{http_code}' localhost:9100/swallow"),
+              act("xray"),
+              act("kill $(ss -ltnpH 'sport = :9100' | grep -o 'pid=[0-9]*' | cut -d= -f2); rm /app/zz_xray_app.py; echo stopped")]
+outputs = xray_steps + [act("cat /spec/README.md"), act(f"cat > /app/zz_scratch.txt <<'EOF'\n{big}\nEOF"), act("cat /app/zz_scratch.txt"),
            act("sed -i 's/OLD-VIEW/NEW-VIEW/' /app/zz_scratch.txt"), act("python3 /spec/oracle/oracle.py R01 R02"),
            act("cat > /app/zz_scratch.txt <<'EOF'\n[gc: 60 lines written]\nEOF")]
 outputs += [act(f"seq {i} {i + 40}") for i in range(8)]
@@ -40,7 +45,7 @@ outputs += [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")] * 4
 
 agent = MarathonAgent(
     Recorder(outputs=outputs), LocalEnvironment(), system_template="You are a test.", instance_template="Task:\n{{task}}",
-    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True,
+    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True, xray=True,
     output_path=Path("/tmp/traj.json"), agent_timeout_seconds=10**6)
 result = agent.run(task=Path("/tmp/instr.md").read_text())
 traj = json.loads(Path("/tmp/traj.json").read_text())
@@ -54,13 +59,13 @@ print("----- first refusal -----\n" + next((t[:1500] for t in text if "Submissio
 checks = {
     "full history saved": [m["role"] for m in traj["messages"]].count("assistant") == agent.n_calls,
     "saved history has no stubs except the agent's own": sum("characters removed" in t for t in text) == 0,
-    "stale view and written file collected": any(s["old_view"] for s in seen[2:5]) and not any(s["old_view"] for s in seen[14:]),
+    "stale view and written file collected": any(s["old_view"] for s in seen[7:10]) and not any(s["old_view"] for s in seen[19:]),
     "superseded check collected": any("superseded" in w for _, w in dead_messages(traj["messages"]).values()),
     "command with a stub is not run": any(e["type"] == "gc_stub_in_command" for e in ev) and "Not run" in "".join(text),
     "the newest message is never a stub": all(s["last_ok"] for s in seen),
-    "README visible in every request after reading it": all(s["readme"] for s in seen[1:]),
+    "README visible in every request after reading it": all(s["readme"] for s in seen[6:]),
     "compaction happened": any(e["type"] == "compaction" for e in ev),
-    "requests stay near the budget": max(s["tokens"] for s in seen[12:]) < 33000,
+    "requests stay near the budget": max(s["tokens"] for s in seen[17:]) < 33000,
     "submission with no start.sh refused, checks not run": len(locks) > 0 and locks[0]["verdict"] == "refused"
         and "start.sh does not exist" in locks[0]["report"] and "NOT RUN: the app does not start" in locks[0]["report"],
     "undeclared import and missing evidence refused": len(locks) > 1 and locks[1]["verdict"] == "refused"
@@ -72,6 +77,11 @@ checks = {
     "check sources recorded in the trajectory": len(locks) > 2 and "register" in json.dumps(locks[2]["checks"].get("checks", {})),
     "spec check ran at submission": len(locks) > 2 and "PASSED spec check oracle_relations.sh" in locks[2]["report"],
     "refusal message reaches the model": sum("Submission refused by the airlock" in t for t in text) == 2,
+    "x-ray note appended to the observation of the failing request": "[x-ray]" in text[5] and "KeyError: 'topic'" in text[5],
+    "same finding not repeated within 5 steps": "[x-ray]" not in text[7],
+    "xray command lists the finding with app frames": "swallowed by `except Exception:`" in text[9] and "app frames" in text[9],
+    "x-ray note recorded in the trajectory events": any(e["type"] == "xray_note" for e in ev),
+    "watcher lives outside /app": not Path("/app/sitecustomize.py").exists() and Path("/opt/mswea-xray/sitecustomize.py").exists(),
     "state-of-work note lists check results": "oracle.py" in (agent.note or {}).get("content", ""),
 }
 for k, v in checks.items():

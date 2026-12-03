@@ -13,9 +13,10 @@ for pl in ("openai", "bedrock", "openrouter"):
     ours = yaml.safe_load((R / f).read_text())
     render = lambda t, **k: Template(t, undefined=StrictUndefined).render(**V, **k)
     base = render(course["agent"]["instance_template"], tools=[], context_manager=False, submit_guard=False, loop_breaker=False)
-    off = render(ours["agent"]["instance_template"], garbage_collector=False, airlock=False)
+    off = render(ours["agent"]["instance_template"], garbage_collector=False, airlock=False, xray=False)
     print(pl, "first commit", first, "| flags off identical:", off == base, "| model section unchanged:", ours["model"] == course["model"],
           "| environment unchanged:", ours.get("environment") == course.get("environment"), "| system prompt unchanged:", ours["agent"]["system_template"] == course["agent"]["system_template"])
-    for k in (dict(garbage_collector=True, airlock=False), dict(garbage_collector=False, airlock=True), dict(garbage_collector=True, airlock=True)):
+    for k in (dict(garbage_collector=True, airlock=False, xray=False), dict(garbage_collector=False, airlock=True, xray=False),
+              dict(garbage_collector=False, airlock=False, xray=True), dict(garbage_collector=True, airlock=True, xray=True)):
         extra = render(ours["agent"]["instance_template"], **k)[len(off.rstrip()):]
-        print("   ", k, len(extra), "extra chars; mentions gc", "garbage collector" in extra, "airlock", "`airlock`" in extra, "raw jinja", "{%" in extra)
+        print("   ", k, len(extra), "extra chars; mentions gc", "garbage collector" in extra, "airlock", "`airlock`" in extra, "xray", "`xray`" in extra, "raw jinja", "{%" in extra)

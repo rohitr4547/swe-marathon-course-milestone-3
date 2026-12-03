@@ -3,7 +3,7 @@
     python3 setting.py <setting>     apply a setting and save a copy of what the agent gets
     python3 setting.py status        show which setting is applied
 
-Settings (see report.md): baseline, oracle, airlock, memory, all, m2, m2-all.
+Settings (see report.md): baseline, oracle, airlock, memory, xray, all, m2, m2-all.
 The flags between SETTING-BEGIN and SETTING-END of the agent config and the contents of milestone-3-specs/ are all that
 change between settings. The flags are written to the OpenAI, Bedrock and OpenRouter configs of GPT 5.6 Luna.
 A copy of each setting's /spec and agent config is written to spec-copies/<setting>/ at the repo root.
@@ -22,13 +22,14 @@ SPECS = FINAL / "environment/milestone-specs/milestone-3-specs"
 M2_SPEC = HERE / "m2-combined-spec"
 ORACLE_SPEC = HERE / "oracle-spec"
 M2_ORACLE_NOTE = HERE / "m2-oracle-note.md"
-OFF = dict(garbage_collector=False, airlock=False, spec=[])
-ALL = dict(garbage_collector=True, airlock=True, spec=[ORACLE_SPEC])
+OFF = dict(garbage_collector=False, airlock=False, xray=False, spec=[])
+ALL = dict(garbage_collector=True, airlock=True, xray=True, spec=[ORACLE_SPEC])
 SETTINGS = {
     "baseline": OFF,
     "oracle": OFF | dict(spec=[ORACLE_SPEC]),
     "airlock": OFF | dict(airlock=True),
     "memory": OFF | dict(garbage_collector=True),
+    "xray": OFF | dict(xray=True),
     "all": ALL,
     "m2": OFF | dict(spec=[M2_SPEC]),
     "m2-all": ALL | dict(spec=[ORACLE_SPEC, M2_SPEC]),
@@ -66,7 +67,7 @@ def sync(want: dict[Path, bytes], dst: Path) -> None:
 
 def flags_block(s: dict) -> str:
     return (f"  # SETTING-BEGIN\n  garbage_collector: {str(s['garbage_collector']).lower()}\n"
-            f"  airlock: {str(s['airlock']).lower()}\n  # SETTING-END\n")
+            f"  airlock: {str(s['airlock']).lower()}\n  xray: {str(s['xray']).lower()}\n  # SETTING-END\n")
 
 
 def on_disk(folder: Path) -> dict[Path, bytes]:

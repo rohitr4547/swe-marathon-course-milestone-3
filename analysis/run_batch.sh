@@ -4,7 +4,11 @@
 # Real spend is the change in each key's OpenRouter usage counter since the batch started (analysis/batch-state.tsv).
 # Before each pair it stops if spend + 2 x $3 (the per-run cap) would pass the cap, switches to the next key in the keys
 # file when the current one has under $6.50 left, and it stops at the first run that did not start a trial.
+# PLATFORM=bedrock runs on AWS Bedrock instead (keys file: "-"): spend is then the sum of the harness costs of this
+# batch's runs (the configs price Bedrock's in-region rates exactly, so this is the billed amount or more).
 set -uo pipefail
+PLATFORM="${PLATFORM:-openrouter}"
+BATCH_SPENT=0
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 CAP="$1"
 KEYS="$2"
@@ -19,7 +23,7 @@ usage() {  # prints "<usage> <limit_remaining>" for a key
 tag() { echo "${1: -4}"; }
 fits() { python3 -c "import sys; sys.exit(0 if $1 else 1)"; }
 
-if [ ! -f "$STATE" ]; then
+if [ "$PLATFORM" = openrouter ] && [ ! -f "$STATE" ]; then
   while read -r k; do
     [ -n "$k" ] && printf '%s\t%s\n' "$(tag "$k")" "$(usage "$k" | cut -d' ' -f1)"
   done < "$KEYS" > "$STATE"
@@ -46,40 +50,44 @@ PY
 }
 
 for setting in "$@"; do
-  s=$(spent)
+  if [ "$PLATFORM" = bedrock ]; then s=$BATCH_SPENT; else s=$(spent); fi
   echo "[batch] $(date +%H:%M) real spend so far \$$s of \$$CAP"
   if ! fits "$s + 6 <= $CAP"; then
     echo "[batch] stopping: the next pair could pass the cap"
     exit 0
   fi
-  key=""
-  while read -r k; do
-    [ -n "$k" ] || continue
-    left=$(usage "$k" | cut -d' ' -f2)
-    if fits "$left >= 6.5"; then key="$k"; break; fi
-  done < "$KEYS"
-  if [ -z "$key" ]; then
-    echo "[batch] stopping: no key has \$6.50 left"
-    exit 0
+  if [ "$PLATFORM" = openrouter ]; then
+    key=""
+    while read -r k; do
+      [ -n "$k" ] || continue
+      left=$(usage "$k" | cut -d' ' -f2)
+      if fits "$left >= 6.5"; then key="$k"; break; fi
+    done < "$KEYS"
+    if [ -z "$key" ]; then
+      echo "[batch] stopping: no key has \$6.50 left"
+      exit 0
+    fi
+    use_key "$key"
   fi
-  use_key "$key"
   # macOS keeps setting the "hidden" flag on .venv's .pth files, and Python 3.13 skips hidden .pth files, which
   # hides harbor's agent module (mini_swe_agent_local). Put the repo root on PYTHONPATH so the import never needs them.
   export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
   (cd /tmp && "$REPO/.venv/bin/python" -c 'import mini_swe_agent_local') || { echo "[batch] stopping: harbor's agent module does not import"; exit 1; }
-  echo "[batch] $setting: using key ...$(tag "$key") (\$$(usage "$key" | cut -d' ' -f2) left)"
+  [ "$PLATFORM" = openrouter ] && echo "[batch] $setting: using key ...$(tag "$key") (\$$(usage "$key" | cut -d' ' -f2) left)"
   reps="${setting#*:}"; [ "$reps" = "$setting" ] && reps="1,2"   # "<setting>:<repeat>[,<repeat>]" picks the repeat numbers
   setting="${setting%%:*}"
   pids=()
   for r in ${reps//,/ }; do
     [ ${#pids[@]} -gt 0 ] && sleep 90
-    (cd "$STUDENT" && ./m3-tools/run_setting.sh "$setting" openrouter "$r" > "/tmp/m3-batch-$setting-$r.log" 2>&1) &
+    (cd "$STUDENT" && ./m3-tools/run_setting.sh "$setting" "$PLATFORM" "$r" > "/tmp/m3-batch-$setting-$r.log" 2>&1) &
     pids+=($!)
   done
   wait "${pids[@]}"
   for r in ${reps//,/ }; do
     line=$(grep -h 'run_setting:' "/tmp/m3-batch-$setting-$r.log" | tail -1)
     echo "[batch] $setting $r: ${line:-no result line}"
+    c=$(echo "$line" | grep -oE 'cost [$][0-9.]+' | grep -oE '[0-9.]+')
+    BATCH_SPENT=$(python3 -c "print(round($BATCH_SPENT + ${c:-3}, 4))")
     job=$(echo "$line" | grep -oE 'jobs/[0-9_-]+' | cut -d/ -f2)
     if [ -z "$job" ] || ! ls "$REPO/tasks/slack-clone-course/jobs/$job"/*/agent/mini-swe-agent.trajectory.json > /dev/null 2>&1; then
       echo "[batch] stopping: $setting repeat $r did not run a trial"
@@ -87,4 +95,8 @@ for setting in "$@"; do
     fi
   done
 done
-echo "[batch] $(date +%H:%M) done; real spend \$$(spent) of \$$CAP"
+if [ "$PLATFORM" = bedrock ]; then
+  echo "[batch] $(date +%H:%M) done; Bedrock spend \$$BATCH_SPENT of \$$CAP"
+else
+  echo "[batch] $(date +%H:%M) done; real spend \$$(spent) of \$$CAP"
+fi

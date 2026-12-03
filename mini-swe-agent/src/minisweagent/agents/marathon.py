@@ -7,6 +7,10 @@
   the app, screening out checks that pass with the app stopped; the same run is enforced when the agent submits. It holds
   no rule about the app. A submission it refuses goes back to the agent, at most airlock_max_refusals times; see
   tools/marathon_tools.py.
+- xray (tool): a watcher installed outside /app (tools/xray_watch.py as sitecustomize, on the PYTHONPATH of the agent's
+  shell only, so never in the graded app) records each exception that passes through /app code and where it was caught.
+  After a command, crashes, exceptions that escaped the app's code and ones swallowed by a broad `except` are added to
+  the output as an `[x-ray]` note; `xray` lists them with their app frames.
 """
 
 import json
@@ -19,8 +23,12 @@ from pathlib import Path
 from minisweagent.agents.interactive import InteractiveAgent, InteractiveAgentConfig
 from minisweagent.exceptions import InterruptAgentFlow, Submitted
 from minisweagent.models.utils.content_string import get_content_string
+from minisweagent.tools.marathon_tools import xray_lines, xray_read
 
 TOOL_SOURCE = Path(__file__).parent.parent / "tools" / "marathon_tools.py"
+WATCHER_SOURCE = Path(__file__).parent.parent / "tools" / "xray_watch.py"
+WATCHER_HOME = Path("/opt/mswea-xray")
+XRAY_LOG = "/tmp/xray/events.jsonl"
 RESULT_LINE = re.compile(
     r"^.*(RESULT: \d+ passed, \d+ failed|REGRESSION: \d+ broken|AIRLOCK: .*|ORACLE: .*|READY TO SUBMIT|NOT READY.*"
     r"|\d+ passed|\d+ failed|Traceback \(most recent call last\)).*$", re.M)
@@ -50,6 +58,9 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     airlock_max_cost: float = 2.2
     """The airlock accepts any submission once the run has cost this much (the run's cap is $3), so that a refusal always
     leaves enough budget to act on it."""
+    xray: bool = False
+    xray_repeat_steps: int = 5
+    """An x-ray finding already shown is shown again only after this many steps."""
     agent_timeout_seconds: int = 3000
 
 
@@ -101,19 +112,30 @@ class MarathonAgent(InteractiveAgent):
         self.events: list[dict] = []
         self.refusals = 0
         self.collected: set[int] = set()
-        self._install_airlock()
+        self.xray_offset, self.xray_shown = 0, {}
+        self._install_tools()
 
-    def _install_airlock(self) -> None:
-        if not self.config.airlock:
+    def _install_tools(self) -> None:
+        if not (self.config.airlock or self.config.xray):
             return
         self.tool_python = "/opt/venv/bin/python3" if Path("/opt/venv/bin/python3").exists() else "python3"
         self.tool_home = Path("/opt/mswea-tools")
         self.tool_home.mkdir(parents=True, exist_ok=True)
         (self.tool_home / "marathon_tools.py").write_text(TOOL_SOURCE.read_text())
-        wrapper = Path("/usr/local/bin/airlock")
-        wrapper.write_text(f'#!/bin/sh\nAIRLOCK_MIN_CHECKS={self.config.airlock_min_checks} exec {self.tool_python} {self.tool_home}/marathon_tools.py airlock "$@"\n')
-        wrapper.chmod(0o755)
-        Path("/tmp/airlock/checks").mkdir(parents=True, exist_ok=True)
+        tools = {"airlock": f"AIRLOCK_MIN_CHECKS={self.config.airlock_min_checks} ", "xray": ""}
+        for name in [t for t in tools if getattr(self.config, t)]:
+            wrapper = Path(f"/usr/local/bin/{name}")
+            wrapper.write_text(f'#!/bin/sh\n{tools[name]}exec {self.tool_python} {self.tool_home}/marathon_tools.py {name} "$@"\n')
+            wrapper.chmod(0o755)
+        if self.config.airlock:
+            Path("/tmp/airlock/checks").mkdir(parents=True, exist_ok=True)
+        if self.config.xray:   # every command inherits this environment; the grader's start of the app does not
+            WATCHER_HOME.mkdir(parents=True, exist_ok=True)
+            (WATCHER_HOME / "sitecustomize.py").write_text(WATCHER_SOURCE.read_text())
+            Path(XRAY_LOG).parent.mkdir(parents=True, exist_ok=True)
+            Path(XRAY_LOG).touch()
+            os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(WATCHER_HOME), os.environ.get("PYTHONPATH", "")]))
+            os.environ["XRAY_LOG"] = XRAY_LOG
 
     def seconds_left(self) -> int:
         try:
@@ -143,7 +165,29 @@ class MarathonAgent(InteractiveAgent):
                       "collector removed from your view; they are not real content. Read the file on disk and send the "
                       "command again with the real text.", "returncode": 1, "exception_info": ""}
             return self.add_messages(*self.model.format_observation_messages(message, [output], self.get_template_vars()))
-        return super().execute_actions(message)
+        result = super().execute_actions(message)   # also where a submission reaches the airlock
+        if self.config.xray and result and (note := self._xray_note()):
+            last = result[-1]
+            if isinstance(last.get("content"), str):
+                last["content"] += note
+            elif isinstance(last.get("content"), list):
+                last["content"].append({"type": "text", "text": note})
+        return result
+
+    def _xray_note(self) -> str:
+        """New x-ray findings since the previous command, each shown again only after xray_repeat_steps steps."""
+        events, self.xray_offset = xray_read(self.xray_offset)
+        lines = []
+        for line in xray_lines(events, limit=6):
+            key = re.sub(r" x\d+;", ";", line)
+            if line.startswith("...") or self.n_calls - self.xray_shown.get(key, -10**6) >= self.config.xray_repeat_steps:
+                self.xray_shown[key] = self.n_calls
+                lines.append(line)
+        if not lines:
+            return ""
+        self.events.append({"type": "xray_note", "step": self.n_calls, "lines": lines})
+        return ("\n\n[x-ray] since your previous command, your app hit exceptions it did not report:\n"
+                + "\n".join(f"  {l}" for l in lines[:4]) + "\n  (`xray` shows the app frames of each)")
 
     def _readme_index(self) -> int | None:
         """Index of the first reading of /spec/README.md (the agent's workflow), which is never collected or dropped."""
@@ -285,5 +329,5 @@ class MarathonAgent(InteractiveAgent):
 
     def serialize(self, *extra_dicts) -> dict:
         info = {"info": {"marathon": {"garbage_collector": self.config.garbage_collector, "airlock": self.config.airlock,
-                                     "events": self.events}}}
+                                     "xray": self.config.xray, "events": self.events}}}
         return super().serialize(info, *extra_dicts)

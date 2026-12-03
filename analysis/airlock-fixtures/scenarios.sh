@@ -19,11 +19,19 @@ run; ok "B passes" '[ $RC = 0 ] && has "5 counted"'
 ok "B identical copy counted once" 'has "PASSED health_copy.sh" && has "5 counted"'
 ok "B expected ports remembered" 'grep -q "\"ports\": \[6379, 6667, 8000, 8001, 8002\]" /tmp/airlock/state.json'
 
+echo "== B2: fake-server screens"
+cp /fx/bad/status_only.sh /fx/bad/echo_only.sh $C/
+run; ok "B2 status-only check vacuous against the 200 {} server" 'has "VACUOUS status_only.sh: it passed against a fake server that answers every request with 200"'
+ok "B2 echo check vacuous against the echo server" 'has "VACUOUS echo_only.sh: it passed against a fake server that echoes"'
+ok "B2 good checks still counted (the echo check also fails on the real app, so the gate refuses)" '[ $RC = 1 ] && has "5 counted" && has "FAILED check echo_only.sh"'
+ok "B2 app is back and answering after the fake servers" 'curl -sf localhost:8000/api/health | grep -q ok'
+rm $C/status_only.sh $C/echo_only.sh
+
 echo "== C: vacuous check, dev-only check"
 cp /fx/bad/vacuous_grep.sh /fx/bad/dev_only_user.sh $C/
 curl -s -X POST localhost:8000/api/auth/register -H 'Content-Type: application/json' -d '{"username":"devseed","password":"secret123"}' >/dev/null
 bash $C/dev_only_user.sh && echo "  (dev_only_user passes in the dev session)"
-run; ok "C vacuous marked, not counted" 'has "VACUOUS vacuous_grep.sh" && has "5 counted"'
+run; ok "C vacuous marked, not counted" 'has "VACUOUS vacuous_grep.sh: it passed with the app stopped" && has "5 counted"'
 ok "C dev-only check fails after the clean restart" '[ $RC = 1 ] && has "FAILED check dev_only_user.sh" && has "login devseed failed"'
 rm $C/dev_only_user.sh $C/vacuous_grep.sh
 

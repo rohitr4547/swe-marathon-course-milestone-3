@@ -3,11 +3,16 @@ agent submits).
 
 It holds no rule about what the app should do. The agent saves its own end-to-end checks in CHECKS (exit 0 = pass);
 the airlock
-  1. runs each check with the app stopped: one that passes then does not test the running app and is VACUOUS;
+  1. runs each new check with the app stopped, and against two fake servers on the app's ports (one answers every
+     request with 200 `{}`, one echoes the request back): a check that passes against any of them does not test the
+     app and is VACUOUS;
   2. restarts the app the way the grader starts it: stops every process serving a port or running from /app, moves
      database files aside, starts only `bash /app/start.sh`, and requires every port served before to come back, with
      `/app/requirements.txt` present and covering every third-party import (the grader installs only that file);
   3. reruns every check, then any checks the spec registers in SPEC_CHECKS.
+It stops processes only by the PID that owns a port (and the processes that started it or that it started), and a
+check only by its own process group. With X-ray on (XRAY_LOG set), each failing check is shown with the exceptions the
+app raised while it ran. `xray` prints what the X-ray watcher (xray_watch.py) recorded.
 Standalone (stdlib only): the agent copies this file into the task container and runs it with the container's Python.
 """
 
@@ -18,9 +23,12 @@ import os
 import re
 import shutil
 import signal
+import socket
+import socketserver
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -34,6 +42,9 @@ MIN_CHECKS = int(os.environ.get("AIRLOCK_MIN_CHECKS", "5"))
 DEADLINE = time.time() + float(os.environ.get("MSWEA_TOOL_BUDGET", "26"))
 DATA = re.compile(r"\.(db|sqlite3?|db-wal|db-shm|db-journal|sqlite-wal|sqlite-shm|rdb|aof)$")
 UNSTARTABLE = ("/app/start.sh does not exist", "nothing listens", "port ")
+XRAY_LOG = os.environ.get("XRAY_LOG", "")
+SCREENS = {"stopped": "with the app stopped", "yes": "against a fake server that answers every request with 200 {}",
+           "echo": "against a fake server that echoes every request back"}
 
 
 def left() -> float:
@@ -86,13 +97,6 @@ def listeners() -> dict[int, set[int]]:
         if m and pids:
             found.setdefault(int(m.group(1)), set()).update(pids)
     return found
-
-
-def app_pids() -> set[int]:
-    """Processes started from /app (run from it, or with /app/ in their command line)."""
-    keep, root = guarded(), str(APP)
-    return {p for p in all_pids() if p not in keep
-            and (f"{root}/" in cmdline(p) or cwd(p) == root or cwd(p).startswith(f"{root}/"))}
 
 
 def stop(pids: set[int]) -> list[int]:
@@ -207,6 +211,148 @@ def load_state() -> dict:
         return {}
 
 
+class Fake(socketserver.BaseRequestHandler):
+    """Answers HTTP with 200 and `{}` (mode yes) or with the request echoed back (mode echo); other protocols get their
+    own bytes back (echo) or nothing (yes)."""
+
+    def handle(self):
+        self.request.settimeout(1.5)
+        data = b""
+        try:
+            while b"\r\n\r\n" not in data and len(data) < 65536:
+                chunk = self.request.recv(4096)
+                if not chunk:
+                    break
+                data += chunk
+                if not re.match(rb"[A-Z]+ ", data):
+                    break
+            head, _, body = data.partition(b"\r\n\r\n")
+            if re.match(rb"[A-Z]+ \S+ HTTP/", head):
+                size = int((re.search(rb"(?i)content-length:\s*(\d+)", head) or [0, b"0"])[1])
+                while len(body) < size:
+                    chunk = self.request.recv(65536)
+                    if not chunk:
+                        break
+                    body += chunk
+                path = head.split(b" ")[1]
+                reply = b"{}" if self.server.mode == "yes" else body or json.dumps({"path": path.decode("latin-1")}).encode()
+                self.request.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n"
+                                     b"Content-Length: " + str(len(reply)).encode() + b"\r\n\r\n" + reply)
+            elif self.server.mode == "echo":
+                while data:
+                    self.request.sendall(data)
+                    data = self.request.recv(4096)
+        except OSError:
+            pass
+
+
+class FakeServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def fakes(ports: list[int], mode: str) -> list[FakeServer]:
+    servers = []
+    for port in ports:
+        try:
+            srv = FakeServer(("127.0.0.1", port), Fake)
+        except OSError:
+            continue
+        srv.mode = mode
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        servers.append(srv)
+    return servers
+
+
+def screen(checks: list[Path], ports: list[int], state: dict) -> None:
+    """Records, per check content, which fake setups it passes against (any = vacuous). Each screen runs the new checks
+    at once for at most 3 s; a check that times out did not pass."""
+    for mode in SCREENS:
+        todo = [f for f in checks if mode not in state["screens"].setdefault(digest(f), {})]
+        if not todo or mode != "stopped" and not ports:
+            continue
+        servers = [] if mode == "stopped" else fakes(ports, mode)
+        running, t0 = [(f, start_check(f)) for f in todo], time.time()
+        for f, p in running:
+            state["screens"][digest(f)][mode] = finish(p, 3 - (time.time() - t0))[0] == "pass"
+        for srv in servers:
+            srv.shutdown()
+            srv.server_close()
+        stop(set().union(*listeners().values()))   # a check may have started part of the app by itself
+
+
+def vacuous_how(f: Path, state: dict) -> str:
+    return next((SCREENS[m] for m, passed in state["screens"].get(digest(f), {}).items() if passed), "")
+
+
+# ---------------------------------------------------------------- x-ray
+
+def xray_read(offset: int = 0) -> tuple[list[dict], int]:
+    """Events the watcher wrote after byte `offset`, keeping only the last catch of each exception; and the new offset."""
+    try:
+        with open(XRAY_LOG or "/tmp/xray/events.jsonl", "rb") as f:
+            f.seek(offset)
+            data = f.read()
+    except OSError:
+        return [], offset
+    last = {}
+    for i, line in enumerate(data.splitlines()):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        last[e.get("token") or f"line{i}"] = e
+    return list(last.values()), offset + len(data)
+
+
+def xray_lines(events: list[dict], kinds=("crash", "escaped", "broad"), limit: int = 3, stack: bool = False) -> list[str]:
+    """One line per kind of exception (type, place it arose, place it was caught), most frequent first."""
+    groups = {}
+    for e in events:
+        if e["kind"] in kinds:
+            g = groups.setdefault((e["type"], e["origin"], e["caught"], e["kind"]), {"e": e, "n": {}})
+            g["n"][e["pid"]] = max(g["n"].get(e["pid"], 0), e["count"])
+            g["e"] = e
+    how = {"crash": lambda e: f"crashed the process ({e.get('argv', '')})",
+           "escaped": lambda e: f"not caught by your code: it reached {e['caught']} (an HTTP server turns this into a 500 or a dropped connection)",
+           "broad": lambda e: f"swallowed by `{e['caught_by']}` at {e['caught']}",
+           "handled": lambda e: f"handled by `{e['caught_by']}` at {e['caught']}",
+           "quiet": lambda e: f"connection-level, caught at {e['caught']}",
+           "response": lambda e: f"an HTTP response raised as an exception (status below 500), caught at {e['caught']}"}
+    out = []
+    for g in sorted(groups.values(), key=lambda g: -sum(g["n"].values()))[:limit]:
+        e, n = g["e"], sum(g["n"].values())
+        out.append(f"{e['type']}: {e['msg'][:120]} at {e['origin']} in {e['func']}()" + (f" x{n}" if n > 1 else "")
+                   + f"; {how[e['kind']](e)}")
+        if stack:
+            out.append("      app frames (outermost first): " + " <- ".join(reversed(e["stack"])) + (f"; raised in {e['raised']}" if e["raised"] else ""))
+    if len(groups) > limit:
+        out.append(f"... and {len(groups) - limit} more kinds (`xray` lists them)")
+    return out
+
+
+def xray(argv: list[str]) -> int:
+    if set(argv) - {"--all", "--clear"}:
+        print("usage: xray [--all] [--clear]")
+        return 2
+    path = Path(XRAY_LOG or "/tmp/xray/events.jsonl")
+    if "--clear" in argv:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+        print("xray: log cleared")
+        return 0
+    events, _ = xray_read()
+    kinds = ("crash", "escaped", "broad", "handled", "response", "quiet") if "--all" in argv else ("crash", "escaped", "broad")
+    print("X-ray: exceptions that passed through /app code in Python processes started from your shell, and where they "
+          "were caught (" + ("all kinds" if "--all" in argv else "crashes, uncaught and broad `except` only; --all adds the rest") + ")")
+    lines = xray_lines(events, kinds, limit=12, stack=True)
+    others = len(events) - len([e for e in events if e["kind"] in kinds])
+    print("\n".join("  " + l for l in lines) if lines else "  none of these kinds recorded"
+          + (f" ({others} other event(s): `xray --all`)" if others else "") + ". Only Python processes started after the run "
+          "began are watched; `xray --clear` empties the record, e.g. after a fix")
+    return 0
+
+
 # ---------------------------------------------------------------- the gate
 
 def restart(expected: list[int], owners: dict[int, str], setup: list[str]) -> set[int]:
@@ -249,7 +395,7 @@ def restart(expected: list[int], owners: dict[int, str], setup: list[str]) -> se
 
 def airlock(argv: list[str]) -> int:
     state, setup = load_state(), []
-    state.setdefault("vacuous", {})
+    state.setdefault("screens", {})
     state.setdefault("results", {})
     STATE.parent.mkdir(parents=True, exist_ok=True)
     mine, spec, chosen = check_files(CHECKS), check_files(SPEC_CHECKS), set(argv)
@@ -273,17 +419,17 @@ def airlock(argv: list[str]) -> int:
     before = listeners()
     expected = sorted(before) or state.get("ports", [])
     owners = {port: cmdline(min(pids))[:90] for port, pids in before.items()}
-    stopped = stop(set().union(*before.values()) | app_pids())
+    stopped = stop(set().union(*before.values()))
     print(f"stopped {len(stopped)} process(es); ports served before the restart: {' '.join(map(str, expected)) or 'none'}")
 
-    # 1. vacuity screen: with nothing running, a check that still passes does not test the running app
-    running, t0 = [(f, start_check(f)) for f in mine if digest(f) not in state["vacuous"]], time.time()
-    for f, p in running:
-        state["vacuous"][digest(f)] = finish(p, 6 - (time.time() - t0))[0] == "pass"
-    stop(app_pids() | set().union(*listeners().values()))   # a check may have started part of the app by itself
+    # 1. vacuity screens: a check that passes with the app stopped or against a fake server does not test the app
+    screen(mine, expected, state)
 
     # 2. clean restart
+    mark = xray_read()[1] if XRAY_LOG else 0
     up = restart(expected, owners, setup)
+    if XRAY_LOG and (crashes := xray_lines(xray_read(mark)[0], ("crash",))):
+        setup.append("processes crashed while start.sh started the app (X-ray):\n        " + "\n        ".join(crashes))
     if up and not set(expected) - up:
         state["ports"] = sorted(up)
 
@@ -295,16 +441,17 @@ def airlock(argv: list[str]) -> int:
         if budget < 3:
             not_run.append(f.name)
             continue
-        t0 = time.time()
+        t0, mark = time.time(), xray_read()[1] if XRAY_LOG else 0
         status, tail = finish(start_check(f, {"ORACLE_BUDGET": str(int(budget - 3))} if f in spec else None), budget,
                               40 if f in spec else 14)
-        results[f] = (status, tail, time.time() - t0)
+        seen = xray_lines(xray_read(mark)[0]) if XRAY_LOG and status != "pass" else []
+        results[f] = (status, tail + "".join(f"\nX-RAY {x}" for x in seen), time.time() - t0)
 
     # record first (the report may go to a pipe that closes early, e.g. `airlock | head`), then report
     previous = state["results"]
     failing = [f for f, (s, _, _) in results.items() if s != "pass"]
     regressed = {f for f in failing if previous.get(f.name) == "pass"}
-    vacuous = [f for f in mine if state["vacuous"].get(digest(f))]
+    vacuous = [f for f in mine if vacuous_how(f, state)]
     counted = {digest(f) for f in mine if f in results and results[f][0] == "pass" and f not in vacuous}
     present = {f.name for f in check_files(CHECKS) + check_files(SPEC_CHECKS)}
     withdrawn = [] if chosen else sorted(n for n, s in previous.items() if s != "pass" and n not in present)
@@ -315,7 +462,7 @@ def airlock(argv: list[str]) -> int:
     STATE.write_text(json.dumps(state))
     LAST.write_text(json.dumps({
         "setup": [s.splitlines()[0] for s in setup], "counted": len(counted), "not_run": not_run, "subset": sorted(chosen),
-        "checks": {f.name: {"status": results[f][0] if f in results else "not run", "vacuous": f in vacuous, "spec": f in spec,
+        "checks": {f.name: {"status": results[f][0] if f in results else "not run", "vacuous": vacuous_how(f, state), "spec": f in spec,
                             "source": f.read_text(errors="replace")[:3000]} for f in mine + spec}}))
     for s in setup:
         print(f"SETUP {s}")
@@ -330,7 +477,7 @@ def airlock(argv: list[str]) -> int:
               f" after {took:.1f} s on the freshly started app{again})")
         print("        " + ("\n        ".join(tail.splitlines()) or "(no output)"))
     for f in vacuous:
-        print(f"VACUOUS {f.name}: it passed with the app stopped, so it does not test the running app (not counted)")
+        print(f"VACUOUS {f.name}: it passed {vacuous_how(f, state)}, so it does not test your app (not counted)")
     for f in [f for f in mine + spec if f in results and results[f][0] == "pass" and f not in vacuous]:
         print(f"PASSED {'spec check ' if f in spec else ''}{f.name} ({results[f][2]:.1f} s)")
     if not_run:
@@ -349,6 +496,6 @@ def airlock(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-    if len(sys.argv) < 2 or sys.argv[1] != "airlock":
-        sys.exit(f"usage: {sys.argv[0]} airlock [check name ...]")
-    sys.exit(airlock(sys.argv[2:]))
+    if len(sys.argv) < 2 or sys.argv[1] not in ("airlock", "xray"):
+        sys.exit(f"usage: {sys.argv[0]} airlock [check name ...] | xray [--all] [--clear]")
+    sys.exit({"airlock": airlock, "xray": xray}[sys.argv[1]](sys.argv[2:]))
