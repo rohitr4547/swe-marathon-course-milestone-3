@@ -6,10 +6,11 @@
 #   analysis/watch_batch.sh <pid of run_batch.sh> [minutes between checks, default 4]
 set -u
 REPO="$(cd "$(dirname "$0")/.." && pwd)"; JOBS="$REPO/tasks/slack-clone-course/jobs"; LOCK="$REPO/analysis/.running-setting"
-BATCH="$1"; EVERY="${2:-4}"; mkdir -p "$REPO/analysis/live"; START="$REPO/analysis/live/.since-$$"; touch "$START"
+BATCH="$1"; EVERY="${2:-4}"; mkdir -p "$REPO/analysis/live"; START="$REPO/analysis/live/.since-$$"
+touch ${SINCE:+-r "$SINCE"} "$START"   # SINCE=<file>: also watch jobs created after that file (e.g. on a restart)
 declare -A SETTING_OF
 check_all() {
-  for job in $(find "$JOBS" -maxdepth 1 -mindepth 1 -type d -newer "$START" | sort); do
+  while IFS= read -r job; do   # paths contain spaces: one per line, never word-split
     name=$(basename "$job")
     [ -f "$job/SETTING" ] && SETTING_OF[$name]=$(grep '^setting=' "$job/SETTING" | cut -d= -f2)
     [ -n "${SETTING_OF[$name]:-}" ] || SETTING_OF[$name]=$(head -1 "$LOCK" 2>/dev/null | cut -d' ' -f1)
@@ -23,7 +24,7 @@ check_all() {
       echo "[watch] FAIL in $name: stop it if this is real"
       exit 3
     fi
-  done
+  done < <(find "$JOBS" -maxdepth 1 -mindepth 1 -type d -newer "$START" | sort)
 }
 while kill -0 "$BATCH" 2>/dev/null; do
   sleep $((EVERY * 60))

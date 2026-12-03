@@ -109,9 +109,12 @@ else:
     sh = lambda c: subprocess.run(["docker", "exec", box, "bash", "-c", c], capture_output=True, text=True, timeout=30).stdout
     print(f"INFO  container {box}")
     have = sh("for f in /usr/local/bin/airlock /usr/local/bin/xray /opt/mswea-xray/sitecustomize.py; do [ -e $f ] && echo $f; done").split()
-    check(("/usr/local/bin/airlock" in have) == flags["airlock"], f"airlock command {'installed' if flags['airlock'] else 'absent'}")
-    check(("/usr/local/bin/xray" in have) == flags["xray"] and ("/opt/mswea-xray/sitecustomize.py" in have) == flags["xray"],
-          f"x-ray command and watcher {'installed' if flags['xray'] else 'absent'}")
+    if t is None:   # the agent installs its tools when it starts; before its first step there is nothing to see
+        say("WAIT", "the agent has not started yet: tool checks deferred")
+    else:
+        check(("/usr/local/bin/airlock" in have) == flags["airlock"], f"airlock command {'installed' if flags['airlock'] else 'absent'}")
+        check(("/usr/local/bin/xray" in have) == flags["xray"] and ("/opt/mswea-xray/sitecustomize.py" in have) == flags["xray"],
+              f"x-ray command and watcher {'installed' if flags['xray'] else 'absent'}")
     spec_now = set(sh("cd /spec 2>/dev/null && find . -type f ! -name .gitkeep | sed 's#^./##'").split())
     spec_want = {str(p) for p in spec_files(want["spec"])}
     check(spec_now == spec_want, f"/spec holds exactly the setting's files ({len(spec_want)})", f"extra {sorted(spec_now - spec_want)[:3]}, missing {sorted(spec_want - spec_now)[:3]}")
