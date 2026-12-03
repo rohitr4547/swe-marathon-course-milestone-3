@@ -1,0 +1,93 @@
+#!/bin/bash
+# Runs inside a task-image container (see airlock_selftest.sh). /app holds a working saved app; /fx the fixtures.
+# Each scenario prints PASS/FAIL lines; no model is called.
+T="/opt/venv/bin/python3 /opt/t/marathon_tools.py airlock"
+C=/tmp/airlock/checks
+ok() { if eval "$2"; then echo "SCENARIO PASS $1"; else echo "SCENARIO FAIL $1"; echo "----- output -----"; cat /tmp/out; echo "------------------"; fi; }
+run() { local s=$(date +%s.%N); MSWEA_TOOL_BUDGET=${B:-130} $T "$@" > /tmp/out 2>&1; RC=$?; DUR=$(python3 -c "print(round($(date +%s.%N)-$s,1))"); echo "  [rc=$RC ${DUR}s] $(tail -1 /tmp/out)"; }
+reset() { rm -rf /tmp/airlock; mkdir -p $C; }
+has() { grep -q -- "$1" /tmp/out; }
+
+reset
+echo "== A: nothing running, no checks"
+run; ok "A refused for too little evidence" '[ $RC = 1 ] && has "EVIDENCE: 0"'
+ok "A app came up from start.sh" 'has "listening on 6379 6667 8000 8001 8002"'
+
+echo "== B: five distinct good checks (+ an identical copy), submit budget"
+cp /fx/good/* $C/
+run; ok "B passes" '[ $RC = 0 ] && has "5 counted"'
+ok "B identical copy counted once" 'has "PASSED health_copy.sh" && has "5 counted"'
+ok "B expected ports remembered" 'grep -q "\"ports\": \[6379, 6667, 8000, 8001, 8002\]" /tmp/airlock/state.json'
+
+echo "== C: vacuous check, dev-only check"
+cp /fx/bad/vacuous_grep.sh /fx/bad/dev_only_user.sh $C/
+curl -s -X POST localhost:8000/api/auth/register -H 'Content-Type: application/json' -d '{"username":"devseed","password":"secret123"}' >/dev/null
+bash $C/dev_only_user.sh && echo "  (dev_only_user passes in the dev session)"
+run; ok "C vacuous marked, not counted" 'has "VACUOUS vacuous_grep.sh" && has "5 counted"'
+ok "C dev-only check fails after the clean restart" '[ $RC = 1 ] && has "FAILED check dev_only_user.sh" && has "login devseed failed"'
+rm $C/dev_only_user.sh $C/vacuous_grep.sh
+
+echo "== D: regression label"
+printf '[ ! -f /tmp/flag ] && curl -sf localhost:8000/api/health >/dev/null\n' > $C/flag.sh
+run; ok "D first run passes" '[ $RC = 0 ]'
+touch /tmp/flag; run; ok "D regression reported" '[ $RC = 1 ] && has "REGRESSION"'
+rm -f /tmp/flag $C/flag.sh
+
+echo "== E: a check that starts its own server"
+cp /fx/bad/starts_app.sh $C/
+run; ok "E marked vacuous" 'has "VACUOUS starts_app.sh"'
+ok "E no stray http.server left" '! ps -eo stat=,args= | grep -v "^Z" | grep -q "http.serve[r] 8000"'
+ok "E real app still passes" '[ $RC = 0 ]'
+rm $C/starts_app.sh
+
+echo "== F: stray port from the dev session"
+(cd /tmp && nohup python3 -m http.server 9999 >/dev/null 2>&1 &); sleep 1
+run; ok "F port 9999 reported as SETUP" '[ $RC = 1 ] && has "SETUP port 9999"'
+run; ok "F next run does not expect it" '[ $RC = 0 ]'
+
+echo "== G: missing requirements.txt, undeclared import"
+mv /app/requirements.txt /tmp/req.bak
+run; ok "G missing requirements is SETUP but checks still run" '[ $RC = 1 ] && has "requirements.txt does not exist" && has "PASSED register.sh"'
+mv /tmp/req.bak /app/requirements.txt
+/opt/venv/bin/pip list 2>/dev/null | grep -qi '^pyyaml ' || /opt/venv/bin/pip install -q pyyaml >/dev/null 2>&1
+echo "import yaml" > /app/zz_probe.py
+run; ok "G undeclared import is SETUP" '[ $RC = 1 ] && has "yaml (zz_probe.py)"'
+rm /app/zz_probe.py
+
+echo "== H: no start.sh"
+mv /app/start.sh /tmp/start.bak
+run; ok "H blocked, checks not run" '[ $RC = 1 ] && has "start.sh does not exist" && has "NOT RUN: the app does not start cleanly"'
+mv /tmp/start.bak /app/start.sh
+
+echo "== I: start.sh that starts only node 0 (ports remembered from earlier runs)"
+pkill -f "http.server" ; cp /app/start.sh /tmp/start.bak
+printf '#!/bin/bash\ncd /app\npython3 /app/core.py --init-db\nexec python3 /app/server.py --node 0\n' > /app/start.sh
+run; ok "I missing ports reported" '[ $RC = 1 ] && has "SETUP port 8001" && has "SETUP port 6379"'
+cp /tmp/start.bak /app/start.sh
+run; ok "I fixed start.sh passes again" '[ $RC = 0 ]'
+
+echo "== J: interactive budget (26 s) with a hanging check"
+cp /fx/bad/hangs.sh $C/
+B=26 run; ok "J finishes inside the 30 s command limit" 'python3 -c "import sys; sys.exit(0 if $DUR < 29 else 1)"'
+ok "J hang reported, rest listed as not run or run" '[ $RC = 1 ] && has "FAILED check hangs.sh (timed out"'
+ok "J no leftover sleep (zombies aside)" '! ps -eo pid=,stat=,comm= | awk "\$1 != 1 && \$2 !~ /Z/ && \$3 == \"sleep\"" | grep -q .'
+rm $C/hangs.sh
+
+echo "== K: piped into tail from the agent's shell"
+out=$(bash -c "MSWEA_TOOL_BUDGET=26 $T | tail -2"); echo "$out" | sed 's/^/  /'
+ok "K tail survived and printed the summary" 'echo "$out" | grep -q "^AIRLOCK:"'
+
+echo "== L: subset by name"
+B=26 run health register; ok "L subset runs only named checks" '[ $RC = 0 ] && has "PASSED health.sh" && ! has "post_read"'
+B=26 run nosuch; ok "L unknown name" '[ $RC = 2 ] && has "no check named nosuch"'
+
+echo "== M: interactive budget, normal use"
+B=26 run; ok "M interactive full run passes under 29 s" '[ $RC = 0 ] && python3 -c "import sys; sys.exit(0 if $DUR < 29 else 1)"'
+
+if [ -d /spec/airlock/checks ]; then
+  echo "== N: spec-registered Oracle check (submit budget)"
+  run; ok "N oracle spec check ran" 'has "spec check oracle_relations.sh"'
+  echo "  oracle result: $(grep -o 'ORACLE: .*' /tmp/out | tail -1)"
+  ok "N last.json records spec check" 'grep -q "\"spec\": true" /tmp/airlock/last.json'
+  B=26 run; ok "N interactive run still under 29 s" 'python3 -c "import sys; sys.exit(0 if $DUR < 29 else 1)"'
+fi

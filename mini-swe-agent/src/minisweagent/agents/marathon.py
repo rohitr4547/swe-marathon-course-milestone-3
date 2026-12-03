@@ -3,10 +3,13 @@
 - garbage_collector (memory): in what is sent to the model (never in the saved trajectory), messages that a later step
   made obsolete are replaced by a one-line stub; when the request still passes a token budget, the oldest turns are
   replaced by a "state of work" note built from the container without any model call.
-- airlock (tool): an `airlock` command the agent can run, and the same checks enforced when the agent submits. A
-  submission with problems is refused, at most airlock_max_refusals times; see tools/marathon_tools.py.
+- airlock (tool): an `airlock` command that reruns the agent's own checks (/tmp/airlock/checks) on a clean restart of
+  the app, screening out checks that pass with the app stopped; the same run is enforced when the agent submits. It holds
+  no rule about the app. A submission it refuses goes back to the agent, at most airlock_max_refusals times; see
+  tools/marathon_tools.py.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -23,9 +26,9 @@ RESULT_LINE = re.compile(
     r"|\d+ passed|\d+ failed|Traceback \(most recent call last\)).*$", re.M)
 STUB = "[gc:"
 APP_FILE = re.compile(r"/app/[\w./-]+\.\w+")
-WRITES = re.compile(r"write_text|\.write\(|open\([^)]*['\"][wa]|sed -i|(?<![2&>])>>?\s*/app/|\btee\b|\bpatch\b")
+WRITES = re.compile(r"write_text|\.write\(|open\([^)]*['\"][wa]|sed -i|(?<![2&>])>>?\s*/app/|(?:^|[;&]\s*|\|\s+)(?:tee|patch)\s", re.M)
 READS = re.compile(r"\s*(cd \S+ && )?(cat|sed -n|nl|head|tail|grep|awk)\b")
-CHECK = re.compile(r"check_\w+\.sh|regression\.sh|ready\.sh|oracle\.py[ R\d]*|\bairlock\b[ a-z]*|\bpytest\b")
+CHECK = re.compile(r"check_\w+\.sh|regression\.sh|ready\.sh|oracle\.py[ R\d]*|(?<![/\w-])airlock\b[ \w.-]*|/tmp/airlock/checks/\S+|\bpytest\b[ \w./:-]*")
 
 
 class MarathonAgentConfig(InteractiveAgentConfig):
@@ -41,12 +44,13 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     notes_file: str = "/tmp/agent_notes.md"
     airlock: bool = False
     airlock_max_refusals: int = 5
+    airlock_min_checks: int = 5
+    """Different checks that must pass on the clean restart, and fail with the app stopped, before a submission passes."""
     airlock_min_seconds_left: int = 420
     airlock_max_cost: float = 2.2
     """The airlock accepts any submission once the run has cost this much (the run's cap is $3), so that a refusal always
     leaves enough budget to act on it."""
     agent_timeout_seconds: int = 3000
-    task_file: str = "/tmp/mswea_task.md"
 
 
 class SubmissionRefused(InterruptAgentFlow):
@@ -107,12 +111,9 @@ class MarathonAgent(InteractiveAgent):
         self.tool_home.mkdir(parents=True, exist_ok=True)
         (self.tool_home / "marathon_tools.py").write_text(TOOL_SOURCE.read_text())
         wrapper = Path("/usr/local/bin/airlock")
-        wrapper.write_text(f'#!/bin/sh\nexec {self.tool_python} {self.tool_home}/marathon_tools.py airlock "$@"\n')
+        wrapper.write_text(f'#!/bin/sh\nAIRLOCK_MIN_CHECKS={self.config.airlock_min_checks} exec {self.tool_python} {self.tool_home}/marathon_tools.py airlock "$@"\n')
         wrapper.chmod(0o755)
-
-    def run(self, task: str = "", **kwargs) -> dict:
-        Path(self.config.task_file).write_text(task)
-        return super().run(task, **kwargs)
+        Path("/tmp/airlock/checks").mkdir(parents=True, exist_ok=True)
 
     def seconds_left(self) -> int:
         try:
@@ -252,8 +253,12 @@ class MarathonAgent(InteractiveAgent):
         elif self.cost >= self.config.airlock_max_cost:
             why_open = "near the cost cap"
         report, verdict = ("", "open") if why_open else self._verify()
+        try:
+            last = json.loads(Path("/tmp/airlock/last.json").read_text()) if not why_open else {}
+        except (OSError, ValueError):
+            last = {}
         self.events.append({"type": "airlock", "step": self.n_calls, "seconds_left": left, "cost": round(self.cost, 3),
-                            "verdict": verdict, "why_open": why_open, "report": report[-6000:]})
+                            "verdict": verdict, "why_open": why_open, "report": report[-6000:], "checks": last})
         print(f"[airlock] step {self.n_calls}: {verdict} {why_open}")
         if verdict != "refused":
             return super()._check_for_new_task_or_submit(e)
@@ -261,17 +266,19 @@ class MarathonAgent(InteractiveAgent):
         raise SubmissionRefused({
             "role": "user",
             "content": f"## Submission refused by the airlock ({self.refusals} of at most {self.config.airlock_max_refusals})\n"
-            "Your app was restarted the way the grader starts it (empty data, only /app/start.sh) and checked:\n\n"
+            "Your app was restarted the way the grader starts it (database files moved aside, only /app/start.sh) and "
+            "your checks in /tmp/airlock/checks were run on it:\n\n"
             f"{report}\n\nAbout {left // 60} minutes are left. Fix what is listed (setup problems first), run `airlock` "
             "to confirm, then submit again with `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.",
             "extra": {"interrupt_type": "Airlock"},
         })
 
     def _verify(self) -> tuple[str, str]:
-        """(report, refused | passed | inconclusive). A check that could not run never refuses a submission."""
+        """(report, refused | passed | inconclusive). Checks left unrun for lack of time never refuse a submission."""
+        env = os.environ | {"MSWEA_TOOL_BUDGET": "130", "AIRLOCK_MIN_CHECKS": str(self.config.airlock_min_checks)}
         try:
-            p = subprocess.run([self.tool_python, str(self.tool_home / "marathon_tools.py"), "airlock", "all"], cwd="/app",
-                               capture_output=True, text=True, timeout=150, env=os.environ | {"MSWEA_TOOL_BUDGET": "130"})
+            p = subprocess.run([self.tool_python, str(self.tool_home / "marathon_tools.py"), "airlock"], cwd="/app",
+                               capture_output=True, text=True, timeout=150, env=env)
         except subprocess.TimeoutExpired:
             return "the airlock checks did not finish within 150 s", "inconclusive"
         return (p.stdout + p.stderr).strip(), {0: "passed", 1: "refused"}.get(p.returncode, "inconclusive")
