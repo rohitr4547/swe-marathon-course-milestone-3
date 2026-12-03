@@ -1,0 +1,4 @@
+setting=oracle
+platform=openrouter
+repeat=5
+agent_config_sha256=24bafddaf011

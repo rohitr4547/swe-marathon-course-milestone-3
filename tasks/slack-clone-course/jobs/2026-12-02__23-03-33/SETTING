@@ -1,0 +1,4 @@
+setting=airlock
+platform=openrouter
+repeat=9
+agent_config_sha256=ba1326d2e3b9

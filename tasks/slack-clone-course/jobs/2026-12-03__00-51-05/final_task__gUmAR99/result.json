@@ -1,0 +1,109 @@
+{
+    "id": "7c819905-b520-45d8-85e4-646228d6df39",
+    "task_name": "abundant/slack-clone",
+    "trial_name": "final_task__gUmAR99",
+    "trial_uri": "file:///Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced%20Software%20Dev%20with%20AI/course_milestone_3/tasks/slack-clone-course/jobs/2026-12-03__00-51-05/final_task__gUmAR99",
+    "task_id": {
+        "path": "tasks/slack-clone-course/course-staff-files/final_task"
+    },
+    "source": null,
+    "task_checksum": "28d86558ae37e12edc145f12ff72d5728e33a7f7637635d4ea4777aa2c81cb7c",
+    "config": {
+        "task": {
+            "path": "tasks/slack-clone-course/course-staff-files/final_task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "final_task__gUmAR99",
+        "trials_dir": "/Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced Software Dev with AI/course_milestone_3/tasks/slack-clone-course/jobs/2026-12-03__00-51-05",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "mini_swe_agent_local:MiniSweAgentLocal",
+            "import_path": null,
+            "model_name": "openrouter/openai/gpt-5.6-luna",
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "config_file": "/Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced Software Dev with AI/course_milestone_3/tasks/slack-clone-course/course-staff-files/final_task/agent_llm_config/mswea-openrouter-gpt-5.6-luna-no-reasoning.yaml",
+                "cost_limit": 3
+            },
+            "mcp_servers": []
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": true
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "job_id": "de548124-9c06-4533-b2d4-9bfcb5bdc3d2"
+    },
+    "agent_info": {
+        "name": "mini-swe-agent-local",
+        "version": "2.4.6",
+        "model_info": {
+            "name": "openai/gpt-5.6-luna",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 482919,
+        "n_cache_tokens": 452384,
+        "n_output_tokens": 28393,
+        "cost_usd": 0.14372094000000002,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": null,
+    "exception_info": null,
+    "started_at": "2026-12-03T05:51:07.245046Z",
+    "finished_at": "2026-12-03T05:57:55.401425Z",
+    "environment_setup": {
+        "started_at": "2026-12-03T05:51:07.326441Z",
+        "finished_at": "2026-12-03T05:51:11.690403Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-03T05:51:11.690913Z",
+        "finished_at": "2026-12-03T05:52:15.005051Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-03T05:52:15.014555Z",
+        "finished_at": "2026-12-03T05:57:32.568391Z"
+    },
+    "verifier": null,
+    "step_results": null
+}

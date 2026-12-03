@@ -1,0 +1,4 @@
+setting=all
+platform=openrouter
+repeat=10
+agent_config_sha256=a324c52fd7f4

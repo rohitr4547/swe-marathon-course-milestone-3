@@ -1,0 +1,4 @@
+setting=memory
+platform=openrouter
+repeat=1
+agent_config_sha256=44e626081d33

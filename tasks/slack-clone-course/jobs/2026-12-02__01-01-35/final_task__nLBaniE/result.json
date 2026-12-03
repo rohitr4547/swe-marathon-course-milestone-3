@@ -1,0 +1,99 @@
+{
+    "id": "b371a98d-4596-4532-939f-c4d83566b657",
+    "task_name": "abundant/slack-clone",
+    "trial_name": "final_task__nLBaniE",
+    "trial_uri": "file:///Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced%20Software%20Dev%20with%20AI/course_milestone_3/tasks/slack-clone-course/jobs/2026-12-02__01-01-35/final_task__nLBaniE",
+    "task_id": {
+        "path": "tasks/slack-clone-course/course-staff-files/final_task"
+    },
+    "source": null,
+    "task_checksum": "9c7dae192eec70efd159fd4396b2513918d2d509fe8ddd9204d6abc8aeadd59e",
+    "config": {
+        "task": {
+            "path": "tasks/slack-clone-course/course-staff-files/final_task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "final_task__nLBaniE",
+        "trials_dir": "/Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced Software Dev with AI/course_milestone_3/tasks/slack-clone-course/jobs/2026-12-02__01-01-35",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "mini_swe_agent_local:MiniSweAgentLocal",
+            "import_path": null,
+            "model_name": "openrouter/openai/gpt-5.6-luna",
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "config_file": "/Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced Software Dev with AI/course_milestone_3/tasks/slack-clone-course/course-staff-files/final_task/agent_llm_config/mswea-openrouter-gpt-5.6-luna-no-reasoning.yaml",
+                "cost_limit": 3
+            },
+            "mcp_servers": []
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": true
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "job_id": "545576d2-641e-4e79-8a5c-86372e885746"
+    },
+    "agent_info": {
+        "name": "mini-swe-agent-local",
+        "version": "unknown",
+        "model_info": {
+            "name": "openai/gpt-5.6-luna",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": null,
+    "verifier_result": null,
+    "exception_info": null,
+    "started_at": "2026-12-02T06:01:37.602949Z",
+    "finished_at": "2026-12-02T06:02:02.282444Z",
+    "environment_setup": {
+        "started_at": "2026-12-02T06:01:37.738009Z",
+        "finished_at": "2026-12-02T06:01:42.477489Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-02T06:01:42.477960Z",
+        "finished_at": "2026-12-02T06:02:02.277415Z"
+    },
+    "agent_execution": null,
+    "verifier": null,
+    "step_results": null
+}

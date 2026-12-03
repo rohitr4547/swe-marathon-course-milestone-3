@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "/Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced Software Dev with AI/course_milestone_3/.venv/lib/python3.13/site-packages/harbor/trial/trial.py", line 354, in run
+    await self._run()
+GeneratorExit
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/rohit.ramesh/Desktop/Columbia/Courses/Advanced Software Dev with AI/course_milestone_3/.venv/lib/python3.13/site-packages/harbor/trial/trial.py", line 1196, in _stop_agent_environment
+    await asyncio.shield(
+          ~~~~~~~~~~~~~~^
+        self.agent_environment.stop(delete=self.config.environment.delete)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/anaconda3/lib/python3.13/asyncio/tasks.py", line 951, in shield
+    inner = ensure_future(arg)
+  File "/opt/anaconda3/lib/python3.13/asyncio/tasks.py", line 748, in ensure_future
+    return loop.create_task(coro_or_future)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/opt/anaconda3/lib/python3.13/asyncio/base_events.py", line 466, in create_task
+    self._check_closed()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/opt/anaconda3/lib/python3.13/asyncio/base_events.py", line 556, in _check_closed
+    raise RuntimeError('Event loop is closed')
+RuntimeError: Event loop is closed

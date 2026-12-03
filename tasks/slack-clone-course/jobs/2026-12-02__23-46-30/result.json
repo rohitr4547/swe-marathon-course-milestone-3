@@ -1,0 +1,20 @@
+{
+    "id": "cd101e3d-e482-43bc-9ab0-9c58be27ffe5",
+    "started_at": "2026-12-02T23:46:31.224344",
+    "updated_at": "2026-12-03T04:46:33.553353Z",
+    "finished_at": null,
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 0,
+        "n_errored_trials": 0,
+        "n_running_trials": 1,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {},
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}
