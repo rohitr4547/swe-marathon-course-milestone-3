@@ -1,0 +1,22 @@
+{
+ "journey": "delete",
+ "probe": "edit the deleted message: status",
+ "mask": "101000",
+ "steps kept": [
+  "three users, a workspace, everyone in #general",
+  "ann posts, bob replies in thread, cat reacts"
+ ],
+ "steps dropped": [
+  "cat chats in #general",
+  "ann updates status",
+  "ann deletes the parent",
+  "bob chats in #general"
+ ],
+ "replays": 10,
+ "A": "2026-11-10__00-06-03",
+ "B": "2026-11-06__20-34-21",
+ "values": [
+  404,
+  409
+ ]
+}

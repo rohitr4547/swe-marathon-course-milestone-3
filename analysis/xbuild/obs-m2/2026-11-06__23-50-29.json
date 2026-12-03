@@ -1,0 +1,55 @@
+{
+ "app": "../Sanj milestones/course_milestone_2-main/tasks/slack-clone-course/jobs/2026-11-06__23-50-29/final_task__xXn7wmY/artifacts/app",
+ "up": true,
+ "journeys": {
+  "private": {
+   "member ann received it over WebSocket": true,
+   "non-member bob received it over WebSocket": false,
+   "bob GET messages status": 403,
+   "bob search finds it": false,
+   "bob GET pins status": 403
+  },
+  "archive": {
+   "archive took effect (channel is_archived)": true,
+   "bob posts into the archived channel: status": 423,
+   "bob reacts in the archived channel: status": 200,
+   "ann edits her message in the archived channel: status": 200,
+   "archived channel listed without include_archived": false
+  },
+  "delete": {
+   "parent visible in channel listing": false,
+   "search finds the deleted parent": false,
+   "GET replies of deleted parent: status": 200,
+   "delete again: status": 200,
+   "edit the deleted message: status": 409,
+   "react to the deleted message: status": 200
+  },
+  "dms": {
+   "ann opened the DM: status": 200,
+   "bob opening the DM gives the same id": true,
+   "cat reads the DM: status": 403,
+   "cat search finds the DM text": false,
+   "DM shown in ann's workspace channel list": false
+  },
+  "roles": {
+   "ann (owner) creates a private channel: status": 201,
+   "bob (member) creates a private channel: status": 403,
+   "cat (guest) creates a channel: status": 403,
+   "bob (member) changes ann's role: status": 403,
+   "ann sets bob's role to owner: status": 400
+  },
+  "pages": {
+   "walking pages of 2 across nodes finds all, once": true,
+   "limit=0: status": 400,
+   "limit=201: status": 400,
+   "malformed cursor: status": 400,
+   "offset paging (?page=2): status": 200
+  },
+  "read": {
+   "ann has unread messages": true,
+   "ann's mention_count": 3,
+   "read cursor does not move backwards": true,
+   "mentions of a self-mention": []
+  }
+ }
+}

@@ -1,0 +1,28 @@
+---- 18:36:49
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  10 steps, $0.064 so far, exit status: running
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container final_task__2d6oox5__env-main-1
+PASS  airlock command installed
+PASS  x-ray command absent
+PASS  watcher installed (x-ray or airlock)
+PASS  /spec holds exactly the setting's files (61)
+PASS  no watcher file inside /app
+PASS  app process 990 (python3 /app/server.py --node 0) is watched
+INFO  pid 992 (redis-server 127.0.0.1:6379): not Python, x-ray does not apply
+PASS  app process 993 (python3 /app/server.py --node 1) is watched
+PASS  app process 995 (python3 /app/server.py --node 2) is watched
+INFO  x-ray log: 105 events
+INFO  agent checks in /tmp/airlock/checks: none yet
+RESULT: all required improvements present (18:36:49)
+

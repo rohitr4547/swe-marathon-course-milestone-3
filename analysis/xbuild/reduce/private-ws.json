@@ -1,0 +1,24 @@
+{
+ "journey": "private",
+ "probe": "non-member bob received it over WebSocket",
+ "mask": "10010011",
+ "steps kept": [
+  "three users, a workspace, everyone in #general",
+  "ann creates a private channel",
+  "bob and ann subscribe to the private channel over WebSocket",
+  "ann posts a secret in it"
+ ],
+ "steps dropped": [
+  "bob chats in #general",
+  "cat updates status",
+  "cat reacts in #general",
+  "cat chats in #general"
+ ],
+ "replays": 17,
+ "A": "2026-11-06__22-55-08",
+ "B": "2026-11-06__20-34-21",
+ "values": [
+  true,
+  false
+ ]
+}

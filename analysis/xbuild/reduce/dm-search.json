@@ -1,0 +1,21 @@
+{
+ "journey": "dms",
+ "probe": "cat search finds the DM text",
+ "mask": "10101",
+ "steps kept": [
+  "three users, a workspace, everyone in #general",
+  "ann opens a DM with bob",
+  "ann writes in the DM"
+ ],
+ "steps dropped": [
+  "ann chats in #general",
+  "cat reacts in #general"
+ ],
+ "replays": 8,
+ "A": "2026-11-06__20-54-37",
+ "B": "2026-11-06__20-34-21",
+ "values": [
+  true,
+  false
+ ]
+}

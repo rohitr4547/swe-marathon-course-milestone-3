@@ -1,0 +1,4 @@
+setting=baseline
+platform=openrouter
+repeat=4
+agent_config_sha256=4b20956c463e

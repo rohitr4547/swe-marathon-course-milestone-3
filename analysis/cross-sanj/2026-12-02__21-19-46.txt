@@ -1,0 +1,7 @@
+restart: :8002 {"status": "ok", "node_id": 2}
+channels: 12 passed, 38 failed
+cluster: 3 passed, 9 failed
+features: 11 passed, 29 failed
+ircui: 5 passed, 31 failed
+roles: 19 passed, 24 failed
+TOTAL: 50 passed, 131 failed

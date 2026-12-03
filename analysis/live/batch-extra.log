@@ -1,0 +1,9 @@
+[batch] 17:42 real spend so far $17.4828 of $26
+[batch] baseline:4,5: using key ...7d1a ($13.60666125 left)
+[batch] baseline 4: run_setting: baseline repeat 4 -> jobs/2026-12-03__17-42-29 (cost $0.011, exit 1)
+[batch] baseline 5: run_setting: baseline repeat 5 -> jobs/2026-12-03__17-43-59 (cost $0.109, exit 1)
+[batch] 17:52 real spend so far $17.5248 of $26
+[batch] all:13,14: using key ...7d1a ($13.56243368 left)
+[batch] all 13: run_setting: all repeat 13 -> jobs/2026-12-03__17-52-47 (cost $2.076, exit 1)
+[batch] all 14: run_setting: all repeat 14 -> jobs/2026-12-03__17-54-18 (cost $0.494, exit 1)
+[batch] 18:30 done; real spend $19.4871 of $26

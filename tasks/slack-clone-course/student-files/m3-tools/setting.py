@@ -3,7 +3,8 @@
     python3 setting.py <setting>     apply a setting and save a copy of what the agent gets
     python3 setting.py status        show which setting is applied
 
-Settings (see report.md): baseline, oracle, airlock, memory, xray, all, m2, m2-all.
+Settings (see report.md): baseline, oracle, airlock, memory, xray, all, m2, m2-all, and m2-oracle, m2-airlock,
+m2-memory, m2-xray (milestone 2 setup + one improvement).
 The flags between SETTING-BEGIN and SETTING-END of the agent config and the contents of milestone-3-specs/ are all that
 change between settings. The flags are written to the OpenAI, Bedrock and OpenRouter configs of GPT 5.6 Luna.
 A copy of each setting's /spec and agent config is written to spec-copies/<setting>/ at the repo root.
@@ -33,6 +34,11 @@ SETTINGS = {
     "all": ALL,
     "m2": OFF | dict(spec=[M2_SPEC]),
     "m2-all": ALL | dict(spec=[ORACLE_SPEC, M2_SPEC]),
+    # ablation on top of the milestone 2 setup: one improvement at a time
+    "m2-oracle": OFF | dict(spec=[ORACLE_SPEC, M2_SPEC]),
+    "m2-airlock": OFF | dict(airlock=True, spec=[M2_SPEC]),
+    "m2-memory": OFF | dict(garbage_collector=True, spec=[M2_SPEC]),
+    "m2-xray": OFF | dict(xray=True, spec=[M2_SPEC]),
 }
 
 
