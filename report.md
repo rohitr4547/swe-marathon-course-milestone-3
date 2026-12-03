@@ -275,8 +275,8 @@ single improvements are within noise.
    - **The failed runs:** in r1, r3 and r5 the model's first reply imagined a whole session and submitted.
      - The prompt is byte-identical to the baseline prompt, and `/spec` has not been read at step 1, so Oracle cannot be
        the cause.
-     - The same first-reply submission happened in two Airlock runs (v4 r10, v5 r11), where the gate refused it and the
-       run continued (see improvement 2).
+     - The same first-reply submission happened in `m2` r1, and in three runs with the Airlock (`airlock` v4 r10 and
+       v5 r11, `m2-all` r5), where the gate refused it and the run continued (see improvement 2).
 
 ### Improvement 2: Airlock
 
@@ -284,9 +284,10 @@ single improvements are within noise.
    - Compared with baseline, Airlock v5 r11–r12 score 50 and 45, against a mean of 47. Earlier content-free versions
      scored 37–47.
    - It has two measurable effects that the score does not capture:
-     - **It catches a submission with nothing built.** Five of 35 runs submitted in their first reply. The three without
-       a gate (Oracle r1, r3, r5) scored 0. The two with Airlock (r10, r11) were refused at step 1, then built apps
-       scoring 44 and 50.
+     - **It catches a submission with nothing built.** Seven of 39 runs submitted in their first reply.
+       - The four without a gate (Oracle r1, r3, r5 and `m2` r1) scored 0.
+       - The three with the Airlock (`airlock` r10 and r11, `m2-all` r5) were refused at step 1, then built apps scoring
+         44, 50 and 185.
      - **The hidden-failure bar works as intended in `all`.**
        - `all` r10 was refused once for an escaped exception during its checks, fixed it, and passed.
        - None of the seven `all` apps has a hidden failure, against 2 of 3 baseline apps.
