@@ -18,7 +18,7 @@ for name, flags in COMBOS.items():
     shutil.rmtree("/opt/mswea-xray", ignore_errors=True)
     shutil.rmtree("/tmp/airlock", ignore_errors=True)
     c = {k: v for k, v in cfg.items() if k not in ("agent_class",)} | {"garbage_collector": False, "airlock": False, "xray": False} | flags
-    c |= dict(mode="yolo", confirm_exit=False, output_path=Path(f"/tmp/combo-{name}.json"), agent_timeout_seconds=10**6)
+    c |= dict(airlock_build_until_seconds=10**7, mode="yolo", confirm_exit=False, output_path=Path(f"/tmp/combo-{name}.json"), agent_timeout_seconds=10**6)
     outputs = [act("which airlock xray; echo PYTHONPATH=$PYTHONPATH"), act("ls /app | head -3")] + [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")] * 8
     agent = MarathonAgent(DeterministicModel(outputs=outputs), LocalEnvironment(), **c)
     res = agent.run(task="Build the app.")

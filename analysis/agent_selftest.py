@@ -45,7 +45,7 @@ outputs += [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")] * 4
 
 agent = MarathonAgent(
     Recorder(outputs=outputs), LocalEnvironment(), system_template="You are a test.", instance_template="Task:\n{{task}}",
-    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True, xray=True,
+    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True, xray=True, airlock_build_until_seconds=10**7,
     output_path=Path("/tmp/traj.json"), agent_timeout_seconds=10**6)
 result = agent.run(task=Path("/tmp/instr.md").read_text())
 traj = json.loads(Path("/tmp/traj.json").read_text())
@@ -73,7 +73,7 @@ checks = {
     "checks + ledger + spec check pass; run ends Submitted": len(locks) == 3 and locks[2]["verdict"] == "passed"
         and result.get("exit_status") == "Submitted" and agent.refusals == 2,
     "vacuous check reported, not counted": len(locks) > 2 and "VACUOUS vacuous_grep.sh" in locks[2]["report"]
-        and locks[2]["checks"].get("counted") == 5,
+        and locks[2]["checks"].get("counted") == 6,   # 6 distinct good checks (health_copy is a copy)
     "check sources recorded in the trajectory": len(locks) > 2 and "register" in json.dumps(locks[2]["checks"].get("checks", {})),
     "ledger recorded (all 22 sections accounted)": len(locks) > 2 and locks[2]["checks"].get("unaccounted") == [] and len(locks[2]["checks"].get("sections", [])) == 22,
     "spec check ran at submission": len(locks) > 2 and "PASSED spec check oracle_relations.sh" in locks[2]["report"],

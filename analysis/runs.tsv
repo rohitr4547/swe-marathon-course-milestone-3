@@ -25,3 +25,7 @@ m2-all	4	bedrock	2026-12-02__21-26-40	3.008	1	Airlock v3 + X-ray build (c7f2782)
 m2-all	3	bedrock	2026-12-02__21-25-11	3.017	1	Airlock v3 + X-ray build (c7f2782); reached the $3 cap after 200 steps (16 min on Bedrock) without submitting
 all	6	bedrock	2026-12-02__21-43-25	1.459	1	Airlock v3 + X-ray build (c7f2782)
 all	5	bedrock	2026-12-02__21-41-56	1.67	1	Airlock v3 + X-ray build (c7f2782)
+airlock	9	openrouter	2026-12-02__23-03-33	0.119	1	Airlock v4 (ledger without claim cap or budget rule): superseded by v5; the agent covered 7-10 sections with 1-2 checks and marked the rest not built with 18-43 min left
+airlock	10	openrouter	2026-12-02__23-05-03	0.094	1	Airlock v4 (ledger without claim cap or budget rule): superseded by v5; the agent covered 7-10 sections with 1-2 checks and marked the rest not built with 18-43 min left
+all	7	openrouter	2026-12-02__23-12-18	0.528	1	Airlock v4 (ledger without claim cap or budget rule): superseded by v5; the agent covered 7-10 sections with 1-2 checks and marked the rest not built with 18-43 min left
+all	8	openrouter	2026-12-02__23-13-48	0.929	1	Airlock v4 (ledger without claim cap or budget rule): superseded by v5; the agent covered 7-10 sections with 1-2 checks and marked the rest not built with 18-43 min left

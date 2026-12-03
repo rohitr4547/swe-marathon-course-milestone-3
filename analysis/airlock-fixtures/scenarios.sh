@@ -16,16 +16,16 @@ ok "A app came up from start.sh" 'has "listening on 6379 6667 8000 8001 8002"'
 
 echo "== B: five distinct good checks (+ an identical copy), submit budget"
 cp /fx/good/* $C/; cp /fx/ledger.md /tmp/airlock/ledger.md
-run; ok "B passes: sections covered or marked" '[ $RC = 0 ] && has "5 passing" && has "0 unaccounted"'
+run; ok "B passes: sections covered or marked" '[ $RC = 0 ] && has "6 passing" && has "0 unaccounted"'
 ok "B ledger shows covered / not built / n/a" 'has "S7 Auth" && has "covered by duplicate_user.sh" && has "NOT BUILT" && has "NOT APPLICABLE"'
-ok "B identical copy counted once" 'has "PASSED health_copy.sh" && has "5 passing"'
+ok "B identical copy counted once" 'has "PASSED health_copy.sh" && has "6 passing"'
 ok "B expected ports remembered" 'grep -q "\"ports\": \[6379, 6667, 8000, 8001, 8002\]" /tmp/airlock/state.json'
 
 echo "== B2: fake-server screens"
 cp /fx/bad/status_only.sh /fx/bad/echo_only.sh $C/
 run; ok "B2 status-only check vacuous against the 200 {} server" 'has "VACUOUS status_only.sh: it passed against a fake server that answers every request with 200"'
 ok "B2 echo check vacuous against the echo server" 'has "VACUOUS echo_only.sh: it passed against a fake server that echoes"'
-ok "B2 good checks still counted (the echo check also fails on the real app, so the gate refuses)" '[ $RC = 1 ] && has "5 passing" && has "FAILED check echo_only.sh"'
+ok "B2 good checks still counted (the echo check also fails on the real app, so the gate refuses)" '[ $RC = 1 ] && has "6 passing" && has "FAILED check echo_only.sh"'
 ok "B2 app is back and answering after the fake servers" 'curl -sf localhost:8000/api/health | grep -q ok'
 rm $C/status_only.sh $C/echo_only.sh
 
@@ -41,11 +41,26 @@ cp /fx/extra/profiles.sh $C/
 run; ok "L4 a passing check covers a section named by its heading" '[ $RC = 0 ] && grep -q "S9 Profiles.*covered by profiles.sh" /tmp/out'
 rm $C/profiles.sh; cp /fx/ledger.md /tmp/airlock/ledger.md
 
+echo "== V: claims must be earned, and not built only near the end of the budget"
+cp /fx/extra/overclaim.sh $C/
+run; ok "V1 a check claiming 3 sections covers none of them" 'has "overclaim.sh claims 3 sections" && ! grep -q "covered by overclaim.sh" /tmp/out'
+rm $C/overclaim.sh
+python3 -c "import json,time; json.dump({'seconds_left': 2400, 'cost': 0.5, 't': time.time()}, open('/tmp/airlock/budget.json','w'))"
+run; ok "V2 with 40 min and \$0.50 left, not built is not accepted and the refusal is a keep-building one" '[ $RC = 1 ] && has "NOT BUILT (not accepted yet)" && has "now about 40 min left" && grep -q "\"keep_building\": true" /tmp/airlock/last.json'
+python3 -c "import json,time; json.dump({'seconds_left': 600, 'cost': 0.5, 't': time.time()}, open('/tmp/airlock/budget.json','w'))"
+run; ok "V3 with 10 min left, not built is accepted" '[ $RC = 0 ] && grep -q "\"keep_building\": false" /tmp/airlock/last.json'
+python3 -c "import json,time; json.dump({'seconds_left': 2400, 'cost': 2.1, 't': time.time()}, open('/tmp/airlock/budget.json','w'))"
+run; ok "V4 after \$2.10 is spent, not built is accepted" '[ $RC = 0 ]'
+rm -f /tmp/airlock/budget.json
+(cat /fx/ledger.md; echo "S9: not applicable - test of the cap") > /tmp/airlock/ledger.md
+run; ok "V5 at most 7 of 22 sections may be not applicable" '[ $RC = 1 ] && grep -q "S22 Prohibited approaches.*NOT APPLICABLE (not accepted yet)" /tmp/out'
+cp /fx/ledger.md /tmp/airlock/ledger.md
+
 echo "== C: vacuous check, dev-only check"
 cp /fx/bad/vacuous_grep.sh /fx/bad/dev_only_user.sh $C/
 curl -s -X POST localhost:8000/api/auth/register -H 'Content-Type: application/json' -d '{"username":"devseed","password":"secret123"}' >/dev/null
 bash $C/dev_only_user.sh && echo "  (dev_only_user passes in the dev session)"
-run; ok "C vacuous marked, not counted" 'has "VACUOUS vacuous_grep.sh: it passed with the app stopped" && has "5 passing"'
+run; ok "C vacuous marked, not counted" 'has "VACUOUS vacuous_grep.sh: it passed with the app stopped" && has "6 passing"'
 ok "C dev-only check fails after the clean restart" '[ $RC = 1 ] && has "FAILED check dev_only_user.sh" && has "login devseed failed"'
 rm $C/dev_only_user.sh $C/vacuous_grep.sh
 

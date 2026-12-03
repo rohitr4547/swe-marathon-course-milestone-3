@@ -13,6 +13,8 @@ the airlock
   4. refuses unless every `###` section of the task text is accounted for: covered by a passing, non-vacuous check that
      names it (`# covers: S3 S7`), or marked `not built` / `not applicable` in LEDGER (it reads only the headings, never
      their meaning), and unless no /app exception crashed a process or escaped the app's code while the checks ran.
+     A check may claim at most MAX_CLAIMS sections; `not built` closes a section only near the end of the run's budget
+     (BUDGET, written by the agent), and at most a third of the sections may be `not applicable`.
 It stops processes only by the PID that owns a port (and the processes that started it or that it started), and a
 check only by its own process group. With X-ray on (XRAY_LOG set), each failing check is shown with the exceptions the
 app raised while it ran. `xray` prints what the X-ray watcher (xray_watch.py) recorded.
@@ -26,7 +28,6 @@ import os
 import re
 import shutil
 import signal
-import socket
 import socketserver
 import subprocess
 import sys
@@ -43,6 +44,10 @@ LAST = STATE.with_name("last.json")
 START_LOG = STATE.with_name("start.log")
 TASK_FILE = Path(os.environ.get("MSWEA_TASK_FILE", "/tmp/mswea_task.md"))
 LEDGER = CHECKS.parent / "ledger.md"
+BUDGET = CHECKS.parent / "budget.json"
+MAX_CLAIMS = 2
+BUILD_SECONDS = float(os.environ.get("AIRLOCK_BUILD_UNTIL_SECONDS", "900"))
+BUILD_COST = float(os.environ.get("AIRLOCK_BUILD_UNTIL_COST", "2.0"))
 DEADLINE = time.time() + float(os.environ.get("MSWEA_TOOL_BUDGET", "26"))
 DATA = re.compile(r"\.(db|sqlite3?)(-wal|-shm|-journal)?$|\.(rdb|aof)$")   # a database moves with its WAL/SHM/journal
 UNSTARTABLE = ("/app/start.sh does not exist", "nothing listens", "port ")
@@ -389,6 +394,15 @@ def ledger(sections: list[str]) -> dict[int, str]:
     return out
 
 
+def run_budget() -> tuple[float, float] | None:
+    """(seconds left, dollars spent) of the run, from the agent's budget file; None if unknown."""
+    try:
+        b = json.loads(BUDGET.read_text())
+        return b["seconds_left"] - (time.time() - b["t"]), b["cost"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def restart(expected: list[int], owners: dict[int, str], setup: list[str]) -> set[int]:
     """Moves data files aside and starts only start.sh; returns the ports listening afterwards."""
     backup, moved = STATE.with_name(f"data-{int(time.time())}"), []
@@ -488,13 +502,23 @@ def airlock(argv: list[str]) -> int:
     vacuous = [f for f in mine if vacuous_how(f, state)]
     counted = {digest(f) for f in mine if f in results and results[f][0] == "pass" and f not in vacuous}
     sections = task_sections()
-    covered = {}
+    covered, overclaims = {}, {}
     for f in mine:
         if f in results and results[f][0] == "pass" and f not in vacuous:
-            for i in covers(f, sections):
+            claims = covers(f, sections)
+            if len(claims) > MAX_CLAIMS:   # one check cannot stand for many sections
+                overclaims[f.name] = len(claims)
+                continue
+            for i in claims:
                 covered.setdefault(i, []).append(f.name)
     marked = ledger(sections)
-    unaccounted = [i for i in range(len(sections)) if i not in covered and i not in marked]
+    left_budget = run_budget()
+    late = left_budget is None or left_budget[0] < BUILD_SECONDS or left_budget[1] >= BUILD_COST
+    na_cap = len(sections) // 3
+    na = [i for i in sorted(marked) if marked[i] == "not applicable" and i not in covered]
+    closed = {i for i in marked if marked[i] == "not built" and late} | set(na[:na_cap])
+    deferred = [i for i in sorted(marked) if i not in covered and i not in closed]   # marked, but not accepted yet
+    unaccounted = [i for i in range(len(sections)) if i not in covered and i not in closed]
     ledger_bad = not chosen and not blocked and bool(sections) and (bool(unaccounted) or not covered)
     no_ledger = not chosen and not blocked and not sections and not counted
     hidden = xray_lines(xray_read(checks_mark)[0], ("crash", "escaped"), limit=6) if XRAY_LOG and not blocked else []
@@ -507,6 +531,9 @@ def airlock(argv: list[str]) -> int:
     LAST.write_text(json.dumps({
         "setup": [s.splitlines()[0] for s in setup], "counted": len(counted), "not_run": not_run, "subset": sorted(chosen),
         "hidden": hidden, "sections": sections, "unaccounted": [f"S{i + 1}" for i in unaccounted],
+        "deferred": [f"S{i + 1}" for i in deferred], "overclaims": overclaims, "late": late,
+        "budget": list(left_budget) if left_budget else None,
+        "keep_building": bool(ledger_bad and not late and not (setup or failing or hidden)),
         "covered": {f"S{i + 1}": n for i, n in sorted(covered.items())}, "marked": {f"S{i + 1}": v for i, v in sorted(marked.items())},
         "checks": {f.name: {"status": results[f][0] if f in results else "not run", "vacuous": vacuous_how(f, state), "spec": f in spec,
                             "source": f.read_text(errors="replace")[:3000]} for f in mine + spec}}))
@@ -539,11 +566,19 @@ def airlock(argv: list[str]) -> int:
         name = lambda i: f"S{i + 1} {sections[i][:48]}"
         print("LEDGER (every ### section of the task, accounted for by a passing check or in " + str(LEDGER) + "):")
         for i in range(len(sections)):
-            what = (f"covered by {', '.join(covered[i][:3])}" if i in covered else marked[i].upper() if i in marked else "UNACCOUNTED")
+            what = (f"covered by {', '.join(covered[i][:3])}" if i in covered
+                    else f"{marked[i].upper()} (not accepted yet)" if i in deferred
+                    else marked[i].upper() if i in closed else "UNACCOUNTED")
             print(f"    {name(i):<55} {what}")
+        for n, k in overclaims.items():
+            print(f"    {n} claims {k} sections; a check may claim at most {MAX_CLAIMS}, so it covers none: split it into one check per section")
         if unaccounted or not covered:
-            print("    To account for a section: put `# covers: S<n> ...` in the first lines of a check that tests it, or add a "
-                  f"line `S<n>: not built - <why>` or `S<n>: not applicable - <why>` to {LEDGER}."
+            when = (f"`not built` is accepted once fewer than {BUILD_SECONDS / 60:.0f} min are left or ${BUILD_COST:.2f} is spent"
+                    + (f" (now about {left_budget[0] / 60:.0f} min left, ${left_budget[1]:.2f} spent): build or test these sections first"
+                       if left_budget and not late else ""))
+            print("    To account for a section: put `# covers: S<n>` (at most two sections) in the first lines of a check that "
+                  f"tests it, or add a line `S<n>: not built - <why>` / `S<n>: not applicable - <why>` to {LEDGER}; {when}; "
+                  f"at most {na_cap} sections may be not applicable."
                   + ("" if covered else " At least one section must be covered by a passing check."))
     elif no_ledger:
         print(f"EVIDENCE: no task text at {TASK_FILE} and no passing non-vacuous check: save end-to-end checks in {CHECKS}")

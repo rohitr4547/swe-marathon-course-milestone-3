@@ -52,6 +52,10 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     notes_file: str = "/tmp/agent_notes.md"
     airlock: bool = False
     airlock_max_refusals: int = 5
+    airlock_build_until_seconds: int = 900
+    airlock_build_until_cost: float = 2.0
+    """Before this point (seconds left / dollars spent), a section marked `not built` is not accepted by the airlock, and a
+    refusal that only asks for more building does not count toward airlock_max_refusals."""
     task_file: str = "/tmp/mswea_task.md"
     """Where the task text is written; the airlock reads its `###` headings for the ledger."""
     airlock_min_seconds_left: int = 420
@@ -124,7 +128,9 @@ class MarathonAgent(InteractiveAgent):
         (self.tool_home / "marathon_tools.py").write_text(TOOL_SOURCE.read_text())
         for name in [t for t in ("airlock", "xray") if getattr(self.config, t)]:
             wrapper = Path(f"/usr/local/bin/{name}")
-            wrapper.write_text(f'#!/bin/sh\nexec {self.tool_python} {self.tool_home}/marathon_tools.py {name} "$@"\n')
+            limits = (f"AIRLOCK_BUILD_UNTIL_SECONDS={self.config.airlock_build_until_seconds} "
+                      f"AIRLOCK_BUILD_UNTIL_COST={self.config.airlock_build_until_cost} ")
+            wrapper.write_text(f'#!/bin/sh\n{limits}exec {self.tool_python} {self.tool_home}/marathon_tools.py {name} "$@"\n')
             wrapper.chmod(0o755)
         if self.config.airlock:
             Path("/tmp/airlock/checks").mkdir(parents=True, exist_ok=True)
@@ -171,6 +177,8 @@ class MarathonAgent(InteractiveAgent):
                       "collector removed from your view; they are not real content. Read the file on disk and send the "
                       "command again with the real text.", "returncode": 1, "exception_info": ""}
             return self.add_messages(*self.model.format_observation_messages(message, [output], self.get_template_vars()))
+        if self.config.airlock:   # the airlock judges `not built` against the run's remaining budget
+            Path("/tmp/airlock/budget.json").write_text(json.dumps({"seconds_left": self.seconds_left(), "cost": self.cost, "t": time.time()}))
         result = super().execute_actions(message)   # also where a submission reaches the airlock
         if self.config.xray and result and (note := self._xray_note()):
             last = result[-1]
@@ -312,10 +320,13 @@ class MarathonAgent(InteractiveAgent):
         print(f"[airlock] step {self.n_calls}: {verdict} {why_open}")
         if verdict != "refused":
             return super()._check_for_new_task_or_submit(e)
-        self.refusals += 1
+        keep_building = bool(last.get("keep_building"))   # only "build more while budget remains": not a spent refusal
+        self.refusals += not keep_building
+        count = (f"not counted toward the limit of {self.config.airlock_max_refusals}: budget remains" if keep_building
+                 else f"{self.refusals} of at most {self.config.airlock_max_refusals}")
         raise SubmissionRefused({
             "role": "user",
-            "content": f"## Submission refused by the airlock ({self.refusals} of at most {self.config.airlock_max_refusals})\n"
+            "content": f"## Submission refused by the airlock ({count})\n"
             "Your app was restarted the way the grader starts it (database files moved aside, only /app/start.sh) and "
             "your checks in /tmp/airlock/checks were run on it:\n\n"
             f"{report}\n\nAbout {left // 60} minutes are left. Fix what is listed (setup problems first), run `airlock` "
@@ -325,7 +336,9 @@ class MarathonAgent(InteractiveAgent):
 
     def _verify(self) -> tuple[str, str]:
         """(report, refused | passed | inconclusive). Checks left unrun for lack of time never refuse a submission."""
-        env = os.environ | {"MSWEA_TOOL_BUDGET": "130", "MSWEA_TASK_FILE": self.config.task_file}
+        env = os.environ | {"MSWEA_TOOL_BUDGET": "130", "MSWEA_TASK_FILE": self.config.task_file,
+                            "AIRLOCK_BUILD_UNTIL_SECONDS": str(self.config.airlock_build_until_seconds),
+                            "AIRLOCK_BUILD_UNTIL_COST": str(self.config.airlock_build_until_cost)}
         try:
             p = subprocess.run([self.tool_python, str(self.tool_home / "marathon_tools.py"), "airlock"], cwd="/app",
                                capture_output=True, text=True, timeout=150, env=env)
