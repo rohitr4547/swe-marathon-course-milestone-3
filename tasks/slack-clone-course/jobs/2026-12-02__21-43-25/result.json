@@ -1,0 +1,33 @@
+{
+    "id": "eee17acc-55f2-4c65-b2f8-5772da04b820",
+    "started_at": "2026-12-02T21:43:26.886039",
+    "updated_at": "2026-12-02T21:53:07.927171",
+    "finished_at": "2026-12-02T21:53:07.927171",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "mini-swe-agent-local__converse/<BEDROCK_ARN redacted>__adhoc": {
+                "n_trials": 0,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {},
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 3179674,
+        "n_cache_tokens": 1126444,
+        "n_output_tokens": 45151,
+        "cost_usd": 1.4586079200000004
+    }
+}

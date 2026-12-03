@@ -1,0 +1,4 @@
+setting=all
+platform=bedrock
+repeat=5
+agent_config_sha256=b0abf9dcf95c
