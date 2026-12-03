@@ -159,7 +159,8 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | Improvement 3 only (`memory`) | baseline + garbage collector |
 | Improvement 4 only (`xray`) | baseline + X-ray notes and command |
 | All improvements (`all`, final setup) | baseline + all four |
-| Milestone 2 setup + all (`m2-all`, extra) | our milestone 2 specs and checks (Run 5.3) + all four |
+| Milestone 2 setup (`m2`, extra) | our milestone 2 specs and checks (Run 5.3 with two rules added after cross-scoring, B3.8 and B4.8), all flags off |
+| Milestone 2 setup + all (`m2-all`, extra) | the same milestone 2 specs and checks + all four |
 
 **Runs:**
 - **Model and platforms:**
@@ -204,6 +205,10 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | All (v4) | 8 | `2026-12-02__23-13-48` | 16/26/10/2/3 | 57 | 57 | $0.93 | 30.7 | 8 / 33 / – | no | superseded Airlock version |
 | All (v3) | 5 | `2026-12-02__21-41-56` | 15/23/9/8/12 | 67 | 57 | $1.67 | 12.1 | 19 / 4 / – | yes | superseded; Bedrock |
 | All (v3) | 6 | `2026-12-02__21-43-25` | 16/16/9/5/14 | 60 | 57 | $1.46 | 7.7 | 2 / 30 / – | no | superseded; Bedrock |
+| M2 setup | 1 | `2026-12-03__15-57-32` | – | 0 | – | $0.01 | 1.0 | – / – / 0 | – | first reply imagined a session and submitted; nothing built |
+| M2 setup | 2 | `2026-12-03__15-59-02` | 48/52/34/14/37 | 185 | 57 | $1.31 | 13.9 | – / – / 57 | no | |
+| M2 + all (v5) | 5 | `2026-12-03__16-15-35` | 48/52/34/14/37 | 185 | 57 | $2.43 | 33.5 | 0 / 0 / 127 | no | first reply submitted; refused by the gate |
+| M2 + all (v5) | 6 | `2026-12-03__16-17-05` | 48/52/34/14/37 | 185 | 57 | $1.92 | 23.6 | 4 / 0 / 82 | no | |
 | M2 + all (v3) | 3 | `2026-12-02__21-25-11` | 24/52/34/14/37 | 161 | 55 | $3.02 | 15.1 | 0 / 0 / 99 | did not submit | $3 cap after 200 steps; Bedrock |
 | M2 + all (v3) | 4 | `2026-12-02__21-26-40` | 47/52/28/14/8 | 149 | 51 | $3.01 | 11.0 | 0 / 0 / 63 | did not submit | $3 cap after 183 steps; Bedrock |
 | Airlock (v4) | 9 | `2026-12-02__23-03-33` | 18/10/3/1/5 | 37 | 13 | $0.12 | 6.4 | 4 / – / – | no | superseded |
@@ -354,9 +359,22 @@ Yes. `all` is better than each improvement alone, and more than the sum of its p
 - **What remains:**
   - Even with every improvement, agents submitted with 24–37 minutes left in two of the three final runs.
   - Component A (auth, profiles, workspaces) stays at 15–22 of 48 in every setting.
-  - The `m2-all` runs show the ceiling when the agent is given the checks themselves: 161 and 149 on Bedrock, where the $3
-    cap was reached after 11–15 minutes. They are not a fair comparison, because the scoring checks are the agent's own
-    milestone 2 checks.
+**Starting from our milestone 2 setup** (`m2` r1–r2 against `m2-all` r5–r6, final versions, all on OpenRouter):
+
+| Setting | M2 | Oracle held | Hidden failures | Minutes used | Built nothing |
+| --- | --- | --- | --- | --- | --- |
+| `m2` (r1–r2) | 0, 185 | –, 57 | 0 of 1 | 1.0, 13.9 | 1 of 2 |
+| `m2-all` (r5–r6) | 185, 185 | 57, 57 | 0 of 2 (r6 swallows a `JSONDecodeError` for a non-JSON body, on purpose) | 33.5, 23.6 | 0 of 2 |
+
+- **Scores:** these cannot separate the two settings. The agent is given the scoring checks themselves, so every run that
+  builds an app reaches 185/185, and Oracle reaches 57/57 too.
+- **What the improvements do add:**
+  - **Reliability:** `m2` r1 submitted in its first reply and built nothing. In `m2-all` r5 the same first-reply submission
+    was refused by the Airlock, and the run went on to 185.
+  - **Time used:** the `m2-all` agents worked 24–34 minutes, against 14.
+  - **Context:** the GC removed 150–222k tokens per run, so the milestone 2 checks could run 82–127 times within the $3.
+- **Earlier `m2-all` runs on Bedrock:** r3–r4 (Airlock v3) reached the $3 cap after 11–15 minutes without submitting, and
+  scored 161 and 149. Bedrock answers faster, so the same budget is spent in less time.
 
 ## 4. Replay instructions
 

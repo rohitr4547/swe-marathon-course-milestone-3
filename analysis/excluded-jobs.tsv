@@ -8,3 +8,5 @@ job	why it is not a run
 2026-12-02__01-01-35	all repeat 4, stopped by us after about a minute to fix Airlock; incomplete
 2026-12-02__01-07-42	airlock repeat 6, stopped by us partway when runs were paused for the status report; incomplete
 2026-12-02__23-46-30	all r9 stopped by us at 00:20: Airlock v4 superseded by v5 (claims capped, not built only near budget end); host also slept 23:48-00:06
+2026-12-03__15-43-20	m2 repeat 1: agent setup (apt-get + uv install) passed harbor's 360 s limit on a 2.4 Mbps connection; no model call
+2026-12-03__15-44-50	m2 repeat 2: agent setup (apt-get + uv install) passed harbor's 360 s limit on a 2.4 Mbps connection; no model call

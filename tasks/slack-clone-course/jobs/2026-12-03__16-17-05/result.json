@@ -1,0 +1,33 @@
+{
+    "id": "71429f4f-6175-4aec-8112-4edb21fa1641",
+    "started_at": "2026-12-03T16:17:05.619902",
+    "updated_at": "2026-12-03T16:43:08.057177",
+    "finished_at": "2026-12-03T16:43:08.057177",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "mini-swe-agent-local__openai/gpt-5.6-luna__adhoc": {
+                "n_trials": 0,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {},
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 8287687,
+        "n_cache_tokens": 2999963,
+        "n_output_tokens": 75085,
+        "cost_usd": 1.9224033399999993
+    }
+}

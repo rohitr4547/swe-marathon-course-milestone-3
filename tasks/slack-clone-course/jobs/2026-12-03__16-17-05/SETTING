@@ -1,0 +1,4 @@
+setting=m2-all
+platform=openrouter
+repeat=6
+agent_config_sha256=a324c52fd7f4

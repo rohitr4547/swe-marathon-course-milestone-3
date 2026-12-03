@@ -34,3 +34,7 @@ airlock	12	2026-12-03__00-51-05	25	0.144	Submitted	9	0	0	0	0	0	0	0	refused,passe
 all	10	2026-12-03__00-58-00	82	0.549	Submitted	3	15	0	0	57	68417	0	0	refused,passed	no	oracle.py: ORACLE: 4 held, 0 violated, 0 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 8 passing; ledger:
 all	11	2026-12-03__00-59-30	236	1.896	Submitted	34	19	1	0	205	161019	2	0	refused,passed	yes	oracle.py: ORACLE: 49 held, 4 violated, 4 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 9 passing; ledger:
 all	12	2026-12-03__01-25-53	350	3.003	LimitsExceeded	29	13	0	0	227	235105	4	0	refused,refused	did not submit	oracle.py: ORACLE: 35 held, 9 violated, 13 not reached | airlock: AIRLOCK: 0 setup problem(s), 1 failing, 0 hidden failure(s), 0 vacuous, 1 passing; ledger:
+m2	1	2026-12-03__15-57-32	1	0.011	Submitted	0	0	0	0	0	0	0	0		no	
+m2	2	2026-12-03__15-59-02	90	1.314	Submitted	0	0	57	0	0	0	0	0		no	spec checks: RESULT: 7 passed, 0 failed
+m2-all	6	2026-12-03__16-17-05	224	1.922	Submitted	4	0	82	0	184	150140	2	0	refused,passed	no	spec checks: RESULT: 7 passed, 0 failed | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 1 vacuous, 10 passing; ledger
+m2-all	5	2026-12-03__16-15-35	286	2.433	Submitted	0	0	127	0	280	222041	3	0	refused,open (near the cost cap)	no	spec checks: RESULT: 4 passed, 0 failed

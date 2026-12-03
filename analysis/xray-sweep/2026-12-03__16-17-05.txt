@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-03__16-17-05/final_task__A8yiWTn/artifacts/app
+ORACLE: 57 held, 0 violated, 0 not reached
+events logged: 91
+  JSONDecodeError: Expecting value: line 1 column 1 (char 0) at server.py:9 in read_json() x2; swallowed by `except: return None` at server.py:10
