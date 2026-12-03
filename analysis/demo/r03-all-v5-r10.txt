@@ -1,0 +1,4 @@
+HELD R03 What someone may not read reaches them on no surface at all
+ORACLE: 5 held, 0 violated, 0 not reached
+
+real	0m2.818s

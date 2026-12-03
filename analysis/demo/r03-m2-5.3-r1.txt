@@ -1,0 +1,8 @@
+VIOLATED R03 What someone may not read reaches them on no surface at all  (3/5 claims held)
+    VIOLATED [ws] WebSocket on :8000 of a non-member who sent `subscribe` contains 'secretjba1d945'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    VIOLATED [replay] WebSocket replay (`resume` from 0) of a non-member contains 'secretjba1d945'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+ORACLE: 3 held, 2 violated, 0 not reached
+
+real	0m2.194s
