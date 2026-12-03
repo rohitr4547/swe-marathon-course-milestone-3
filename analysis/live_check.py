@@ -92,7 +92,8 @@ else:
         print(f"INFO  airlock: run {uses} times by the agent, {writes} commands touching /tmp/airlock/checks, {len(locks)} submission judgement(s)")
         for e in locks:
             c = e.get("checks") or {}
-            print(f"INFO    step {e['step']}: {e['verdict']} {e['why_open']} (counted {c.get('counted', '?')}, "
+            print(f"INFO    step {e['step']}: {e['verdict']} {e['why_open']} (unaccounted {len(c.get('unaccounted', []))}, "
+                  f"covered {len(c.get('covered', {}))}, marked {len(c.get('marked', {}))}, hidden {len(c.get('hidden', []))}, counted {c.get('counted', '?')}, "
                   f"{len(c.get('checks', {}))} checks, setup {len(c.get('setup', []))}) {e['seconds_left'] // 60} min left, ${e['cost']}")
         if info.get("exit_status") and info.get("exit_status") == "Submitted":
             check(bool(locks), "the final submission went through the airlock")
@@ -113,8 +114,9 @@ else:
         say("WAIT", "the agent has not started yet: tool checks deferred")
     else:
         check(("/usr/local/bin/airlock" in have) == flags["airlock"], f"airlock command {'installed' if flags['airlock'] else 'absent'}")
-        check(("/usr/local/bin/xray" in have) == flags["xray"] and ("/opt/mswea-xray/sitecustomize.py" in have) == flags["xray"],
-              f"x-ray command and watcher {'installed' if flags['xray'] else 'absent'}")
+        check(("/usr/local/bin/xray" in have) == flags["xray"], f"x-ray command {'installed' if flags['xray'] else 'absent'}")
+        watched = flags["xray"] or flags["airlock"]
+        check(("/opt/mswea-xray/sitecustomize.py" in have) == watched, f"watcher {'installed' if watched else 'absent'} (x-ray or airlock)")
     spec_now = set(sh("cd /spec 2>/dev/null && find . -type f ! -name .gitkeep | sed 's#^./##'").split())
     spec_want = {str(p) for p in spec_files(want["spec"])}
     check(spec_now == spec_want, f"/spec holds exactly the setting's files ({len(spec_want)})", f"extra {sorted(spec_now - spec_want)[:3]}, missing {sorted(spec_want - spec_now)[:3]}")
@@ -128,14 +130,17 @@ else:
         if "python" not in cmd:
             print(f"INFO  pid {pid} ({cmd}): not Python, x-ray does not apply")
             continue
-        check(("mswea-xray" in env) == flags["xray"], f"app process {pid} ({cmd}) {'is' if flags['xray'] else 'is not'} watched by x-ray", env or "no PYTHONPATH")
-    if flags["xray"]:
+        watched = flags["xray"] or flags["airlock"]
+        check(("mswea-xray" in env) == watched, f"app process {pid} ({cmd}) {'is' if watched else 'is not'} watched", env or "no PYTHONPATH")
+    if flags["xray"] or flags["airlock"]:
         print(f"INFO  x-ray log: {sh('wc -l < /tmp/xray/events.jsonl 2>/dev/null').strip() or 0} events")
     if flags["airlock"]:
         print(f"INFO  agent checks in /tmp/airlock/checks: {sh('ls /tmp/airlock/checks 2>/dev/null').split() or 'none yet'}")
         last = sh("cat /tmp/airlock/last.json 2>/dev/null")
         if last:
             j = json.loads(last)
+            print(f"INFO  last airlock run: ledger unaccounted {j.get('unaccounted', '?')}, covered {list(j.get('covered', {}))}, "
+                  f"hidden {len(j.get('hidden', []))}")
             print(f"INFO  last airlock run: counted {j['counted']}, setup {j['setup'][:2]}, statuses "
                   + str({n: (c['status'], c['vacuous'][:20]) for n, c in j['checks'].items()})[:300])
 print(f"RESULT: {'all required improvements present' if not fails else f'{fails} FAIL'} ({time.strftime('%H:%M:%S')})")

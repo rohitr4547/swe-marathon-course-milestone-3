@@ -9,7 +9,10 @@ the airlock
   2. restarts the app the way the grader starts it: stops every process serving a port or running from /app, moves
      database files aside, starts only `bash /app/start.sh`, and requires every port served before to come back, with
      `/app/requirements.txt` present and covering every third-party import (the grader installs only that file);
-  3. reruns every check, then any checks the spec registers in SPEC_CHECKS.
+  3. reruns every check, then any checks the spec registers in SPEC_CHECKS;
+  4. refuses unless every `###` section of the task text is accounted for: covered by a passing, non-vacuous check that
+     names it (`# covers: S3 S7`), or marked `not built` / `not applicable` in LEDGER (it reads only the headings, never
+     their meaning), and unless no /app exception crashed a process or escaped the app's code while the checks ran.
 It stops processes only by the PID that owns a port (and the processes that started it or that it started), and a
 check only by its own process group. With X-ray on (XRAY_LOG set), each failing check is shown with the exceptions the
 app raised while it ran. `xray` prints what the X-ray watcher (xray_watch.py) recorded.
@@ -38,9 +41,10 @@ SPEC_CHECKS = Path(os.environ.get("AIRLOCK_SPEC_CHECKS", "/spec/airlock/checks")
 STATE = Path(os.environ.get("AIRLOCK_STATE", "/tmp/airlock/state.json"))
 LAST = STATE.with_name("last.json")
 START_LOG = STATE.with_name("start.log")
-MIN_CHECKS = int(os.environ.get("AIRLOCK_MIN_CHECKS", "5"))
+TASK_FILE = Path(os.environ.get("MSWEA_TASK_FILE", "/tmp/mswea_task.md"))
+LEDGER = CHECKS.parent / "ledger.md"
 DEADLINE = time.time() + float(os.environ.get("MSWEA_TOOL_BUDGET", "26"))
-DATA = re.compile(r"\.(db|sqlite3?|db-wal|db-shm|db-journal|sqlite-wal|sqlite-shm|rdb|aof)$")
+DATA = re.compile(r"\.(db|sqlite3?)(-wal|-shm|-journal)?$|\.(rdb|aof)$")   # a database moves with its WAL/SHM/journal
 UNSTARTABLE = ("/app/start.sh does not exist", "nothing listens", "port ")
 XRAY_LOG = os.environ.get("XRAY_LOG", "")
 SCREENS = {"stopped": "with the app stopped", "yes": "against a fake server that answers every request with 200 {}",
@@ -355,6 +359,36 @@ def xray(argv: list[str]) -> int:
 
 # ---------------------------------------------------------------- the gate
 
+def task_sections() -> list[str]:
+    """The `###` headings of the task text, in order (S1, S2, ...)."""
+    if not TASK_FILE.exists():
+        return []
+    return [m.group(1).strip() for m in re.finditer(r"(?m)^###\s+(.+?)\s*#*\s*$", TASK_FILE.read_text(errors="replace"))]
+
+
+def refs(text: str, sections: list[str]) -> set[int]:
+    """Sections a piece of text names, by number (S3) or by its full heading (any case)."""
+    found = {int(n) - 1 for n in re.findall(r"\bS(\d+)\b", text) if 0 < int(n) <= len(sections)}
+    return found | {i for i, title in enumerate(sections) if title.lower() in text.lower()}
+
+
+def covers(f: Path, sections: list[str]) -> set[int]:
+    """Sections a check says it covers, from a `covers:` line among its first 15 lines."""
+    head = f.read_text(errors="replace").splitlines()[:15]
+    return set().union(*[refs(line.split("covers:", 1)[1], sections) for line in head if "covers:" in line])
+
+
+def ledger(sections: list[str]) -> dict[int, str]:
+    """Section -> 'not built' | 'not applicable', from lines like `S12: not built - no time`."""
+    out = {}
+    for line in LEDGER.read_text(errors="replace").splitlines() if LEDGER.exists() else []:
+        m = re.search(r"^(.*?):\s*(not built|not applicable|n/a)\b", line, re.I)
+        if m:
+            for i in refs(m.group(1), sections):
+                out[i] = "not built" if m.group(2).lower() == "not built" else "not applicable"
+    return out
+
+
 def restart(expected: list[int], owners: dict[int, str], setup: list[str]) -> set[int]:
     """Moves data files aside and starts only start.sh; returns the ports listening afterwards."""
     backup, moved = STATE.with_name(f"data-{int(time.time())}"), []
@@ -434,7 +468,7 @@ def airlock(argv: list[str]) -> int:
         state["ports"] = sorted(up)
 
     # 3. rerun the checks on the clean app
-    results, not_run = {}, []
+    results, not_run, checks_mark = {}, [], xray_read()[1] if XRAY_LOG else 0
     blocked = any(s.startswith(UNSTARTABLE) for s in setup)
     for f in [] if blocked else mine + spec:
         budget = min(100.0 if f in spec else 30.0, left() - 1)
@@ -453,15 +487,27 @@ def airlock(argv: list[str]) -> int:
     regressed = {f for f in failing if previous.get(f.name) == "pass"}
     vacuous = [f for f in mine if vacuous_how(f, state)]
     counted = {digest(f) for f in mine if f in results and results[f][0] == "pass" and f not in vacuous}
+    sections = task_sections()
+    covered = {}
+    for f in mine:
+        if f in results and results[f][0] == "pass" and f not in vacuous:
+            for i in covers(f, sections):
+                covered.setdefault(i, []).append(f.name)
+    marked = ledger(sections)
+    unaccounted = [i for i in range(len(sections)) if i not in covered and i not in marked]
+    ledger_bad = not chosen and not blocked and bool(sections) and (bool(unaccounted) or not covered)
+    no_ledger = not chosen and not blocked and not sections and not counted
+    hidden = xray_lines(xray_read(checks_mark)[0], ("crash", "escaped"), limit=6) if XRAY_LOG and not blocked else []
     present = {f.name for f in check_files(CHECKS) + check_files(SPEC_CHECKS)}
     withdrawn = [] if chosen else sorted(n for n, s in previous.items() if s != "pass" and n not in present)
     for n in withdrawn:
         previous.pop(n)
     previous.update({f.name: s for f, (s, _, _) in results.items()})
-    too_few = not chosen and len(counted) < MIN_CHECKS
     STATE.write_text(json.dumps(state))
     LAST.write_text(json.dumps({
         "setup": [s.splitlines()[0] for s in setup], "counted": len(counted), "not_run": not_run, "subset": sorted(chosen),
+        "hidden": hidden, "sections": sections, "unaccounted": [f"S{i + 1}" for i in unaccounted],
+        "covered": {f"S{i + 1}": n for i, n in sorted(covered.items())}, "marked": {f"S{i + 1}": v for i, v in sorted(marked.items())},
         "checks": {f.name: {"status": results[f][0] if f in results else "not run", "vacuous": vacuous_how(f, state), "spec": f in spec,
                             "source": f.read_text(errors="replace")[:3000]} for f in mine + spec}}))
     for s in setup:
@@ -476,6 +522,11 @@ def airlock(argv: list[str]) -> int:
         print(f"FAILED {'spec check' if f in spec else 'check'} {f.name} ({'timed out' if status == 'timeout' else 'non-zero exit'}"
               f" after {took:.1f} s on the freshly started app{again})")
         print("        " + ("\n        ".join(tail.splitlines()) or "(no output)"))
+    for line in hidden:
+        print(f"HIDDEN FAILURE {line}")
+    if hidden:
+        print("        (while your checks ran, the app crashed or let these exceptions escape its own code: the grader's "
+              "requests would get a 500 or a dropped connection here)")
     for f in vacuous:
         print(f"VACUOUS {f.name}: it passed {vacuous_how(f, state)}, so it does not test your app (not counted)")
     for f in [f for f in mine + spec if f in results and results[f][0] == "pass" and f not in vacuous]:
@@ -484,12 +535,23 @@ def airlock(argv: list[str]) -> int:
         print(f"NOT RUN (out of time): {' '.join(not_run)}   run them with `airlock {' '.join(not_run)}`")
     if withdrawn:
         print(f"NOTE removed since they last failed: {', '.join(withdrawn)}")
-    if too_few and not blocked:
-        print(f"EVIDENCE: {len(counted)} different non-vacuous check(s) passed; at least {MIN_CHECKS} are needed. Save one "
-              f"end-to-end check per behaviour you built in {CHECKS} (exit 0 = pass)")
-    print(f"AIRLOCK: {len(setup)} setup problem(s), {len(failing)} failing, {len(vacuous)} vacuous, "
-          f"{len(counted)} counted{'' if chosen else f' (need {MIN_CHECKS})'}; the app is left running from start.sh on empty data")
-    if setup or failing or too_few:
+    if sections and not chosen:
+        name = lambda i: f"S{i + 1} {sections[i][:48]}"
+        print("LEDGER (every ### section of the task, accounted for by a passing check or in " + str(LEDGER) + "):")
+        for i in range(len(sections)):
+            what = (f"covered by {', '.join(covered[i][:3])}" if i in covered else marked[i].upper() if i in marked else "UNACCOUNTED")
+            print(f"    {name(i):<55} {what}")
+        if unaccounted or not covered:
+            print("    To account for a section: put `# covers: S<n> ...` in the first lines of a check that tests it, or add a "
+                  f"line `S<n>: not built - <why>` or `S<n>: not applicable - <why>` to {LEDGER}."
+                  + ("" if covered else " At least one section must be covered by a passing check."))
+    elif no_ledger:
+        print(f"EVIDENCE: no task text at {TASK_FILE} and no passing non-vacuous check: save end-to-end checks in {CHECKS}")
+    tally = (f"; ledger: {len(covered)} covered, {sum(v == 'not built' for v in marked.values())} not built, "
+             f"{sum(v == 'not applicable' for v in marked.values())} n/a, {len(unaccounted)} unaccounted") if sections and not chosen else ""
+    print(f"AIRLOCK: {len(setup)} setup problem(s), {len(failing)} failing, {len(hidden)} hidden failure(s), "
+          f"{len(vacuous)} vacuous, {len(counted)} passing{tally}; the app is left running from start.sh on empty data")
+    if setup or failing or hidden or ledger_bad or no_ledger:
         return 1
     return 2 if not_run else 0
 

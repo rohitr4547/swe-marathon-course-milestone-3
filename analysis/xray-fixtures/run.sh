@@ -35,9 +35,19 @@ kill $A $B
 # Airlock + X-ray: a failing agent check is shown with the exception the app raised while it ran
 : > /tmp/xray/events.jsonl; mkdir -p /tmp/airlock/checks
 printf 'curl -sf localhost:8000/swallow\n' > /tmp/airlock/checks/swallow.sh
-printf 'curl -sf localhost:8000/ok | grep -q ok\n' > /tmp/airlock/checks/ok.sh
+printf 'curl -sf localhost:8000/ok | grep -q "\\"ok\\": true"\n' > /tmp/airlock/checks/ok.sh
 OUT=$(cd /app && env $W MSWEA_TOOL_BUDGET=60 /opt/venv/bin/python3 /opt/t/marathon_tools.py airlock 2>&1)
 ok "airlock shows the X-ray finding under the failing check" 'echo "$OUT" | grep -A3 "FAILED check swallow.sh" | grep -q "X-RAY KeyError: .topic. at server.py:7"'
 ok "the passing check has no X-ray lines" '! echo "$OUT" | grep -B1 "X-RAY" | grep -q "ok.sh"'
 OUT=$(cd /app && env XRAY_LOG= MSWEA_TOOL_BUDGET=60 /opt/venv/bin/python3 /opt/t/marathon_tools.py airlock 2>&1)
 ok "without X-ray (airlock-only setting) no X-ray lines" '! echo "$OUT" | grep -q "X-RAY" && echo "$OUT" | grep -q "FAILED check swallow.sh"'
+# Hidden-failure bar: a check that passes its own assertion while the app lets an exception escape
+printf 'curl -sf localhost:8000/ok | grep -q "\\"ok\\": true" && { curl -s -m 3 localhost:8000/escape >/dev/null; true; }\n' > /tmp/airlock/checks/sneaky.sh
+rm -f /tmp/airlock/checks/swallow.sh
+OUT=$(cd /app && env $W MSWEA_TOOL_BUDGET=60 /opt/venv/bin/python3 /opt/t/marathon_tools.py airlock 2>&1); RC=$?
+ok "a passing check that triggers an escaped exception is refused as a hidden failure" '[ $RC = 1 ] && echo "$OUT" | grep -q "PASSED sneaky.sh" && echo "$OUT" | grep -q "HIDDEN FAILURE KeyError: .topic."'
+OUT=$(cd /app && env XRAY_LOG= MSWEA_TOOL_BUDGET=60 /opt/venv/bin/python3 /opt/t/marathon_tools.py airlock 2>&1); RC=$?
+ok "without the watcher's log nothing is judged hidden (rule needs evidence)" '! echo "$OUT" | grep -q "HIDDEN FAILURE"'
+rm -f /tmp/airlock/checks/sneaky.sh
+OUT=$(cd /app && env $W MSWEA_TOOL_BUDGET=60 /opt/venv/bin/python3 /opt/t/marathon_tools.py airlock 2>&1); RC=$?
+ok "a swallowed (broad except) exception alone is not a hidden failure" '[ $RC = 0 ] && ! echo "$OUT" | grep -q "HIDDEN FAILURE"'

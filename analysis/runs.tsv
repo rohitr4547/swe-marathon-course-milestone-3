@@ -15,3 +15,13 @@ m2-all	2	openrouter	2026-12-01__23-38-24	2.633	1	Airlock v1 (no contract area, o
 baseline	3	openrouter	2026-12-02__00-10-36	0.35	1	
 airlock	5	openrouter	2026-12-02__00-49-03	0.486	1	Airlock v2 draft (a hang counted as not judged, so a hung app passed): superseded
 airlock	4	openrouter	2026-12-02__00-47-33	0.492	1	Airlock v2 draft (a hang counted as not judged, so a hung app passed): superseded
+oracle	5	openrouter	2026-12-02__21-01-10	0.011	1	Airlock v3 + X-ray build (c7f2782); degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+oracle	4	openrouter	2026-12-02__20-59-40	0.799	1	Airlock v3 + X-ray build (c7f2782)
+airlock	7	openrouter	2026-12-02__21-11-10	0.168	1	Airlock v3 + X-ray build (c7f2782)
+airlock	8	openrouter	2026-12-02__21-12-41	0.108	1	Airlock v3 + X-ray build (c7f2782)
+xray	1	openrouter	2026-12-02__21-18-16	0.229	1	Airlock v3 + X-ray build (c7f2782)
+xray	2	openrouter	2026-12-02__21-19-46	0.083	1	Airlock v3 + X-ray build (c7f2782)
+m2-all	4	bedrock	2026-12-02__21-26-40	3.008	1	Airlock v3 + X-ray build (c7f2782); reached the $3 cap after 182 steps (16 min on Bedrock) without submitting
+m2-all	3	bedrock	2026-12-02__21-25-11	3.017	1	Airlock v3 + X-ray build (c7f2782); reached the $3 cap after 200 steps (16 min on Bedrock) without submitting
+all	6	bedrock	2026-12-02__21-43-25	1.459	1	Airlock v3 + X-ray build (c7f2782)
+all	5	bedrock	2026-12-02__21-41-56	1.67	1	Airlock v3 + X-ray build (c7f2782)

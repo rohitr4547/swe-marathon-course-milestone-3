@@ -39,7 +39,7 @@ outputs += [act(f"python3 -c \"print('filler{i} ' * 1200)\"") for i in range(12)
 outputs += [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"),                       # refused: no start.sh, checks not run
             act("mv /tmp/start.bak /app/start.sh; echo import not_a_listed_module_xyz >> /app/zz_probe.py"),
             act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"),                       # refused: undeclared import, no evidence
-            act("rm /app/zz_probe.py; cp /fx/good/* /fx/bad/vacuous_grep.sh /tmp/airlock/checks/; airlock | tail -4"),
+            act("rm /app/zz_probe.py; cp /fx/good/* /fx/bad/vacuous_grep.sh /tmp/airlock/checks/; cp /fx/ledger.md /tmp/airlock/ledger.md; airlock | tail -4"),
             act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")]                       # passes: five checks + spec check
 outputs += [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")] * 4
 
@@ -68,13 +68,14 @@ checks = {
     "requests stay near the budget": max(s["tokens"] for s in seen[17:]) < 33000,
     "submission with no start.sh refused, checks not run": len(locks) > 0 and locks[0]["verdict"] == "refused"
         and "start.sh does not exist" in locks[0]["report"] and "NOT RUN: the app does not start" in locks[0]["report"],
-    "undeclared import and missing evidence refused": len(locks) > 1 and locks[1]["verdict"] == "refused"
-        and "not_a_listed_module_xyz" in locks[1]["report"] and "EVIDENCE: 0" in locks[1]["report"],
-    "five checks + spec check pass; run ends Submitted": len(locks) == 3 and locks[2]["verdict"] == "passed"
+    "undeclared import and unaccounted task sections refused": len(locks) > 1 and locks[1]["verdict"] == "refused"
+        and "not_a_listed_module_xyz" in locks[1]["report"] and "UNACCOUNTED" in locks[1]["report"],
+    "checks + ledger + spec check pass; run ends Submitted": len(locks) == 3 and locks[2]["verdict"] == "passed"
         and result.get("exit_status") == "Submitted" and agent.refusals == 2,
     "vacuous check reported, not counted": len(locks) > 2 and "VACUOUS vacuous_grep.sh" in locks[2]["report"]
         and locks[2]["checks"].get("counted") == 5,
     "check sources recorded in the trajectory": len(locks) > 2 and "register" in json.dumps(locks[2]["checks"].get("checks", {})),
+    "ledger recorded (all 22 sections accounted)": len(locks) > 2 and locks[2]["checks"].get("unaccounted") == [] and len(locks[2]["checks"].get("sections", [])) == 22,
     "spec check ran at submission": len(locks) > 2 and "PASSED spec check oracle_relations.sh" in locks[2]["report"],
     "refusal message reaches the model": sum("Submission refused by the airlock" in t for t in text) == 2,
     "x-ray note appended to the observation of the failing request": "[x-ray]" in text[5] and "KeyError: 'topic'" in text[5],

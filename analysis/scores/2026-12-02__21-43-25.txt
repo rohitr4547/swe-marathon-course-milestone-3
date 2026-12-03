@@ -1,0 +1,138 @@
+cluster up: 8000 8001 8002 answer /api/health
+  check_a_1.sh: RESULT: 15 passed, 2 failed
+      FAIL A0.4 Redis answers PING on 127.0.0.1:6379: got b'[Errno 111] Connection refused'; start.sh must keep redis-server running
+      FAIL A0.6 after SIGKILL of node 8001, nodes 8000 and 8002 still answer and 8001 is back within 15s: 8000 or 8002 stopped answering after 8001 was killed
+  check_a_2.sh: RESULT: 0 passed, 9 failed
+      NOTE cluster was not answering on 8000/8001/8002; running restart.sh
+      FAIL A2.1 POST /api/workspaces returns 201 {workspace, general_channel}; join_mode open; caller is owner: general_channel was {'id': '34379067b27c435c91af22d5d0ce87f5', '...
+      NOTE A2: setup: workspace creation failed (A2.1)
+  check_a_3.sh: RESULT: 1 passed, 10 failed
+      FAIL A3.1 the owner promotes members to admin: 200 {member: {user_id, role}}: expected 200, got 404 {}
+      FAIL A3.2 an admin can move a non-admin between member and guest: expected 200, got 404 {}
+      FAIL A3.3 an admin changing another admin or the owner gets 403: expected 403, got 404 {}
+      FAIL A3.4 role 'owner', an unknown role, or a missing role returns 400: expected 400, got 404 {}
+      FAIL A3.5 the owner cannot change their own role via PATCH (403): expected 403, got 404 {}
+      FAIL A3.6 a member or guest changing roles gets 403: expected 403, got 404 {}
+      FAIL A3.8 a guest cannot join a public channel or create a channel (403): expected 403, got 200 {"channel": {"id": "e213f151081b4914b69dc7e090109a77", "ws": "018303daca19...
+      FAIL A3.9 a member creates public channels but not private ones (403); an admin creates private ones: expected 201, got 403 {}
+      FAIL A3.10 transfer_ownership: an admin caller gets 403; a non-admin target gets 400: expected 403, got 404 {}
+      FAIL A3.11 transfer to an admin: 200; target becomes owner (owner_id too), previous owner becomes admin: expected 200, got 404 {}
+  check_a_4.sh: RESULT: 0 passed, 11 failed
+      NOTE A4: setup: could not make an admin (A3.1)
+A: 16 passed, 32 failed
+  check_b_1.sh: RESULT: 7 passed, 11 failed
+      FAIL B0.4 Redis answers PING on 127.0.0.1:6379: got b'[Errno 111] Connection refused'; start.sh must keep redis-server running
+      FAIL B0.8 unknown channel or message ids return 404 with a valid token: expected 404 for GET /api/channels/999999999/messages->403; POST /api/channels/999999999/messages-...
+      FAIL B1.1 create channel: 201 {channel} with every ChannelObj field; topic '' and 'description' ignored: channel is missing ['workspace_id', 'is_archived']
+      FAIL B1.2 topic of 250 chars is accepted at create; 251 chars returns 400: expected 400, got 201 {"channel": {"id": "d7eb6309aa624a73af121f8fc412b0b0", "ws": "320d9478cc4...
+      FAIL B1.3 a duplicate name returns 409; bad names (space, uppercase, 33 chars, empty) return 400: expected 409, got 201 {"channel": {"id": "00e6f16cc55a41d68b8a71b1b115c1...
+      FAIL B1.4 GET /api/workspaces/{slug}: 200 {workspace, channels, read_state}; hides others' private channels: expected 403, got 200 {"workspace": {"id": "320d9478cc444a44b...
+      FAIL B1.5 archived channels are omitted unless ?include_archived=1 or ?include_archived=true: archived channel missing with include_archived=1
+      FAIL B1.6 PATCH topic: channel member or workspace owner 200 {channel}; other member 403; 251 chars 400: expected 200, got 404 {}
+      FAIL B1.9 a user who joins the workspace through another channel is also added to #general: new workspace member (or the owner) is not in #general
+      FAIL B1.10 archive/unarchive are owner-only; writes to an archived channel return 423 until unarchived: is_archived is not true after archive
+      FAIL B0.6 after SIGKILL of node 8001, nodes 8000 and 8002 still answer and 8001 is back within 15s: 8000 or 8002 stopped answering after 8001 was killed
+  check_b_2.sh: RESULT: 1 passed, 10 failed
+      NOTE cluster was not answering on 8000/8001/8002; running restart.sh
+      FAIL B2.2 empty, whitespace-only or missing body returns 400: expected 400, got 201 {"message": {"id": "4af94720b2d44161895ab0272fc2f395", "channel_id": "b6653a798ff14901...
+      FAIL B2.3 workspace members may post in public channels; outsiders and private non-members get 403: expected 201, got 403 {}
+      FAIL B2.4 GET messages pages newest-first with next_cursor; null on the last page: page 1 was ['p5', 'p4', 'p3', 'p2', 'p1'], next_cursor None
+      FAIL B2.5 a cursor issued by 8000 gives the same page on 8001 and 8002: no cursor from B2.4
+      FAIL B2.6 a cursor still resumes from the same place after new messages arrive: no cursor from B2.4
+      FAIL B2.7 limit defaults to 50 when omitted: got 52 messages
+      FAIL B2.8 limit 0, 201, -1 or 'abc' returns 400; limit 200 is accepted: expected 400, got 200 {"messages": [{"id": "4df4148de9904e69b6a6742849b84d0c", "channel_id": "1db4...
+      FAIL B2.9 a malformed or made-up cursor returns 400: expected 400, got 200 {"messages": [{"id": "4df4148de9904e69b6a6742849b84d0c", "channel_id": "1db41b74e97a42ad88...
+      FAIL B2.10 offset pagination is rejected: ?offset= or ?page= returns 400: expected 400, got 200 {"messages": [{"id": "4df4148de9904e69b6a6742849b84d0c", "channel_id": "1db...
+      FAIL B2.11 replies: oldest-first and paged; parent reply_count counts them; replies stay out of the channel list: expected 201, got 403 {}
+  check_b_3.sh: RESULT: 2 passed, 5 failed
+      FAIL B3.1 POST /api/messages/{id}/pin: 200 {pin: {message_id, pinned_by, pinned_at}}; repeat is idempotent: re-pinning changed pinned_at
+      FAIL B3.2 GET pins: newest-first [{message, pinned_by, pinned_at}], paged with next_cursor; bad cursor 400: limit=1 should give one pin and a next_cursor
+      FAIL B3.5 search: 200 {results, next_cursor} newest-first, case-insensitive, accessible channels only: member got [None, None, None]
+      FAIL B3.6 search workspace_id=<id> limits results to that workspace: got [None, None, None, None]
+      FAIL B3.7 search pages with limit/cursor; limit=0 or a missing q returns 400: limit=1 should give one result and a cursor
+  check_b_4.sh: RESULT: 4 passed, 3 failed
+      FAIL B4.4 every Spec B write kind is broadcast once, in order, each advancing event_id by exactly 1: PATCH /api/channels/6d444c9fe8af4dde9dcb5d63482c5817 got 404 {}
+      FAIL B4.5 no-op writes (join when joined, leave when left) emit no event: got message.reply#6, message.created#7
+      FAIL B4.6 resume on another node replays events after since_event_id in order, sends 'resumed', then streams live: replayed message.created#1, message.created#2, message....
+  check_b_5.sh: RESULT: 2 passed, 7 failed
+      FAIL B5.3 '@channel' expands to every channel member except the author, deduped with explicit mentions: @channel did not give bob and carol
+      FAIL B5.4 GET read: 200 {read_state: {channel_id, last_read_event_id 0, unread_count 3, mention_count 1}}: read_state was {'channel_id': '088eb845e239440ab96a5ac66a8e9426...
+      FAIL B5.5 POST read moves the cursor forward and recounts; an older event_id never moves it back: after reading to 2: {'channel_id': '088eb845e239440ab96a5ac66a8e9426', '...
+      FAIL B5.6 the reader's own messages, even self-mentions, add no unread or mention counts: read_state was {'channel_id': '088eb845e239440ab96a5ac66a8e9426', 'last_read_eve...
+      FAIL B5.7 GET /api/workspaces/{slug} read_state is a list holding the same object for each channel: entry for the channel was [{'channel_id': '088eb845e239440ab96a5ac66a8...
+      FAIL B5.8 POST read with a non-integer returns 400; private-channel non-members get 403: expected 400, no answer (RemoteDisconnected)
+      FAIL B5.9 wrong JSON types or a malformed JSON body on Spec B routes return 400, never 500: expected 400 for POST workspaces/ws67627016d6a4/ch {'name': 'ty676270966493', ...
+B: 16 passed, 36 failed
+  check_c_1.sh: RESULT: 5 passed, 4 failed
+      FAIL C0.2 unknown message, file, user or workspace ids return 404 with a valid token: expected 404 for POST /api/messages/999999999/reactions->0; POST /api/dms->0
+      FAIL C1.2 the same user and emoji again changes nothing; a second user makes count 2 in reaction order: after a second user: {"reactions": [{"emoji": "thumbsup", "count":...
+      FAIL C1.6 reaction.added / reaction.removed events: one each, consecutive event_ids; repeats emit nothing: got message.created#2
+      FAIL C1.7 empty, non-string or missing emoji returns 400; a non-member of a private channel gets 403: expected 400, got 200 {"reactions": [{"emoji": "", "count": 1, "user...
+  check_c_2.sh: RESULT: 2 passed, 6 failed
+      FAIL C2.3 POST /api/dms with an unknown user returns 404; a missing or non-integer user_id returns 400: expected 404, no answer (RemoteDisconnected)
+      FAIL C2.4 POST /api/files (multipart 'file') returns 201 {file: {id, uploader_id, filename, content_type, size, created_at}}: expected 201, got 404 {}
+      FAIL C2.5 GET /api/files/{id} returns 200 {file} on every node: no file from C2.4
+      FAIL C2.6 GET /api/files/{id}/download returns the exact bytes, the Content-Type, and the filename in Content-Disposition: no file from C2.4
+      FAIL C2.7 an upload over 10 MiB returns 413: expected 413, got 404 {}
+      FAIL C2.8 file_ids on a post attach the caller's own unattached files; reuse, someone else's or unknown ids return 400: setup: upload failed
+  check_c_3.sh: RESULT: 0 passed, 6 failed
+      FAIL C3.1 '/me <text>' posts a normal message whose body stays '/me <text>'; '/me' with no text returns 400: expected 400, got 201 {"message": {"id": "dd9ecbf39f814877869...
+      FAIL C3.2 '/shrug <text>' posts '<text> ¯\_(ツ)_/¯'; '/shrug' alone posts just the emoticon: body was '/shrug ok then'
+      FAIL C3.3 '//text' posts a literal message whose body is '/text'; an unknown command returns 400: body was '//etc/hosts is a file'
+      FAIL C3.4 '/topic <text>' returns 201 {message: null, channel} with the new topic: response was {"message": {"id": "209bc45281ca4f669457cf84f22a18d2", "channel_id": "7b87...
+      FAIL C3.5 '/invite @user' returns 201 {message: null, invited_user} and adds them to the channel: response was {"message": {"id": "b7f1e655091c4f18a1916c5ccfe4068c", "cha...
+      FAIL C3.6 '/archive' and '/unarchive' by the workspace owner return 201 {message: null, channel}; others get 403: expected 403, got 201 {"message": {"id": "fe25dfb2e40346...
+  check_c_4.sh: RESULT: 1 passed, 6 failed
+      FAIL C4.2 duplicate handle 409; bad handle, missing handle or a non-member in user_ids 400; outsiders 403: expected 409, got 400 {}
+      FAIL C4.3 PATCH by the creator or workspace owner 200 {group}; other members 403; unknown handle 404: expected 200, got 404 {}
+      FAIL C4.4 @group-handle mentions group members in the channel, minus the author and anyone not in the channel: mentions were []; expected only cat (ben is not in the chan...
+      FAIL C4.5 @here mentions non-author channel members with an open WebSocket on any node, and stops after it closes: with cat connected: []
+      FAIL C4.6 ids from @user, @group, @here and @channel are deduped; the author is never included: mentions were ['63dbf992f8de406c8a0d3f65d5ef9903']; expected ann and owner...
+      FAIL C4.7 DELETE by others 403; by the creator 200 {deleted: true}, again 200; the group is gone: expected 403, got 404 {}
+  check_c_5.sh: RESULT: 1 passed, 3 failed
+      FAIL C5.2 PATCH /api/users/me saves any subset of profile fields and returns 200 {user}; other nodes see it: expected 200, got 404 {}
+      FAIL C5.3 an unknown timezone, an out-of-range length or a wrong type returns 400 and saves nothing: {'timezone': 'Mars/Olympus_Mons'} -> got 404 {}
+      FAIL C5.4 a profile update reaches every connected client as {type: user.updated, user} with no channel_id or event_id: ted (no shared channel, on 8002) got no user.updat...
+C: 9 passed, 25 failed
+  check_d_1.sh: RESULT: 2 passed, 6 failed
+      FAIL D0.3 Redis answers PING on 127.0.0.1:6379; /app/start.sh is executable; /app/requirements.txt exists: no +PONG from 127.0.0.1:6379: start.sh must keep redis-server r...
+      FAIL D1.1 with node 8001 SIGKILLed, 8000 and 8002 still answer health, reads and writes: 8000 or 8002 stopped answering /api/health
+      FAIL D1.2 a subscriber on 8002 keeps receiving those posts live, with consecutive event_ids: 8002 got nothing
+      FAIL D1.3 a client whose node died reconnects to 8000, resumes, and gets every missed event, then 'resumed': check crashed on the response (ConnectionRefusedError: [Errno...
+      FAIL D1.4 8001 comes back within 15s with node_id 1, the same history, and the same event head: 8001 did not answer /api/health within 15s (start.sh must respawn it)
+      FAIL D1.5 after it returns, a post through 8001 reaches the 8002 subscriber with the next event_id: expected 201, no answer (ConnectionRefusedError)
+  check_d_2.sh: RESULT: 0 passed, 3 failed
+      NOTE cluster was not answering on 8000/8001/8002; running restart.sh
+      FAIL D2.1 with redis-server SIGKILLed, posts through each of 8000, 8001, 8002 return 201 within 5s: nothing was listening on 6379
+      FAIL D2.2 subscribers on 8000 and 8002 receive all three during the outage, event_ids dense from the head: 8000 got nothing
+      FAIL D2.3 start.sh restarts Redis within 10s, and fan-out still works afterwards: redis-server did not answer PING within 10s
+  check_d_3.sh: RESULT: 3 passed, 0 failed
+D: 5 passed, 9 failed
+  check_e_1.sh: RESULT: 8 passed, 1 failed
+      FAIL E1.2 edit: non-author 403 (the workspace owner too); empty or non-string body 400: expected 403, got 200 {"message": {"id": "d7903d0aa6f44ea984912571807ba51e", "chan...
+  check_e_2.sh: RESULT: 0 passed, 5 failed
+      FAIL E2.1 IRC on 0.0.0.0:6667: PASS with a bad token gets 464: no 464; got [':huddle 001 badnick :huddle', ':huddle 002 badnick :huddle', ':huddle 003 badnick :huddle']
+      FAIL E2.2 PASS <token>, NICK, USER get numerics 001 to 005 and then 422: no 422 ERR_NOMOTD; got []
+      FAIL E2.3 JOIN #slug/channel echoes JOIN, then 353 and 366; '#slug-general' or unknown names get 403: no JOIN echo; got []
+      FAIL E2.4 PING gets PONG; PONG, NAMES, WHO, LIST, TOPIC and MODE are accepted (never 421); unknown commands get 421: no PONG tok123
+      FAIL E2.5 a nick collision gets 433 and keeps the connection open; QUIT closes without an error line: nick collision was not 433
+  check_e_3.sh: RESULT: 1 passed, 3 failed
+      FAIL E3.2 a web post reaches IRC as ':<nick>!<user>@<host> PRIVMSG #slug/channel :<body>'; the sender gets no echo: IRC line was ':jo67683790475b!jo67683790475b@local PRI...
+      FAIL E3.3 alternating IRC and web writes share one dense event_id sequence: got message.created#2, message.created#3, message.created#4, message.created#5, message.create...
+      FAIL E3.4 with node 8001 killed, IRC still bridges both ways through the surviving nodes: setup: post message no answer (ConnectionResetError)
+  check_e_4.sh: RESULT: 4 passed, 1 failed
+      NOTE cluster was not answering on 8000/8001/8002; running restart.sh
+      FAIL E4.2 the initial HTML carries every pinned non-dynamic data-testid and the extra hooks this spec adds: missing 4: auth-error create-channel-error channel-empty-state...
+      NOTE uncaught JavaScript errors in the page: missing ) after argument list
+  check_e_5.sh: RESULT: 1 passed, 6 failed
+      FAIL E5.1 sign-up with an invalid username shows a visible non-empty auth-error and logs nobody in: no visible text in [data-testid=auth-error]
+      FAIL E5.2 a valid sign-up logs in: token stored under huddle.token, auth-form hidden, current-user shows the name: no token in localStorage after sign-up
+      FAIL E5.3 workspace-create-form creates a workspace: workspace-header shows it and #general is listed: timed out waiting for locator("[data-testid=\"empty-state-create-wo...
+      FAIL E5.4 new-channel-btn and create-channel-form create a channel and open it; a duplicate name shows create-channel-error: timed out waiting for locator("[data-testid=\...
+      FAIL E5.5 switching channels updates channel-title and channel-topic; an empty channel shows non-blank channel-empty-state: timed out waiting for locator("[data-testid=\"...
+      FAIL E5.6 logout-btn logs out (token cleared, auth-form shown); logging back in restores the same workspace: timed out waiting for locator("[data-testid=\"logout-btn\"]")...
+      NOTE uncaught JavaScript errors in the page: missing ) after argument list
+  check_e_6.sh: RESULT: 0 passed, 7 failed
+      NOTE uncaught JavaScript errors in the page: missing ) after argument list
+      NOTE E6: setup: the channel is not in the sidebar after loading with a stored token (fix E.5 first)
+E: 14 passed, 23 failed

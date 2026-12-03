@@ -31,7 +31,9 @@ for name, flags in COMBOS.items():
             and ("garbage collector" in prompt) == bool(flags.get("garbage_collector")),
         "no improvement section when all flags are off": bool(flags) or "Improvements available" not in prompt,
         "airlock command installed only with airlock": ("/usr/local/bin/airlock" in first) == bool(flags.get("airlock")),
-        "xray command and watcher only with xray": ("/usr/local/bin/xray" in first) == bool(flags.get("xray")) and ("mswea-xray" in first) == bool(flags.get("xray")),
+        "xray command only with xray": ("/usr/local/bin/xray" in first) == bool(flags.get("xray")),
+        "watcher with xray or airlock": ("mswea-xray" in first) == bool(flags.get("xray") or flags.get("airlock")),
+        "x-ray notes only with xray": bool(flags.get("xray")) or "xray_note" not in ev,
         "airlock judged the submission only with airlock": ("airlock" in ev) == bool(flags.get("airlock")),
         "refused (no checks) until the refusal limit, then submitted": not flags.get("airlock") or (ev.count("airlock") == 6 and agent.refusals == 5),
     }

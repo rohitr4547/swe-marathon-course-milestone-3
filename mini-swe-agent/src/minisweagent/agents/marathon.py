@@ -52,8 +52,8 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     notes_file: str = "/tmp/agent_notes.md"
     airlock: bool = False
     airlock_max_refusals: int = 5
-    airlock_min_checks: int = 5
-    """Different checks that must pass on the clean restart, and fail with the app stopped, before a submission passes."""
+    task_file: str = "/tmp/mswea_task.md"
+    """Where the task text is written; the airlock reads its `###` headings for the ledger."""
     airlock_min_seconds_left: int = 420
     airlock_max_cost: float = 2.2
     """The airlock accepts any submission once the run has cost this much (the run's cap is $3), so that a refusal always
@@ -122,20 +122,26 @@ class MarathonAgent(InteractiveAgent):
         self.tool_home = Path("/opt/mswea-tools")
         self.tool_home.mkdir(parents=True, exist_ok=True)
         (self.tool_home / "marathon_tools.py").write_text(TOOL_SOURCE.read_text())
-        tools = {"airlock": f"AIRLOCK_MIN_CHECKS={self.config.airlock_min_checks} ", "xray": ""}
-        for name in [t for t in tools if getattr(self.config, t)]:
+        for name in [t for t in ("airlock", "xray") if getattr(self.config, t)]:
             wrapper = Path(f"/usr/local/bin/{name}")
-            wrapper.write_text(f'#!/bin/sh\n{tools[name]}exec {self.tool_python} {self.tool_home}/marathon_tools.py {name} "$@"\n')
+            wrapper.write_text(f'#!/bin/sh\nexec {self.tool_python} {self.tool_home}/marathon_tools.py {name} "$@"\n')
             wrapper.chmod(0o755)
         if self.config.airlock:
             Path("/tmp/airlock/checks").mkdir(parents=True, exist_ok=True)
-        if self.config.xray:   # every command inherits this environment; the grader's start of the app does not
+        # The watcher runs with either flag: x-ray shows its findings, the airlock refuses hidden failures. Every command
+        # inherits this environment; the grader's start of the app does not.
+        if self.config.xray or self.config.airlock:
             WATCHER_HOME.mkdir(parents=True, exist_ok=True)
             (WATCHER_HOME / "sitecustomize.py").write_text(WATCHER_SOURCE.read_text())
             Path(XRAY_LOG).parent.mkdir(parents=True, exist_ok=True)
             Path(XRAY_LOG).touch()
             os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(WATCHER_HOME), os.environ.get("PYTHONPATH", "")]))
             os.environ["XRAY_LOG"] = XRAY_LOG
+
+    def run(self, task: str = "", **kwargs) -> dict:
+        if self.config.airlock:
+            Path(self.config.task_file).write_text(task)
+        return super().run(task, **kwargs)
 
     def seconds_left(self) -> int:
         try:
@@ -319,7 +325,7 @@ class MarathonAgent(InteractiveAgent):
 
     def _verify(self) -> tuple[str, str]:
         """(report, refused | passed | inconclusive). Checks left unrun for lack of time never refuse a submission."""
-        env = os.environ | {"MSWEA_TOOL_BUDGET": "130", "AIRLOCK_MIN_CHECKS": str(self.config.airlock_min_checks)}
+        env = os.environ | {"MSWEA_TOOL_BUDGET": "130", "MSWEA_TASK_FILE": self.config.task_file}
         try:
             p = subprocess.run([self.tool_python, str(self.tool_home / "marathon_tools.py"), "airlock"], cwd="/app",
                                capture_output=True, text=True, timeout=150, env=env)

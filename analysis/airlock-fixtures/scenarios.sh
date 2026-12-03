@@ -10,28 +10,42 @@ has() { grep -q -- "$1" /tmp/out; }
 
 reset
 echo "== A: nothing running, no checks"
-run; ok "A refused for too little evidence" '[ $RC = 1 ] && has "EVIDENCE: 0"'
+run; ok "A refused: every section unaccounted, none covered" '[ $RC = 1 ] && has "S7 Auth" && has "UNACCOUNTED" && has "At least one section must be covered"'
+ok "A ledger lists all 22 task sections" '[ $(grep -c "^    S[0-9]" /tmp/out) = 22 ]'
 ok "A app came up from start.sh" 'has "listening on 6379 6667 8000 8001 8002"'
 
 echo "== B: five distinct good checks (+ an identical copy), submit budget"
-cp /fx/good/* $C/
-run; ok "B passes" '[ $RC = 0 ] && has "5 counted"'
-ok "B identical copy counted once" 'has "PASSED health_copy.sh" && has "5 counted"'
+cp /fx/good/* $C/; cp /fx/ledger.md /tmp/airlock/ledger.md
+run; ok "B passes: sections covered or marked" '[ $RC = 0 ] && has "5 passing" && has "0 unaccounted"'
+ok "B ledger shows covered / not built / n/a" 'has "S7 Auth" && has "covered by duplicate_user.sh" && has "NOT BUILT" && has "NOT APPLICABLE"'
+ok "B identical copy counted once" 'has "PASSED health_copy.sh" && has "5 passing"'
 ok "B expected ports remembered" 'grep -q "\"ports\": \[6379, 6667, 8000, 8001, 8002\]" /tmp/airlock/state.json'
 
 echo "== B2: fake-server screens"
 cp /fx/bad/status_only.sh /fx/bad/echo_only.sh $C/
 run; ok "B2 status-only check vacuous against the 200 {} server" 'has "VACUOUS status_only.sh: it passed against a fake server that answers every request with 200"'
 ok "B2 echo check vacuous against the echo server" 'has "VACUOUS echo_only.sh: it passed against a fake server that echoes"'
-ok "B2 good checks still counted (the echo check also fails on the real app, so the gate refuses)" '[ $RC = 1 ] && has "5 counted" && has "FAILED check echo_only.sh"'
+ok "B2 good checks still counted (the echo check also fails on the real app, so the gate refuses)" '[ $RC = 1 ] && has "5 passing" && has "FAILED check echo_only.sh"'
 ok "B2 app is back and answering after the fake servers" 'curl -sf localhost:8000/api/health | grep -q ok'
 rm $C/status_only.sh $C/echo_only.sh
+
+echo "== L: ledger rules"
+grep -v "^S9:" /fx/ledger.md > /tmp/airlock/ledger.md
+run; ok "L1 a section neither covered nor marked refuses, named" '[ $RC = 1 ] && grep -q "S9 Profiles.*UNACCOUNTED" /tmp/out && has "1 unaccounted"'
+printf '# covers: S9\ngrep -q def /app/server.py\n' > $C/vac_profiles.sh
+run; ok "L2 a vacuous check does not cover its section" '[ $RC = 1 ] && has "VACUOUS vac_profiles.sh" && grep -q "S9 Profiles.*UNACCOUNTED" /tmp/out'
+printf '# covers: S9\ncurl -sf localhost:8000/api/no-such-route-zz >/dev/null\n' > $C/fail_profiles.sh
+run; ok "L3 a failing check does not cover its section" '[ $RC = 1 ] && has "FAILED check fail_profiles.sh" && grep -q "S9 Profiles.*UNACCOUNTED" /tmp/out'
+rm $C/vac_profiles.sh $C/fail_profiles.sh
+cp /fx/extra/profiles.sh $C/
+run; ok "L4 a passing check covers a section named by its heading" '[ $RC = 0 ] && grep -q "S9 Profiles.*covered by profiles.sh" /tmp/out'
+rm $C/profiles.sh; cp /fx/ledger.md /tmp/airlock/ledger.md
 
 echo "== C: vacuous check, dev-only check"
 cp /fx/bad/vacuous_grep.sh /fx/bad/dev_only_user.sh $C/
 curl -s -X POST localhost:8000/api/auth/register -H 'Content-Type: application/json' -d '{"username":"devseed","password":"secret123"}' >/dev/null
 bash $C/dev_only_user.sh && echo "  (dev_only_user passes in the dev session)"
-run; ok "C vacuous marked, not counted" 'has "VACUOUS vacuous_grep.sh: it passed with the app stopped" && has "5 counted"'
+run; ok "C vacuous marked, not counted" 'has "VACUOUS vacuous_grep.sh: it passed with the app stopped" && has "5 passing"'
 ok "C dev-only check fails after the clean restart" '[ $RC = 1 ] && has "FAILED check dev_only_user.sh" && has "login devseed failed"'
 rm $C/dev_only_user.sh $C/vacuous_grep.sh
 
