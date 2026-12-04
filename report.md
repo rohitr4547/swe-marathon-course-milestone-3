@@ -14,8 +14,8 @@ Each of the three agent improvements is switched on by one flag in the agent con
 identical, character for character, to the course prompt (checked by `analysis/prompt_check.py`). No improvement calls a
 model or an outside service, and none contains app code.
 
-Every final app was scored in a fresh container, with empty data, starting only `start.sh`, on: our milestone 2 checks
-(185); the other partner's milestone 2 checks (181), which no agent saw; a literal contract audit (50 probes, evaluation
+Every final app was scored in a fresh container, with empty data, starting only `start.sh`, on: Rohit's milestone 2 checks
+(185); Sanjita's milestone 2 checks (181), which no agent saw; a literal contract audit (50 probes, evaluation
 only); and Oracle (57 claims in v1, 68 in v6). Section 3 explains which measure is fair for which setting. The final
 comparison uses the v6 code on Amazon Bedrock for every setting; earlier OpenRouter results are kept and reported
 separately.
@@ -69,9 +69,9 @@ separately.
       written by one node only, an invitation never used up, a truncated download) are each caught by exactly the
       relation aimed at them, while the other relations still hold.
 - **Why it is new:**
-  - Our milestone 1 and 2 checks each tested one rule in one place, with the expected answer written in the check, so a
+  - Rohit's and Sanjita's milestone 1 and 2 checks each tested one rule in one place, with the expected answer written in the check, so a
     rule could hold where it was tested and be broken elsewhere.
-  - For example, our Run 5.3 apps pass all 185 of their own checks, yet send private channel messages over the WebSocket
+  - For example, Rohit's milestone 2 Run 5.3 apps pass all 185 of their own checks, yet send private channel messages over the WebSocket
     to people outside the channel. Oracle reports this (R03).
   - The new parts are the relational form, the per-surface claims and the third verdict.
   - SWE-Proof (2026) reports that 31.5% of test-passing patches still had counterexamples, and that missing coverage was
@@ -205,7 +205,7 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | Improvement 3 only (`memory`) | baseline + garbage collector and (v6) the progress ledger |
 | Improvement 4 only (`xray`) | baseline + X-ray notes, the `xray` and (v6) `xray probe` commands and the submit review |
 | All improvements (`all`, final setup) | baseline + all four |
-| Milestone 2 setup (`m2`, extra) | our milestone 2 specs and checks (Run 5.3 with two rules added after cross-scoring, B3.8 and B4.8), all flags off |
+| Milestone 2 setup (`m2`, extra) | Rohit's milestone 2 specs and checks (Run 5.3, plus two of Sanjita's rules added after cross-scoring, B3.8 and B4.8), all flags off |
 | Milestone 2 setup + all (`m2-all`, extra) | the same milestone 2 specs and checks + all four |
 | Milestone 2 setup + one improvement (`m2-oracle`, `m2-airlock`, `m2-memory`, `m2-xray`; extra, ablation) | the same milestone 2 specs and checks + that improvement only |
 
@@ -228,12 +228,12 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 - **Excluded jobs:** nine are listed in `analysis/excluded-jobs.tsv` with the reason. They are harness start-up failures
   with no model call, and runs we stopped to fix the Airlock.
 
-**Final run table (v6, Bedrock).** Columns: our milestone 2 checks (A/B/C/D/E and total /185); the independent milestone 2
-checks (/181, see "Which measures are fair"); the literal contract audit (/50); Oracle v6 claims held (/68); cost; agent
+**Final run table (v6, Bedrock).** Columns: Rohit's milestone 2 checks (A/B/C/D/E and total /185); Sanjita's milestone 2
+checks (/181, independent, see "Which measures are fair"); the literal contract audit (/50); Oracle v6 claims held (/68); cost; agent
 minutes; runs of `airlock` / `oracle.py` taken from the transcript; and what the improvements did in the run
 (`analysis/v6_evidence.tsv`).
 
-| Setting | Rep | Job folder | M2 (A/B/C/D/E) | Total | Independent /181 | Audit /50 | Oracle v6 /68 | Cost | Min | Ran checks | Problems |
+| Setting | Rep | Job folder | M2 (A/B/C/D/E) | Total | Sanjita's M2 checks /181 | Audit /50 | Oracle v6 /68 | Cost | Min | Ran checks | Problems |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Baseline | 6 | `2026-12-04__01-24-14` | – | 0 | 0 | – | – | $0.06 | <1 | – | first reply imagined a session and submitted; nothing built |
 | Baseline | 7 | `2026-12-04__03-07-06` | 17/9/4/2/7 | 39 | 42 | 22 | 17 | $0.17 | 1.5 | – / – |  |
@@ -342,13 +342,13 @@ Each of our measures was given to the agent in some settings, and a setting cann
 
 | Measure | Given to the agent in | Fair for |
 | --- | --- | --- |
-| Our milestone 2 checks (Run 5.3, /185) | `m2` and the `m2-*` settings | baseline, the single improvements, `all` |
+| Rohit's milestone 2 checks (Run 5.3, /185) | `m2` and the `m2-*` settings | baseline, the single improvements, `all` |
 | Oracle held (v1 /57, v6 /68) | `oracle`, `all`, `m2-oracle`, `m2-all` | baseline, `airlock`, `memory`, `xray`, `m2` |
 | Hidden failures (X-ray sweep) | `xray`, `all` (and `airlock` in v5) | baseline, `oracle`, `memory`, `airlock` (v6), `m2` |
 | **Sanjita's milestone 2 checks (/181)** | nobody (the combined M2 spec carries two of her rules, B3.8 and B4.8) | **every setting** |
 | **Literal contract audit (/50)** | nobody | **every setting** |
 
-- **Independent checks:** the other partner's submitted milestone 2 checks (`analysis/sanj_score_one.sh`), run on every
+- **Sanjita's milestone 2 checks (independent):** her submitted milestone 2 checks (`analysis/sanj_score_one.sh`), run on every
   final app in a fresh container with empty data. This is the main measure below.
 - **Contract audit:** `analysis/audit/contract_audit.py`, written for evaluation only and kept outside `/spec`. It sends one
   probe per rule stated in the task's API contract (routes served, documented success codes and envelope keys, the
@@ -356,12 +356,12 @@ Each of our measures was given to the agent in some settings, and a setting cann
   are written from the same text, so it is the closest proxy we have, but it is coarse: a saved app passing all 185
   milestone 2 checks scores 50, and weak apps still score 20–35.
 - A run that built nothing counts as 0 on every measure. `analysis/compare.py` writes `analysis/compare.md`.
-- Two apps (`xray` r8, `memory` r5) have no `requirements.txt`; our milestone 2 checker refuses to start an app without
+- Two apps (`xray` r8, `memory` r5) have no `requirements.txt`; Rohit's milestone 2 checker refuses to start an app without
   one, so those two were scored on a copy with an empty file (the other measures do not need it).
 
 ### Final results (v6, every setting on Amazon Bedrock)
 
-| Setting | Runs | Built something | **Independent /181** | Independent, runs that built | Our checks /185 | Audit /50 | Oracle v6 /68 | Apps with hidden failures | Steps (runs that built) | Mean cost |
+| Setting | Runs | Built something | **Sanjita's M2 checks /181** | Sanjita's, runs that built | Rohit's M2 checks /185 | Audit /50 | Oracle v6 /68 | Apps with hidden failures | Steps (runs that built) | Mean cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Baseline (r6–r10) | 5 | 3 of 5 | **29.6** | 49.3 (42–55) | 28.8 | 14.4 | 9.6 | 1 of 3 (swallowed) | 21–52 | $0.31 |
 | Oracle (r6–r10) | 5 | 3 of 5 | 49.0 | **81.7** (42–112) | 42.2 | 21.6 | 27.8 (circular) | 2 of 3 (one escaped, one swallowed) | 47–100 | $1.05 |
@@ -370,11 +370,11 @@ Each of our measures was given to the agent in some settings, and a setting cann
 | X-ray (r3–r8) | 6 | 2 of 6 | 17.2 | 51.5 (46–57) | 18.2 | 8.5 | 8.8 | 0 of 2 | 27–39 | $0.15 |
 | **All (r15–r21, final setup)** | 7 | **7 of 7** | **74.7** | 74.7 (62–86) | **68.1** | **27.3** | 61.6 (circular) | 3 of 7 (two crash loops, one swallowed) | 143–183 | $2.55 |
 
-- **`all` against baseline holds on every independent measure.** On the independent checks it is 74.7 against 29.6, and
+- **`all` against baseline holds on every independent measure.** On Sanjita's checks it is 74.7 against 29.6, and
   every `all` run (62–86) scores above every baseline run (0–55). An exact permutation test on these runs gives a
-  one-sided p-value of 1/792 ≈ 0.0013 (complete separation, 7 against 5). On our own checks it is 68.1 against 28.8
+  one-sided p-value of 1/792 ≈ 0.0013 (complete separation, 7 against 5). On Rohit's milestone 2 checks it is 68.1 against 28.8
   (p ≈ 0.004), and on the contract audit 27.3 against 14.4.
-- **No single improvement differs significantly from baseline with these repeats** (p = 0.23–0.74 on the independent
+- **No single improvement differs significantly from baseline with these repeats** (p = 0.23–0.74 on Sanjita's
   checks). Oracle has the highest mean among runs that built (81.7; its r8 scored 112, the best empty-spec app we have).
 - **`all` against v5:** the final score is unchanged (74.7 against 73.0 on OpenRouter), but the v6 changes did what they
   were built for: component D (resilience) rose from 4–6 of 14 in every v5 `all` run to a mean of 8.7 (2–12), and each
@@ -393,7 +393,7 @@ Each of our measures was given to the agent in some settings, and a setting cann
 ### Improvement 1: Oracle
 
 1. **Does it help?** Yes, when the run starts, though not significantly with five runs.
-   - Runs that built score 42, 112 and 91 on the independent checks, against 42–55 for baseline runs that built; on the
+   - Runs that built score 42, 112 and 91 on Sanjita's checks, against 42–55 for baseline runs that built; on the
      contract audit 26, 44 and 38, against 19–31. Two of the five Oracle runs submitted in their first reply and built
      nothing; the prompt is byte-identical to baseline's and `/spec` is unread at step 1, so Oracle cannot be the cause.
    - In `all`, final apps hold 45–68 of the 68 claims (mean 61.6), against 9.6 for baseline apps.
@@ -411,7 +411,7 @@ Each of our measures was given to the agent in some settings, and a setting cann
 
 ### Improvement 2: Airlock
 
-1. **Does it help?** Not on score: Airlock runs score 43.8 (31–53) on the independent checks, against 49.3 for baseline
+1. **Does it help?** Not on score: Airlock runs score 43.8 (31–53) on Sanjita's checks, against 49.3 for baseline
    runs that built. Its effect is reliability: 3 of its 4 v6 runs submitted in their first reply, were refused at step 1
    and went on to build.
 2. **Did the agent use it?** Yes. The agent ran `airlock` 1–13 times per run and was refused 1–3 times per run. The v6
@@ -425,8 +425,7 @@ Each of our measures was given to the agent in some settings, and a setting cann
 
 ### Improvement 3: garbage collector and progress ledger (memory)
 
-1. **Does it help?** Mixed. Memory runs score higher than baseline on our checks (51.2 against 28.8) but lower on the
-   independent ones (36.8 against 49.3 for baseline runs that built; 15–60).
+1. **Does it help?** Mixed. Memory runs score higher than baseline on Rohit's checks (51.2 against 28.8) but lower on Sanjita's checks (36.8 against 49.3 for baseline runs that built; 15–60).
 2. **Did the agent use it?** It acts on every run, so the evidence is what it did:
    - **Progress ledger (v6):** 5–11 `[memory] progress` notes per run; the reminder fired once in every memory run, when
      the agent first tried to submit with routes left: at step 1 in r5 (a first-reply submission, which it turned into a
@@ -434,14 +433,14 @@ Each of our measures was given to the agent in some settings, and a setting cann
      routes were unexercised.
    - **Longer runs, so the GC has work:** memory runs took 51–116 steps, against 21–52 for baseline and 70–79 for v5
      memory runs. The GC freed 27–77k tokens per memory run and 90–134k per `all` run.
-3. **Why does the ledger not raise the independent score?** "Exercised" means a command named the route; the agent
-   satisfies it with one request per route, so breadth of contact goes up (our checks, which are broad, rise) while
-   behaviour behind each route stays shallow (the independent checks, which test edge cases, do not). The GC's own value
+3. **Why does the ledger not raise the score on Sanjita's checks?** "Exercised" means a command named the route; the agent
+   satisfies it with one request per route, so breadth of contact goes up (Rohit's checks, which are broad, rise) while
+   behaviour behind each route stays shallow (Sanjita's checks, which test edge cases, do not). The GC's own value
    is still in long runs: in `all` (143–183 steps) it keeps each request near the 45k-token budget.
 
 ### Improvement 4: X-ray
 
-1. **Does it help?** Cannot be shown: only 2 of 6 X-ray runs built (46 and 57 on the independent checks, against 42–55),
+1. **Does it help?** Cannot be shown: only 2 of 6 X-ray runs built (46 and 57 on Sanjita's checks, against 42–55),
    and neither final app keeps a hidden failure.
 2. **Did the agent use it?** More than in v5, and mostly when it decides something.
    - **Notes:** 2 per X-ray run and 4–32 per `all` run, now put before the output with the source line.
@@ -461,7 +460,7 @@ Each of our measures was given to the agent in some settings, and a setting cann
 Yes, mainly through reliability and Oracle's depth. `all` is the only setting in which every run built (7 of 7, against 2
 of 6 to 4 of 4 for the others), and it has the highest mean on every independent measure.
 
-| Compared runs (v6, Bedrock) | Independent /181 | Our checks /185 | Audit /50 | Built something | Hidden failures |
+| Compared runs (v6, Bedrock) | Sanjita's M2 checks /181 | Rohit's M2 checks /185 | Audit /50 | Built something | Hidden failures |
 | --- | --- | --- | --- | --- | --- |
 | Baseline r6–r10 | 29.6 | 28.8 | 14.4 | 3 of 5 | 1 of 3 |
 | Best single improvement (Oracle r6–r10) | 49.0 (81.7 when built) | 42.2 | 21.6 | 3 of 5 | 2 of 3 |
@@ -480,9 +479,9 @@ of 6 to 4 of 4 for the others), and it has the highest mean on every independent
 ### Earlier results (v5, OpenRouter)
 
 Before v6, the same settings ran on OpenRouter with the v5 code (`airlock` r11–r12 and `all` r10–r14 are v5; the other
-settings' code paths were the same in v5). Our milestone 2 checks and the independent checks:
+settings' code paths were the same in v5). Rohit's milestone 2 checks and Sanjita's milestone 2 checks:
 
-| Setting | Runs | Built something | M2 /185 | M2, components equally weighted | **Sanjita /181 (independent)** | Sanjita, runs that built | Mean cost |
+| Setting | Runs | Built something | Rohit's M2 checks /185 | M2, components equally weighted | **Sanjita's M2 checks /181** | Sanjita's, runs that built | Mean cost |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Baseline (r1–r5) | 5 | 4 of 5 | 36.4 | 18.6% | **29.2** (0–59) | 36.5 | $0.15 |
 | Oracle (r1–r5) | 5 | 2 of 5 | 24.6 | 12.9% | 27.8 (0–83) | 69.5 | $0.40 |
@@ -519,10 +518,10 @@ X-ray watcher, drives it with Oracle and lists crashes and exceptions that escap
 
 ### Each improvement on top of the milestone 2 setup (ablation)
 
-`m2` against `m2` plus one improvement, and `m2-all`; all on OpenRouter, final versions. Our milestone 2 checks are
-circular here (the agents had them), so the table leads with the independent checks:
+`m2` against `m2` plus one improvement, and `m2-all`; all on OpenRouter, final versions. Rohit's milestone 2 checks are
+circular here (the agents had them), so the table leads with Sanjita's checks:
 
-| Setting | Built something | Sanjita /181 (runs that built) | Our checks /185 | Steps | Checks run | Minutes used | Mean cost |
+| Setting | Built something | Sanjita's M2 checks /181 (runs that built) | Rohit's M2 checks /185 | Steps | Checks run | Minutes used | Mean cost |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `m2` | 1 of 2 | 178 | 185 | 90 | 57 | 13.9 | $0.66 |
 | + Oracle | 2 of 2 | 176, 166 | 185, 185 | 127, 132 | 74, 69 | 15.7, 16.4 | $2.48 |
@@ -531,8 +530,8 @@ circular here (the agents had them), so the table leads with the independent che
 | + X-ray | 2 of 5 | 168, 170 | 185, 185 | 108, 143 | 67, 97 | 13.7, 25.0 | $0.85 |
 | + all four | 2 of 2 | 175, 175 | 185, 185 | 286, 224 | 127, 82 | 33.5, 23.6 | $2.18 |
 
-- **Quality:** no improvement raises the score on top of the milestone 2 setup. Every run that built reaches 185 on our
-  checks and 166–178 on the independent ones, a spread within run-to-run noise.
+- **Quality:** no improvement raises the score on top of the milestone 2 setup. Every run that built reaches 185 on Rohit's
+  checks and 166–178 on Sanjita's, a spread within run-to-run noise.
 - **Reliability is the difference.** Four of the 11 runs without a gate that started from this setup (`m2` r1,
   `m2-xray` r2–r4) submitted in their first reply and built nothing. With the Airlock, the same failure occurred in
   `m2-airlock` r2 and `m2-all` r5; both were refused and finished at 185.
