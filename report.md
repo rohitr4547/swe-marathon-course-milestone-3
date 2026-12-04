@@ -627,7 +627,8 @@ with no setting command:
 
     The model and its settings are unchanged.
   - `tasks/slack-clone-course/course-staff-files/final_task/environment/milestone-specs/milestone-3-specs/`: the final
-    `/spec`, which is Oracle (`README.md`, `oracle/`, `airlock/checks/oracle_relations.sh`).
+    `/spec`: Rohit's milestone 2 specs and checks plus Oracle (`README.md`, `common/`, `a/` to `e/`, `oracle/`,
+    `airlock/checks/oracle_relations.sh`).
   - `tasks/slack-clone-course/student-files/m3-tools/`:
     - `setting.py` and `run_setting.sh`;
     - `oracle-spec/` (improvement 1);
