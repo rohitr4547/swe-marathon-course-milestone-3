@@ -558,8 +558,8 @@ circular here (the agents had them), so the table leads with Sanjita's checks:
   budget runs out sooner; they are kept in the run table and not compared with the OpenRouter runs.
 - **v6 on Bedrock (`m2-all` r7–r8):** with the final v6 code, both runs again reached the $3 cap, after 180 and 186 steps
   (10 and 13 agent minutes), without submitting. Their apps still score 162 and 175 on Rohit's checks (A–D complete, E at 14 and
-  27 of 37), 160 and 170 on Sanjita's, and 50 of 50 on the contract audit, against 74.7 on Sanjita's checks for the final
-  `all` setup. The spec content, not the improvements, carries this gap.
+  27 of 37), 160 and 170 on Sanjita's, and 50 of 50 on the contract audit, against 74.7 on Sanjita's checks for the empty-spec
+  `all` setting. We chose `m2-all` as the final setup for this reason. The spec content, not the improvements, carries this gap.
 
 ### Extension (offline, no model): finding bugs from disagreements between builds
 
