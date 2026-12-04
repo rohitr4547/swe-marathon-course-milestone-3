@@ -49,6 +49,8 @@ LEDGER = CHECKS.parent / "ledger.md"
 BUDGET = CHECKS.parent / "budget.json"
 MAX_CLAIMS = 2
 ROUTE = re.compile(r"\b(?:GET|POST|PATCH|PUT|DELETE)\s+`?(/[^\s`?]+)")
+METHOD_ROUTE = re.compile(r"\b(GET|POST|PATCH|PUT|DELETE)\s+`?(/[^\s`?]+)")
+APP_PORTS = (8000, 8001, 8002)
 BUILD_SECONDS = float(os.environ.get("AIRLOCK_BUILD_UNTIL_SECONDS", "900"))
 BUILD_COST = float(os.environ.get("AIRLOCK_BUILD_UNTIL_COST", "2.0"))
 DEADLINE = time.time() + float(os.environ.get("MSWEA_TOOL_BUDGET", "26"))
@@ -343,9 +345,47 @@ def xray_lines(events: list[dict], kinds=("crash", "escaped", "broad"), limit: i
     return out
 
 
+def probe(budget: float = 20.0) -> list[str]:
+    """Sends each route the task names (`METHOD /path`, ids filled with 1) to every app node that is listening, without a
+    token and with an empty JSON body, then with a body that is not JSON. Whatever the spec says, a 5xx or a dropped
+    connection is a bug; returns one line per such answer."""
+    import http.client
+    text = TASK_FILE.read_text(errors="replace") if TASK_FILE.exists() else ""
+    routes = list(dict.fromkeys((m, re.sub(r"\{[^}]*\}", "1", p.rstrip(".,;:)"))) for m, p in METHOD_ROUTE.findall(text)))
+    ports, bad, t0 = [p for p in APP_PORTS if p in listeners()], [], time.time()
+    for port in ports:
+        for method, path in routes:
+            for label, body in (("no token, body {}", b"{}"), ("no token, body not JSON", b"{not json")):
+                if time.time() - t0 > budget:
+                    return bad + [f"(probe stopped after {budget:.0f} s)"]
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+                try:
+                    c.request(method, path, body=body if method != "GET" else None, headers={"Content-Type": "application/json"})
+                    status = c.getresponse().status
+                except (OSError, http.client.HTTPException) as e:
+                    status = f"no answer ({type(e).__name__})"
+                finally:
+                    c.close()
+                if not isinstance(status, int) or status >= 500:
+                    bad.append(f"{status} for {method} {path} on :{port} ({label})")
+                if method == "GET":
+                    break
+    return bad
+
+
 def xray(argv: list[str]) -> int:
+    if argv[:1] == ["probe"]:
+        mark = xray_read()[1]
+        bad = probe()
+        print(f"X-ray probe: every route the task names, on each listening node, without a token and with a bad body. "
+              f"A 5xx or a dropped connection is a bug whatever the spec says.")
+        print("\n".join("  PROBE " + b for b in bad[:15]) if bad else "  no 5xx or dropped connection")
+        if len(bad) > 15:
+            print(f"  ... and {len(bad) - 15} more")
+        print("\n".join("  X-RAY " + l for l in xray_lines(xray_read(mark)[0], ("crash", "escaped"), limit=6, stack=True)))
+        return 1 if bad else 0
     if set(argv) - {"--all", "--clear"}:
-        print("usage: xray [--all] [--clear]")
+        print("usage: xray [--all] [--clear] | xray probe")
         return 2
     path = Path(XRAY_LOG or "/tmp/xray/events.jsonl")
     if "--clear" in argv:

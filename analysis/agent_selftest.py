@@ -25,8 +25,8 @@ def act(cmd):
 
 big = "\n".join(f"# OLD-VIEW-MARK line {i} of a scratch file used by the self-test" for i in range(60))
 xray_steps = [act("cp /fx-xray/app/server.py /app/zz_xray_app.py && (nohup python3 /app/zz_xray_app.py 9100 >/dev/null 2>&1 &) ; sleep 1.5; echo started"),
-              act("curl -s -o /dev/null -w '%{http_code}' localhost:9100/swallow"),
-              act("curl -s -o /dev/null -w '%{http_code}' localhost:9100/swallow"),
+              act("curl -s -o /dev/null -w '%{http_code}' localhost:9100/escape"),
+              act("curl -s -o /dev/null -w '%{http_code}' localhost:9100/escape"),
               act("xray"),
               act("kill $(ss -ltnpH 'sport = :9100' | grep -o 'pid=[0-9]*' | cut -d= -f2); rm /app/zz_xray_app.py; echo stopped")]
 outputs = xray_steps + [act("cat /spec/README.md"), act(f"cat > /app/zz_scratch.txt <<'EOF'\n{big}\nEOF"), act("cat /app/zz_scratch.txt"),
@@ -45,7 +45,7 @@ outputs += [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")] * 4
 
 agent = MarathonAgent(
     Recorder(outputs=outputs), LocalEnvironment(), system_template="You are a test.", instance_template="Task:\n{{task}}",
-    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True, xray=True, airlock_build_until_seconds=10**7, remind_until_seconds=10**7,
+    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True, xray=True, airlock_build_until_seconds=10**7, remind_until_seconds=10**7, xray_max_reviews=0,
     output_path=Path("/tmp/traj.json"), agent_timeout_seconds=10**6)
 result = agent.run(task=Path("/tmp/instr.md").read_text())
 traj = json.loads(Path("/tmp/traj.json").read_text())
@@ -79,9 +79,9 @@ checks = {
         and (locks[2]["checks"].get("unaccounted") == [] or locks[2]["checks"].get("spec_ok")),
     "spec check ran at submission": len(locks) > 2 and "PASSED spec check oracle_relations.sh" in locks[2]["report"],
     "refusal message reaches the model": sum("Submission refused by the airlock" in t for t in text) == 2,
-    "x-ray note appended to the observation of the failing request": "[x-ray]" in text[5] and "KeyError: 'topic'" in text[5],
+    "x-ray note put first in the observation, with source line and look command": text[5].startswith("[x-ray]") and "KeyError: 'topic'" in text[5] and "look: sed -n" in text[5],
     "same finding not repeated within 5 steps": "[x-ray]" not in text[7],
-    "xray command lists the finding with app frames": "swallowed by `except Exception:`" in text[9] and "app frames" in text[9],
+    "xray command lists the finding with app frames": "not caught by your code" in text[9] and "app frames" in text[9],
     "x-ray note recorded in the trajectory events": any(e["type"] == "xray_note" for e in ev),
     "watcher lives outside /app": not Path("/app/sitecustomize.py").exists() and Path("/opt/mswea-xray/sitecustomize.py").exists(),
     "state-of-work note lists check results": "oracle.py" in (agent.note or {}).get("content", ""),

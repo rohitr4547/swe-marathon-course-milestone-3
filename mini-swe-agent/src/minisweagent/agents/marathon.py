@@ -155,17 +155,14 @@ class MarathonAgent(InteractiveAgent):
             os.environ["XRAY_LOG"] = XRAY_LOG
 
     def run(self, task: str = "", **kwargs) -> dict:
-        if self.config.airlock:
+        if self.config.airlock or self.config.xray:
             Path(self.config.task_file).write_text(task)
         self.routes = {r: route_pattern(r) for r in dict.fromkeys(ROUTE.findall(task))}
         return super().run(task, **kwargs)
 
     def seconds_left(self) -> int:
-        try:
-            elapsed = int(subprocess.run(["ps", "-o", "etimes=", "-p", "1"], capture_output=True, text=True).stdout.strip())
-        except (ValueError, OSError):
-            elapsed = int(time.time() - self._start_time)
-        return self.config.agent_timeout_seconds - elapsed
+        # From the agent's own start, not the container's (`ps -p 1` also counts the harness's setup before the agent).
+        return self.config.agent_timeout_seconds - int(time.time() - self._start_time)
 
     # ------------------------------------------------------------------ garbage collector
 
@@ -191,13 +188,14 @@ class MarathonAgent(InteractiveAgent):
         if self.config.airlock:   # the airlock judges `not built` against the run's remaining budget
             Path("/tmp/airlock/budget.json").write_text(json.dumps({"seconds_left": self.seconds_left(), "cost": self.cost, "t": time.time()}))
         result = super().execute_actions(message)   # also where a submission reaches the airlock
-        notes = [self._xray_note() if self.config.xray else "", self._progress(message, result) if self.config.garbage_collector else ""]
-        if result and (note := "".join(notes)):
+        first = self._xray_note() if self.config.xray else ""   # x-ray first, so it is read before the output
+        after = self._progress(message, result) if self.config.garbage_collector else ""
+        if result and (first or after):
             last = result[-1]
             if isinstance(last.get("content"), str):
-                last["content"] += note
+                last["content"] = first + last["content"] + after
             elif isinstance(last.get("content"), list):
-                last["content"].append({"type": "text", "text": note})
+                last["content"] = ([{"type": "text", "text": first}] if first else []) + last["content"] + ([{"type": "text", "text": after}] if after else [])
         return result
 
     # ------------------------------------------------------------------ memory: progress ledger
@@ -224,19 +222,29 @@ class MarathonAgent(InteractiveAgent):
         return [r for r in self.routes if r not in self.touched]
 
     def _xray_note(self) -> str:
-        """New x-ray findings since the previous command, each shown again only after xray_repeat_steps steps."""
+        """New crashes and escaped exceptions since the previous command (swallowed and handled ones stay in `xray --all`),
+        each with its source line and a command to look at it; a finding is shown again only after xray_repeat_steps."""
         events, self.xray_offset = xray_read(self.xray_offset)
-        lines = []
-        for line in xray_lines(events, limit=6):
-            key = re.sub(r" x\d+;", ";", line)
-            if line.startswith("...") or self.n_calls - self.xray_shown.get(key, -10**6) >= self.config.xray_repeat_steps:
-                self.xray_shown[key] = self.n_calls
-                lines.append(line)
-        if not lines:
+        out, lines = [], []
+        for e in sorted([e for e in events if e["kind"] in ("crash", "escaped")], key=lambda e: -e.get("count", 1)):
+            key = (e["type"], e["origin"], e["kind"])
+            if key in {k for k, _ in out} or self.n_calls - self.xray_shown.get(key, -10**6) < self.config.xray_repeat_steps:
+                continue
+            self.xray_shown[key] = self.n_calls
+            f, _, n = e["origin"].rpartition(":")
+            src = Path("/app") / f
+            try:
+                code = src.read_text(errors="replace").splitlines()[int(n) - 1].strip()[:140]
+            except (OSError, ValueError, IndexError):
+                code = ""
+            what = "crashed the process" if e["kind"] == "crash" else "escaped your code (a 500 or a dropped connection)"
+            out.append((key, f"{e['type']}: {e['msg'][:110]} - {what}\n    {e['origin']} in {e['func']}(): {code}"
+                        + (f"\n    look: sed -n '{max(int(n) - 8, 1)},{int(n) + 6}p' {src}" if code else "")))
+        if not out:
             return ""
+        lines = [t for _, t in out[:3]]
         self.events.append({"type": "xray_note", "step": self.n_calls, "lines": lines})
-        return ("\n\n[x-ray] since your previous command, your app hit exceptions it did not report:\n"
-                + "\n".join(f"  {l}" for l in lines[:4]) + "\n  (`xray` shows the app frames of each)")
+        return "[x-ray] since your previous command, your app hit errors it did not report:\n" + "\n".join(f"  {l}" for l in lines) + "\n\n"
 
     def _readme_index(self) -> int | None:
         """Index of the first reading of /spec/README.md (the agent's workflow), which is never collected or dropped."""
@@ -346,8 +354,10 @@ class MarathonAgent(InteractiveAgent):
             print(f"[x-ray] step {self.n_calls}: submission returned ({len(open_)} unresolved)")
             raise SubmissionRefused({"role": "user", "extra": {"interrupt_type": "XrayReview"}, "content":
                 f"## Submission returned by X-ray (review {self.xray_reviews} of at most {self.config.xray_max_reviews})\n"
-                "These exceptions crashed a process or escaped your app's code, and the file each arose in has not changed "
-                "since it last happened. The grader's requests would get a 500 or a dropped connection there:\n\n"
+                "X-ray found errors your app does not report: exceptions that crashed a process or escaped your code (the "
+                "file each arose in has not changed since), and 5xx answers or dropped connections to its own probe (`xray "
+                "probe`: every route the task names, without a token and with a bad body). The grader's requests would get a "
+                "500 or a dropped connection there:\n\n"
                 + "\n".join(f"  {l}" for l in open_) + f"\n\nAbout {left // 60} minutes are left. Fix them, exercise the "
                 "same requests again, then submit again with `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`."})
         if (self.config.garbage_collector and not self.reminded and (todo := self._untouched())
@@ -394,7 +404,14 @@ class MarathonAgent(InteractiveAgent):
         })
 
     def _xray_unresolved(self) -> list[str]:
-        """Crashes and escaped exceptions whose source file was not modified after they last happened."""
+        """Runs `xray probe` (its own traffic), then lists crashes and escaped exceptions whose source file was not
+        modified after they last happened, and the probe's 5xx answers."""
+        try:
+            p = subprocess.run([self.tool_python, str(self.tool_home / "marathon_tools.py"), "xray", "probe"], cwd="/app",
+                               capture_output=True, text=True, timeout=40, env=os.environ | {"MSWEA_TASK_FILE": self.config.task_file})
+            probed = [l.strip() for l in p.stdout.splitlines() if l.strip().startswith("PROBE ")][:8]
+        except subprocess.TimeoutExpired:
+            probed = []
         events = []
         for e in xray_read()[0]:
             if e["kind"] in ("crash", "escaped"):
@@ -403,7 +420,7 @@ class MarathonAgent(InteractiveAgent):
                 except OSError:
                     changed = True
                 events += [] if changed else [e]
-        return xray_lines(events, ("crash", "escaped"), limit=6, stack=True)
+        return xray_lines(events, ("crash", "escaped"), limit=6, stack=True) + probed
 
     def _verify(self) -> tuple[str, str]:
         """(report, refused | passed | inconclusive). Checks left unrun for lack of time never refuse a submission."""

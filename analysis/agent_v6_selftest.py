@@ -40,6 +40,9 @@ x_agent, x_result, x_traj, x_text, x_ev = run(
     "/tmp/traj_xray.json", xray=True)
 subprocess.run("kill $(ss -ltnpH 'sport = :9101' | grep -o 'pid=[0-9]*' | cut -d= -f2) 2>/dev/null; rm -f /app/zz_review.py", shell=True)
 reviews = [e for e in x_ev if e["type"] == "xray_review"]
+probe = subprocess.run("/opt/mswea-tools/marathon_tools.py" and ["python3", "/opt/mswea-tools/marathon_tools.py", "xray", "probe"],
+                       capture_output=True, text=True, env={"MSWEA_TASK_FILE": "/tmp/mswea_task.md", "PATH": "/usr/bin:/bin"}).stdout
+print("probe:", probe[:800])
 print("memory note:", note[-300:].replace("\n", " "))
 print("x-ray review:", next((t[:600] for t in x_text if "Submission returned by X-ray" in t), "(none)"))
 checks = {
@@ -53,6 +56,7 @@ checks = {
     "x-ray: escaped exception returns the submission with its frames": len(reviews) == 1 and "topic_of" in json.dumps(reviews[0])
         and any("Submission returned by X-ray" in t and "app frames" in t for t in x_text),
     "x-ray: after the file changed, the submission goes through": x_result.get("exit_status") == "Submitted" and x_agent.n_calls == 5,
+    "x-ray: probe runs over the task's routes on the listening nodes": "X-ray probe:" in probe and ("PROBE" in probe or "no 5xx" in probe),
     "x-ray: no memory reminder or airlock without those flags": not any(e["type"] in ("memory_reminder", "airlock") for e in x_ev),
 }
 for k, v in checks.items():
