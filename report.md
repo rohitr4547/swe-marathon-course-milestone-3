@@ -3,11 +3,15 @@
 - Name(s): Rohit Ramesh, Sanjita Chandan Ballapur
 - UNI(s): rr3713, sb5216
 
-> **Final setup for the staff replay: `m2-all`, and only `m2-all`:** Rohit's milestone 2 specs and checks (Run 5.3 plus
-> Sanjita's rules B3.8 and B4.8) together with the Oracle relations in `/spec`, and Airlock, X-ray and the garbage collector
-> on (the README's "milestone 2 setup + every improvement" option). The repo is committed in this state, so no command is
-> needed; section 4 gives the exact replay steps. The other settings in this report, including the empty-spec `all`, are
-> experiments and are not part of the final submission.
+> **Final setups: `m2-all` (primary, the better one) and `all`.**
+> - **`m2-all` (primary; please replay this one for the hidden tests):** Rohit's milestone 2 specs and checks (Run 5.3 plus
+>   Sanjita's rules B3.8 and B4.8) with the Oracle relations in `/spec`, and Airlock, X-ray and the garbage collector on
+>   (the README's "milestone 2 setup + every improvement" option). It is the better setup: its runs score 160–175 of 181 on
+>   Sanjita's unseen checks, against 62–86 for `all`. The repo is committed in this state.
+> - **`all` (second final setup):** the same four improvements from an empty spec (Oracle alone in `/spec`); our main
+>   experiment. Apply it with one command (section 4).
+>
+> The other settings in this report (baseline, single improvements, `m2`, other `m2-*`) are experiments only.
 
 We built four improvements.
 - **Oracle** lives in `milestone-3-specs/`.
@@ -213,9 +217,9 @@ agent printed in its transcript; `spec-copies/runs/INDEX.tsv` lists the result f
 | Improvement 2 only (`airlock`) | baseline + Airlock (v6: no X-ray watcher; in v5 a silent watcher fed the hidden-failure bar) |
 | Improvement 3 only (`memory`) | baseline + garbage collector and (v6) the progress ledger |
 | Improvement 4 only (`xray`) | baseline + X-ray notes, the `xray` and (v6) `xray probe` commands and the submit review |
-| All improvements (`all`) | baseline + all four (the empty-spec study) |
+| All improvements (`all`, **final setup 2**) | baseline + all four (the empty-spec study) |
 | Milestone 2 setup (`m2`, extra) | Rohit's milestone 2 specs and checks (Run 5.3, plus two of Sanjita's rules added after cross-scoring, B3.8 and B4.8), all flags off |
-| Milestone 2 setup + all (`m2-all`, **final setup**) | the same milestone 2 specs and checks + all four |
+| Milestone 2 setup + all (`m2-all`, **final setup 1, primary**) | the same milestone 2 specs and checks + all four |
 | Milestone 2 setup + one improvement (`m2-oracle`, `m2-airlock`, `m2-memory`, `m2-xray`; extra, ablation) | the same milestone 2 specs and checks + that improvement only |
 
 **Runs:**
@@ -559,7 +563,7 @@ circular here (the agents had them), so the table leads with Sanjita's checks:
 - **v6 on Bedrock (`m2-all` r7–r8):** with the final v6 code, both runs again reached the $3 cap, after 180 and 186 steps
   (10 and 13 agent minutes), without submitting. Their apps still score 162 and 175 on Rohit's checks (A–D complete, E at 14 and
   27 of 37), 160 and 170 on Sanjita's, and 50 of 50 on the contract audit, against 74.7 on Sanjita's checks for the empty-spec
-  `all` setting. We chose `m2-all` as the final setup for this reason. The spec content, not the improvements, carries this gap.
+  `all` setting. For this reason `m2-all` is our primary final setup, with `all` as the second. The spec content, not the improvements, carries this gap.
 
 ### Extension (offline, no model): finding bugs from disagreements between builds
 
@@ -604,7 +608,7 @@ where the specification needs a sharper question, without writing an expected an
 
 ## 4. Replay instructions
 
-**Replay the final setup, `m2-all`, and only `m2-all`:** Rohit's milestone 2 specs and checks plus the Oracle relations in
+**Final setup 1 (primary, the better one): `m2-all`.** Rohit's milestone 2 specs and checks plus the Oracle relations in
 `/spec`, with Airlock, X-ray and the garbage collector on. The repo is committed in this state, so a fresh clone replays it
 with no setting command:
 - `/spec` is `milestone-3-specs/`: `README.md`, `common/`, the step specs and checks `a/` to `e/`, `oracle/` and
@@ -654,6 +658,17 @@ with no setting command:
   python3 m3-tools/setting.py status     # prints "current setting: m2-all"
   ./run_student_openai.sh 3
   ```
+
+- **Final setup 2: `all`** (the same four improvements from an empty spec, Oracle alone in `/spec`). From the same folder:
+
+  ```bash
+  python3 m3-tools/setting.py all        # Oracle spec in milestone-3-specs/, same three flags on
+  python3 m3-tools/setting.py status     # prints "current setting: all"
+  ./run_student_openai.sh 3
+  python3 m3-tools/setting.py m2-all     # switch back to the primary setup afterwards
+  ```
+
+  `setting.py` changes only `milestone-3-specs/` and the three flags; the code and prompts are the same for both setups.
 
   - The agent starts from an empty `/app`, as in every run.
   - Nothing else needs to be installed. The course harness installs `mini-swe-agent/` (with the new agent, tools and
