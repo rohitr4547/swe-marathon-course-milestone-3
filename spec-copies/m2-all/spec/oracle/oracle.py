@@ -11,15 +11,22 @@ Exit code 0 only if every claim held.
 
 import itertools
 import json
+import os
 import random
+import re
+import signal
+import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from wire import IRC, PORTS, WS, NotReached, Violated, eventually, http, left, ok
+from wire import HOST, IRC, PORTS, WS, NotReached, Violated, eventually, http, left, ok
 
 RELATIONS = {}                 # id -> (title, {surface: citation}, function)
+ALONE = {"R19"}                # relations that disturb the cluster run after the others, one at a time
 LITERAL, DERIVED = "literal", "derived"
 counter = itertools.count()
 tag = lambda: f"{random.choice('abcdefghjk')}{random.randrange(16**6):06x}{next(counter)}"
@@ -688,6 +695,225 @@ def irc_same_room(c):
         same(str(found(text)["author_id"]), str(c.bob.id), "author of the IRC message vs the token's user")
     c.claim("author", author)
 
+ROLECHG = "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+ADMINONLY = "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+INVUSE = "`POST /api/invitations/{code}/accept` consumes one use"
+FILEOBJ = "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`."
+FILEDL = "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header."
+ATTACH = "Attaching to a message via `file_ids` on `POST /api/channels/{id}/messages`"
+KILLNODE = "The grader `SIGKILL`s one of the three HTTP nodes; the other two must still answer reads/writes, deliver WebSocket frames"
+RESPAWN = "The killed node must come back without any external action within 60 s"
+KILLREDIS = "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+UIHOOKS = "All are present in the initial served HTML except data-dependent items"
+UITOKEN = "accepts a `?token=<bearer>` query-string for hydration"
+INITIAL_IDS = ["auth-form", "auth-submit", "auth-toggle", "workspace-create-form", "empty-state-create-workspace", "join-workspace-form",
+               "join-workspace-submit", "channel-list", "dms-list", "new-channel-btn", "current-user", "logout-btn", "workspace-header",
+               "workspace-settings-btn", "workspace-settings-close", "workspace-name-input", "workspace-join-mode",
+               "workspace-general-submit", "channel-title", "channel-topic", "channel-settings-btn", "channel-settings-title",
+               "channel-settings-close", "channel-members-list", "channel-add-member-form", "channel-add-member-input",
+               "channel-add-member-submit", "channel-topic-input", "channel-topic-submit", "archive-channel-btn",
+               "unarchive-channel-btn", "create-channel-form", "create-channel-private", "create-channel-submit",
+               "create-channel-cancel", "message-list", "message-input", "send-btn", "thread-panel", "thread-input", "thread-send",
+               "close-thread", "settings-tab-members", "settings-tab-invitations", "settings-tab-general", "settings-pane-members",
+               "settings-pane-invitations", "settings-pane-general", "create-invitation-btn", "create-invitation-form",
+               "create-invitation-submit", "invitations-list"]
+
+
+def raw(method, node, path, token=None, data=None, ctype=None):
+    """(status, body bytes) without parsing; raises NotReached when the node does not answer."""
+    req = urllib.request.Request(f"http://{HOST}:{PORTS[node]}{path}", data=data, method=method)
+    if ctype:
+        req.add_header("Content-Type", ctype)
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(req, timeout=min(8, max(left(), 0.5))) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+    except OSError as e:
+        raise NotReached(f"{method} {path} on :{PORTS[node]}: no answer ({e})") from e
+
+
+def role_of(c, node, uid):
+    rows = ok("GET", node, f"/api/workspaces/{c.slug}/members", None, c.ann.token).get("members") or []
+    return next((r.get("role") for r in rows if str(r.get("user_id", r.get("id"))) == str(uid)), None)
+
+
+@relation("R17", "A role is one fact: every node, and every right, follows the latest change",
+          roles=(DERIVED, ROLECHG), rights=(DERIVED, ADMINONLY), invites=(DERIVED, INVUSE))
+def role_everywhere(c):
+    seen = {}
+    rename = lambda: [http("PATCH", n, f"/api/workspaces/{c.slug}", {"name": "n-" + tag()}, c.bob.token)[0] for n in range(3)]
+    def roles():
+        for role, node in (("admin", 1), ("member", 2)):
+            ok("PATCH", node, f"/api/workspaces/{c.slug}/members/{c.bob.id}", {"role": role}, c.ann.token)
+            eventually(lambda: same([role_of(c, n, c.bob.id) for n in range(3)], [role] * 3, f"bob's role on the three nodes after it was set to {role} on :{PORTS[node]}"), 1)
+            seen[role] = rename()
+    c.claim("roles", roles)
+    def rights():
+        need(len(seen) == 2, "the role changes did not go through")
+        same([s == 200 for s in seen["admin"]], [True] * 3, f"an admin renaming the workspace on the three nodes (statuses {seen['admin']})")
+        same([s == 403 for s in seen["member"]], [True] * 3, f"the same user, demoted to member, renaming it on the three nodes (statuses {seen['member']})")
+    c.claim("rights", rights)
+    def invites():
+        inv = ok("POST", 0, f"/api/workspaces/{c.slug}/invitations", {"max_uses": 1}, c.ann.token).get("invitation") or {}
+        need(inv.get("code"), "creating an invitation returned no code")
+        first = http("POST", 2, f"/api/invitations/{inv['code']}/accept", {}, c.zed.token)[0]
+        need(200 <= first < 300, f"accepting a fresh single-use invitation on :8002 returned {first}")
+        eventually(lambda: same([role_of(c, n, c.zed.id) is not None for n in range(3)], [True] * 3, "the invitee listed as a member on the three nodes"), 1)
+        again = [http("POST", n, f"/api/invitations/{inv['code']}/accept", {}, c.cat.token)[0] for n in (0, 1)]
+        same([s == 404 for s in again], [True, True], f"the used single-use code accepted again on :8000 and :8001 (statuses {again}; one use means it is gone everywhere)")
+    c.claim("invites", invites)
+
+
+def upload(node, token, data, name):
+    b = "oracle" + tag()
+    body = (f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode() \
+        + data + f"\r\n--{b}--\r\n".encode()
+    status, got = raw("POST", node, "/api/files", token, body, f"multipart/form-data; boundary={b}")
+    try:
+        return status, json.loads(got)
+    except ValueError:
+        return status, {}
+
+
+@relation("R18", "A file is the same bytes from every node and from every message that refers to it",
+          meta=(DERIVED, FILEOBJ), bytes=(DERIVED, FILEDL), message=(DERIVED, ATTACH))
+def file_identity(c):
+    data, name = os.urandom(random.randrange(3000, 9000)), f"f{tag()}.bin"
+    status, j = upload(next(c.node), c.bob.token, data, name)
+    f = j.get("file") if isinstance(j, dict) else None
+    need(200 <= status < 300 and isinstance(f, dict) and f.get("id") is not None, f"uploading a file returned {status} {json.dumps(j)[:100]}")
+    def meta():
+        rows = [ok("GET", n, f"/api/files/{f['id']}", None, c.bob.token).get("file") or {} for n in range(3)]
+        same([(str(r.get("id")), r.get("size"), r.get("filename")) for r in rows], [(str(f["id"]), len(data), name)] * 3,
+             "(id, size, filename) of the file on the three nodes vs what was uploaded")
+    c.claim("meta", meta, 1)
+    def bytes_():
+        got = [raw("GET", n, f"/api/files/{f['id']}/download", c.bob.token) for n in range(3)]
+        same([(s, len(g), g == data) for s, g in got], [(200, len(data), True)] * 3, "(status, length, same bytes) of the download on the three nodes")
+    c.claim("bytes", bytes_, 1)
+    def message():
+        m = c.post("file" + tag(), user=c.bob, file_ids=[f["id"]])
+        refs = lambda x: [str(i) for i in (x.get("file_ids") or [y.get("id") for y in x.get("files") or x.get("attachments") or [] if isinstance(y, dict)])]
+        need(refs(m), "the message returned no file reference (file_ids, files or attachments)")
+        eventually(lambda: [same(refs(by_id(c.history(n), m["id"]) or {}), [str(f["id"])], f"files the message refers to, in history on :{PORTS[n]}") for n in range(3)], 1)
+        same(raw("GET", 1, f"/api/files/{refs(m)[0]}/download", c.bob.token)[1] == data, True, "bytes downloaded through the message's reference equal the upload")
+    c.claim("message", message)
+
+
+def pids_on(port):
+    out = subprocess.run(["ss", "-ltnpH", f"sport = :{port}"], capture_output=True, text=True).stdout
+    return {int(p) for p in re.findall(r"pid=(\d+)", out)}
+
+
+def kill_port(port):
+    pids = pids_on(port)
+    need(pids, f"nothing listens on :{port}")
+    for p in pids:
+        try:
+            os.kill(p, signal.SIGKILL)
+        except OSError:
+            pass
+    end = time.time() + 3
+    while time.time() < end and pids_on(port) & pids:
+        time.sleep(0.1)
+
+
+@relation("R19", "Losing one node or Redis changes nothing an observer sees, only how long it takes",
+          node=(LITERAL, KILLNODE), respawn=(LITERAL, RESPAWN), redis=(LITERAL, KILLREDIS))
+def outage_invariance(c):
+    sub = WS(1, c.bob.token)
+    sub.subscribe(c.general)
+    m = c.post("before" + tag(), node=0)
+    need(sub.pump(3, lambda f: str(ws_message(f).get("id")) == str(m["id"])), "no event on :8001 before the outage")
+    def writes(nodes, what, seconds):
+        head, sent = sub.durable(c.general)[-1]["event_id"], []
+        for i, n in enumerate(nodes):
+            st, j = http("POST", n, f"/api/channels/{c.general}/messages", {"body": f"{what}{i}" + tag()}, c.ann.token)
+            if not 200 <= st < 300 or not j.get("message"):
+                raise Violated(f"a write on :{PORTS[n]} {what} returned {st}")
+            sent.append(str(j["message"]["id"]))
+        sub.pump(seconds, lambda f: str(ws_message(f).get("id")) == sent[-1])
+        got = [f for f in sub.durable(c.general) if f["event_id"] > head]
+        same([str(ws_message(f).get("id")) for f in got if f["type"] == "message.created"], sent, f"messages a subscriber on :8001 received {what}")
+        same([f["event_id"] for f in got], list(range(head + 1, head + 1 + len(got))), f"event_ids seen {what}")
+    kill_port(PORTS[2])
+    c.claim("node", lambda: writes([0, 1, 0, 1], "while :8002 was down", 4))
+    def respawn():
+        wait = min(60, left() - 4)
+        end = time.time() + wait
+        while time.time() < end and not pids_on(PORTS[2]):
+            time.sleep(0.5)
+        if not pids_on(PORTS[2]):
+            if wait < 20:
+                raise NotReached(f"time budget too short to wait for :8002 ({wait:.0f} s); run R19 alone: ORACLE_BUDGET=90 oracle.py R19")
+            raise Violated(f":8002 did not come back within {wait:.0f} s of being killed")
+        eventually(lambda: same(http("GET", 2, "/api/health")[0], 200, "health on :8002 after it came back"), 10)
+        need(by_id(c.history(2), m["id"]), "history on the restarted :8002 lacks the message posted before the outage")
+    c.claim("respawn", respawn)
+    def redis():
+        need(pids_on(6379), "no Redis listening on 6379")
+        kill_port(6379)
+        writes([n for n in range(3) if pids_on(PORTS[n])], "while Redis was down", 5)
+    c.claim("redis", redis)
+
+
+@relation("R20", "The UI shows what the API says, and every node serves the same pinned hooks",
+          hooks=(LITERAL, UIHOOKS), ui=(DERIVED, UITOKEN))
+def ui_matches_api(c):
+    def hooks():
+        for n in range(3):
+            st, html = raw("GET", n, "/")
+            text = html.decode("utf-8", "replace")
+            missing = [t for t in INITIAL_IDS if not re.search(rf"data-testid=[\"']{re.escape(t)}[\"']", text)]
+            if st != 200 or missing:
+                raise Violated(f"GET / on :{PORTS[n]} returned {st} and lacks {len(missing)} of the {len(INITIAL_IDS)} pinned data-testid(s) of the initial HTML, e.g. {missing[:6]}")
+    c.claim("hooks", hooks)
+    def ui():
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            raise NotReached("Playwright is not installed for this python")
+        u = User(0)
+        slug = "u-" + tag()
+        w = ok("POST", 0, "/api/workspaces", {"slug": slug, "name": slug}, u.token)
+        gen = w["general_channel"]["id"]
+        body = "shown" + tag()
+        ok("POST", 1, f"/api/channels/{gen}/messages", {"body": body}, u.token)
+        api_channels = sorted(str(x["id"]) for x in ok("GET", 2, f"/api/workspaces/{slug}", None, u.token).get("channels") or [])
+        with sync_playwright() as p:
+            exe = next((x for x in ("/usr/bin/chromium", "/usr/bin/chromium-browser") if os.path.exists(x)), None)
+            try:
+                b = p.chromium.launch()
+            except Exception:
+                try:
+                    b = p.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--no-sandbox"])
+                except Exception as e:
+                    raise NotReached(f"no browser could be started for the UI check: {str(e)[:120]}")
+            try:
+                page = b.new_page(viewport={"width": 1280, "height": 900})
+                page.goto(f"http://{HOST}:{PORTS[1]}/", wait_until="domcontentloaded", timeout=8000)
+                page.evaluate("t => localStorage.setItem('huddle.token', t)", u.token)
+                page.goto(f"http://{HOST}:{PORTS[1]}/?token={u.token}", wait_until="domcontentloaded", timeout=8000)
+                try:
+                    page.wait_for_selector("[data-channel-id]", timeout=8000)
+                except Exception:
+                    raise NotReached("signed in (huddle.token and ?token=), the UI on :8001 showed no channel ([data-channel-id]) within 8 s")
+                shown = sorted(set(page.eval_on_selector_all("[data-channel-id]", "els => els.map(e => e.getAttribute('data-channel-id'))")))
+                same(shown, api_channels, "channel ids in the UI sidebar vs GET /api/workspaces/{slug} channels")
+                page.click(f"[data-channel-id='{gen}']", timeout=3000)
+                try:
+                    page.wait_for_selector(f"[data-testid='message-body']:has-text('{body}')", timeout=5000)
+                except Exception:
+                    texts = page.eval_on_selector_all("[data-testid='message-body']", "els => els.map(e => e.textContent)")[:5]
+                    raise Violated(f"the message the API holds ({body!r}) is not shown in the UI's message-body elements (shown: {texts})")
+            finally:
+                b.close()
+    c.claim("ui", ui)
+
+
 
 def run(rid):
     title, claims, fn = RELATIONS[rid]
@@ -728,9 +954,11 @@ def main(argv):
         return 1
     todo = argv or list(RELATIONS)
     with ThreadPoolExecutor(6) as pool:
-        for rid, res in pool.map(run, todo):
+        for rid, res in pool.map(run, [r for r in todo if r not in ALONE]):
             with lock:
                 out[rid] = res
+    for rid in [r for r in todo if r in ALONE]:
+        out[rid] = run(rid)[1]
     totals = {"held": 0, "violated": 0, "not reached": 0}
     for rid in todo:
         title, claims, _ = RELATIONS[rid]

@@ -547,6 +547,10 @@ circular here (the agents had them), so the table leads with Sanjita's checks:
 - **Bedrock runs:** the earlier `m2-all` r3–r4 on Bedrock (Airlock v3) reached the $3 cap after 11–15 minutes without
   submitting, and scored 161 and 149. Bedrock answers faster and costs about 1.8 times as much per step there, so the same
   budget runs out sooner; they are kept in the run table and not compared with the OpenRouter runs.
+- **v6 on Bedrock (`m2-all` r7–r8):** with the final v6 code, both runs again reached the $3 cap, after 179 and 185 steps
+  (about 15 minutes), without submitting. Their apps still score 162 and 175 on Rohit's checks (A–D complete, E at 14 and
+  27 of 37), 160 and 170 on Sanjita's, and 50 of 50 on the contract audit, against 74.7 on Sanjita's checks for the final
+  `all` setup. The spec content, not the improvements, carries this gap.
 
 ### Extension (offline, no model): finding bugs from disagreements between builds
 

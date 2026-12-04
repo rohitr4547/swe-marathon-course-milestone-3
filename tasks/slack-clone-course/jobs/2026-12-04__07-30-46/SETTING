@@ -1,0 +1,4 @@
+setting=m2-all
+platform=bedrock
+repeat=7
+agent_config_sha256=d1c0fddef0be

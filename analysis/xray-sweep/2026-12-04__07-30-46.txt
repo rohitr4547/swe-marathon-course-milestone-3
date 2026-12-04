@@ -1,0 +1,6 @@
+=== tasks/slack-clone-course/jobs/2026-12-04__07-30-46/final_task__Weu2Urf/artifacts/app
+ORACLE: 51 held, 2 violated, 4 not reached
+events logged: 36
+  TypeError: 'NoneType' object is not subscriptable at irc.py:23 in chan_name() x3; swallowed by `except Exception as e:` at irc.py:123
+  JSONDecodeError: Expecting value: line 1 column 1 (char 0) at server.py:8 in body() x2; swallowed by `except: return None` at server.py:9
+  OperationalError: duplicate column name: content at core.py:31 in init_db(); swallowed by `except: pass` at core.py:32

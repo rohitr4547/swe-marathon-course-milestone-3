@@ -1,0 +1,37 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (4/5 claims held)
+    NOT REACHED [irc] IRC JOIN #w-d8247ef5/general got no 366: [':huddle 005 nf0cde4613 :CHANTYPES=#', ':huddle 422 nf0cde4613 :MOTD File is missing']
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+HELD R03 What someone may not read reaches them on no surface at all
+HELD R04 A deleted message is gone from every place it was visible, and stays gone
+VIOLATED R05 All writers share one gap-free sequence, and every observer sees the same one  (1/3 claims held)
+    VIOLATED [ws] event_ids on :8000 after head 2 vs a gap-free run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]  !=  [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] IRC JOIN #w-j5d23fb8/general got no 366: [':huddle 005 na5dcd9f19 :CHANTYPES=#', ':huddle 422 na5dcd9f19 :MOTD File is missing']
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+VIOLATED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (1/2 claims held)
+    VIOLATED [ws] replay on :8001 from 2 vs the live stream: [[3, "message.created"], [4, "message.reply"], [5, "message.updated"], [6, "reaction.added"], [7, "message.created"]]  !=  [[1, "member.joined"], [2, "member.joined"], [3, "message.created"], [4, "message.reply"], [5, "message.updated"], [6, "reaction.added"], [7, "message.created"]]
+        task (literal): "replay correctly after reconnecting to a different node"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+HELD R12 The read position only moves forward, and every view of it agrees
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+NOT REACHED R16 IRC is another door to the same room: what comes in there is an ordinary message  (0/2 claims held)
+    NOT REACHED [inbound] IRC JOIN #w-e2ed73052/c-j0ede7354 got no 366: [':huddle 005 nkcbb0a556 :CHANTYPES=#', ':huddle 422 nkcbb0a556 :MOTD File is missing']
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+    NOT REACHED [author] IRC JOIN #w-e2ed73052/c-j0ede7354 got no 366: [':huddle 005 nkcbb0a556 :CHANTYPES=#', ':huddle 422 nkcbb0a556 :MOTD File is missing']
+        task (derived): "PASS-authenticated with a workspace bearer token"
+HELD R17 A role is one fact: every node, and every right, follows the latest change
+HELD R18 A file is the same bytes from every node and from every message that refers to it
+HELD R19 Losing one node or Redis changes nothing an observer sees, only how long it takes
+VIOLATED R20 The UI shows what the API says, and every node serves the same pinned hooks  (1/2 claims held)
+    VIOLATED [hooks] GET / on :8000 returned 200 and lacks 33 of the 52 pinned data-testid(s) of the initial HTML, e.g. ['empty-state-create-workspace', 'join-workspace-form', 'join-workspace-submit', 'dms-list', 'workspace-settings-btn', 'workspace-settings-close']
+        task (literal): "All are present in the initial served HTML except data-dependent items"
+ORACLE: 61 held, 3 violated, 4 not reached
+
+real	0m7.886s

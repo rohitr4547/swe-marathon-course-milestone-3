@@ -120,7 +120,7 @@ in `/app`, not the check.
 
 ## Relations that must always hold
 
-Besides the step checks, `/spec/oracle/` holds 16 relations that tie the surfaces together (REST, every node, search,
+Besides the step checks, `/spec/oracle/` holds 20 relations that tie the surfaces together (REST, every node, search,
 WebSocket, replay, IRC), and a script that checks them on the running cluster. The step checks test each rule where it is
 written; the relations catch a rule that holds on one surface and is broken on another.
 
