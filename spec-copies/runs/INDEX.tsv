@@ -1,0 +1,88 @@
+job	setting	repeat	platform	source_commit	spec_files	readme_check
+2026-12-01__22-19-20	all	1	openrouter	2490ca0	4	matches (25 lines)
+2026-12-01__21-49-38	all	2	openrouter	2490ca0	4	matches (25 lines)
+2026-12-01__22-45-38	baseline	1	openrouter	2490ca0	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-01__22-47-08	baseline	2	openrouter	2490ca0	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-01__22-52-56	oracle	1	openrouter	2490ca0	4	agent did not cat README
+2026-12-01__22-54-26	oracle	2	openrouter	2490ca0	4	matches (25 lines)
+2026-12-01__23-10-35	airlock	1	openrouter	2490ca0	0	empty spec
+2026-12-01__23-12-05	airlock	2	openrouter	2490ca0	0	empty spec
+2026-12-01__23-21-32	memory	2	openrouter	2490ca0	0	empty spec
+2026-12-01__23-20-02	memory	1	openrouter	2490ca0	0	empty spec
+2026-12-01__23-33-47	oracle	3	openrouter	2490ca0	4	agent did not cat README
+2026-12-01__23-36-55	m2-all	1	openrouter	2490ca0	64	matches (92 lines)
+2026-12-01__23-38-24	m2-all	2	openrouter	2490ca0	64	matches (99 lines)
+2026-12-02__00-10-36	baseline	3	openrouter	2490ca0	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-02__00-49-03	airlock	5	openrouter	61ee77d	0	empty spec
+2026-12-02__00-47-33	airlock	4	openrouter	61ee77d	0	matches (0 lines)
+2026-12-02__21-01-10	oracle	5	openrouter	2cb1639	5	agent did not cat README
+2026-12-02__20-59-40	oracle	4	openrouter	2cb1639	5	matches (25 lines)
+2026-12-02__21-11-10	airlock	7	openrouter	2cb1639	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-02__21-12-41	airlock	8	openrouter	2cb1639	0	matches (0 lines)
+2026-12-02__21-18-16	xray	1	openrouter	2cb1639	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-02__21-19-46	xray	2	openrouter	2cb1639	0	empty spec
+2026-12-02__21-26-40	m2-all	4	bedrock	172cff9	65	matches (99 lines)
+2026-12-02__21-25-11	m2-all	3	bedrock	172cff9	65	matches (100 lines)
+2026-12-02__21-43-25	all	6	bedrock	172cff9	5	matches (25 lines)
+2026-12-02__21-41-56	all	5	bedrock	172cff9	5	matches (25 lines)
+2026-12-02__23-03-33	airlock	9	openrouter	d1bc55b	0	matches (0 lines)
+2026-12-02__23-05-03	airlock	10	openrouter	d1bc55b	0	empty spec
+2026-12-02__23-12-18	all	7	openrouter	d1bc55b	5	matches (25 lines)
+2026-12-02__23-13-48	all	8	openrouter	d1bc55b	5	matches (25 lines)
+2026-12-03__00-49-35	airlock	11	openrouter	269d4d4	0	empty spec
+2026-12-03__00-51-05	airlock	12	openrouter	269d4d4	0	empty spec
+2026-12-03__00-58-00	all	10	openrouter	269d4d4	5	matches (25 lines)
+2026-12-03__00-59-30	all	11	openrouter	269d4d4	5	matches (25 lines)
+2026-12-03__01-25-53	all	12	openrouter	269d4d4	5	matches (25 lines)
+2026-12-03__15-57-32	m2	1	openrouter	859c344	61	agent did not cat README
+2026-12-03__15-59-02	m2	2	openrouter	859c344	61	matches (91 lines)
+2026-12-03__16-17-05	m2-all	6	openrouter	859c344	65	matches (99 lines)
+2026-12-03__16-15-35	m2-all	5	openrouter	859c344	65	matches (100 lines)
+2026-12-03__17-42-29	baseline	4	openrouter	f2fc14f	0	empty spec
+2026-12-03__17-43-59	baseline	5	openrouter	f2fc14f	0	empty spec
+2026-12-03__17-54-18	all	14	openrouter	f2fc14f	5	matches (28 lines)
+2026-12-03__17-52-47	all	13	openrouter	f2fc14f	5	matches (25 lines)
+2026-12-03__18-30-46	m2-airlock	1	openrouter	d780e4c	61	matches (92 lines)
+2026-12-03__18-32-16	m2-airlock	2	openrouter	d780e4c	61	matches (97 lines)
+2026-12-03__21-37-47	m2-oracle	1	openrouter	d780e4c	65	agent did not cat README
+2026-12-03__21-39-17	m2-oracle	2	openrouter	d780e4c	65	matches (96 lines)
+2026-12-03__21-57-58	m2-xray	2	openrouter	d780e4c	61	agent did not cat README
+2026-12-03__21-56-28	m2-xray	1	openrouter	d780e4c	61	matches (92 lines)
+2026-12-03__22-12-28	m2-memory	2	openrouter	d780e4c	61	matches (92 lines)
+2026-12-03__22-10-58	m2-memory	1	openrouter	d780e4c	61	matches (92 lines)
+2026-12-03__22-50-22	m2-xray	3	openrouter	d780e4c	61	agent did not cat README
+2026-12-03__22-53-38	m2-xray	4	openrouter	d780e4c	61	agent did not cat README
+2026-12-03__22-56-52	m2-xray	5	openrouter	d780e4c	61	matches (92 lines)
+2026-12-04__01-24-14	baseline	6	bedrock	995fc2b	0	empty spec
+2026-12-04__02-28-16	all	15	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__02-29-46	all	16	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__02-31-16	all	17	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__02-48-11	oracle	7	bedrock	d622aaf	5	agent did not cat README
+2026-12-04__02-46-39	oracle	6	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__02-58-39	airlock	13	bedrock	d622aaf	0	empty spec
+2026-12-04__03-00-09	airlock	14	bedrock	d622aaf	0	empty spec
+2026-12-04__03-07-06	baseline	7	bedrock	d622aaf	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-04__03-08-37	baseline	8	bedrock	d622aaf	0	matches (0 lines)
+2026-12-04__03-15-01	memory	3	bedrock	d622aaf	0	empty spec
+2026-12-04__03-16-33	memory	4	bedrock	d622aaf	0	empty spec
+2026-12-04__03-25-11	xray	3	bedrock	d622aaf	0	empty spec
+2026-12-04__03-26-42	xray	4	bedrock	d622aaf	0	empty spec
+2026-12-04__03-30-39	oracle	8	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__03-40-44	all	18	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__03-42-15	all	19	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__03-56-28	xray	5	bedrock	d622aaf	0	empty spec
+2026-12-04__03-59-11	xray	6	bedrock	d622aaf	0	matches (0 lines)
+2026-12-04__04-05-05	xray	7	bedrock	d622aaf	0	empty spec
+2026-12-04__04-06-52	xray	8	bedrock	d622aaf	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-04__04-11-33	baseline	9	bedrock	d622aaf	0	empty spec
+2026-12-04__04-13-05	baseline	10	bedrock	d622aaf	0	empty spec
+2026-12-04__04-18-02	oracle	10	bedrock	d622aaf	5	agent did not cat README
+2026-12-04__04-16-31	oracle	9	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__04-27-21	all	20	bedrock	d622aaf	5	matches (27 lines)
+2026-12-04__04-28-52	all	21	bedrock	d622aaf	5	matches (100 lines)
+2026-12-04__04-41-07	airlock	15	bedrock	d622aaf	0	empty spec
+2026-12-04__04-42-37	airlock	16	bedrock	d622aaf	0	empty spec
+2026-12-04__04-51-42	memory	5	bedrock	d622aaf	0	empty spec
+2026-12-04__04-53-12	memory	6	bedrock	d622aaf	0	empty spec (agent confirmed: no /spec/README.md)
+2026-12-04__07-30-46	m2-all	7	bedrock	742258d	65	matches (96 lines)
+2026-12-04__07-32-16	m2-all	8	bedrock	742258d	65	matches (99 lines)

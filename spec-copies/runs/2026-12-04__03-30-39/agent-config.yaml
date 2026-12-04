@@ -1,0 +1,145 @@
+agent:
+  system_template: 'You are a helpful assistant that can interact with a computer.
+
+
+    Your response must contain exactly ONE bash code block with ONE command (or commands connected with && or ||).
+
+    Include a THOUGHT section before your command where you explain your reasoning process.
+
+    Format your response as shown in <format_example>.
+
+
+    <format_example>
+
+    Your reasoning and analysis here. Explain why you want to perform the action.
+
+
+    ```mswea_bash_command
+
+    your_command_here
+
+    ```
+
+    </format_example>
+
+
+    Failure to follow these rules will cause your response to be rejected.
+
+    '
+  instance_template: "Please solve this issue: {{task}}\n\nYou can execute bash commands and edit files to implement the necessary changes.\n\n## Recommended Workflow\n\nThis workflow should be done step-by-step so that you can iterate on your changes and any possible problems.\n\n1. Analyze the codebase by finding and reading relevant files\n2. Create a script to reproduce the issue\n3. Edit the source code to resolve the issue\n4. Verify your fix works by running your script again\n5. Test edge cases to ensure your fix is robust\n6. Submit your changes and finish your work by issuing the following command: `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`.\n   Do not combine it with any other command. <important>After this command, you cannot continue working on this task.</important>\n\n## Important Rules\n\n1. Every response must contain exactly one action\n2. The action must be enclosed in triple backticks\n3. Directory or environment variable changes are not persistent. Every action is executed in a new subshell.\n   However, you can prefix any action with `MY_ENV_VAR=MY_VALUE cd /path/to/working/dir && ...` or write/load environment variables from files\n\n<system_information>\n{{system}} {{release}} {{version}} {{machine}}\n</system_information>\n\n## Formatting your response\n\nHere is an example of a correct response:\n\n<example_response>\nTHOUGHT: I need to understand the structure of the repository first. Let me check what files are in the current directory to get a better understanding of the codebase.\n\n```mswea_bash_command\nls -la\n```\n</example_response>\n\n## Useful command examples\n\n### Create a new file:\n\n```mswea_bash_command\ncat <<'EOF' > newfile.py\nimport numpy as np\nhello = \"world\"\nprint(hello)\nEOF\n```\n\n### Edit files with sed:\n\n{%- if system == \"Darwin\" -%}\n<important>\nYou are on MacOS. For all the below examples, you need to use `sed -i ''` instead of `sed -i`.\n</important>\n{%- endif -%}\n\n```mswea_bash_command\n# Replace all occurrences\nsed -i 's/old_string/new_string/g' filename.py\n\n# Replace only first occurrence\nsed -i 's/old_string/new_string/' filename.py\n\n# Replace first occurrence on line 1\nsed -i '1s/old_string/new_string/' filename.py\n\n# Replace all occurrences in lines 1-10\nsed -i '1,10s/old_string/new_string/g' filename.py\n```\n\n### View file content:\n\n```mswea_bash_command\n# View specific lines with numbers\nnl -ba filename.py | sed -n '10,20p'\n```\n\n### Any other command you want to run\n\n```mswea_bash_command\nanything\n```\n\n{%- if airlock or garbage_collector or xray %}\n\n## Improvements available in this run\n{%- if airlock %}\n\n### `airlock`: hold your app to your own checks\nThe airlock knows nothing about what this app should do; it holds the app to your own tests, run the way the grader runs the app. Save each end-to-end check you rely on as a small script in `/tmp/airlock/checks/` (`.sh` runs with bash, `.py` with python3; exit code 0 means pass), and name the sections of the task it tests in its first lines, e.g. `# covers: S5 S9` (at most two sections per check, and a check counts for a section only if it calls a route that section names; `airlock` prints the numbered list of the task's feature sections). Make each check create its own fresh data (unique names), so it passes on an empty database and when run again. `airlock` then (1) runs each new check with your app stopped and against two fake servers on your app's ports (one answers every request with 200 `{}`, one echoes each request back): a check that still passes does not test your app and is marked VACUOUS; (2) restarts the app the way the grader does: stops every process serving a port, moves database files aside, starts only `bash /app/start.sh`, and requires `/app/requirements.txt` to list every third-party import and every port served before the restart to come back; (3) reruns all your checks on the fresh app, then any checks the spec registers in `/spec/airlock/checks/` (with X-ray on, it also watches your app's Python processes for crashes and exceptions that escape your code); (4) prints a LEDGER of every feature section of the task (when the spec registers checks and all of them pass, they stand in for the ledger): covered by a passing check, or marked by you in `/tmp/airlock/ledger.md` with a line such as `S12: not built - <why>` or `S1: not applicable - <why>`. `not built` is accepted only in the last 15 minutes or once $2 is spent: until then the run's time and budget are for building and testing those sections. At most a third of the sections may be `not applicable`. Each failing check is shown with the end of its output. `airlock name1 name2` runs only those checks; the command must finish within 30 s, so checks that do not fit are listed and can be run by name. The restart leaves the app running from start.sh on empty data.\nWhen you submit, the airlock runs everything, and the submission is refused and handed back to you if the app does not start cleanly, if any check fails, with X-ray on, if the app crashed or let an exception escape its code while the checks ran, or if a section of the task is neither covered by a passing check nor accepted in the ledger; at most five times (a refusal that only asks you to keep building while budget remains does not count) and only while enough time and budget are left.\n{%- endif %}\n{%- if xray %}\n\n### X-ray: the exceptions your app hides\nEvery Python process you start from your shell, your app included, is watched from outside /app: each exception that passes through code under /app and is caught is recorded with where it arose and where it was caught. After a command, if your app crashed or let an exception escape your code (an HTTP server turns that into a 500 or a dropped connection), an `[x-ray]` note is put before the command's output, with the source line and a command to look at it. `xray` lists them with their app frames; `xray --all` adds the exceptions swallowed by a broad `except` and the ones your code handled on purpose; `xray probe` sends every route the task names to each running node without a token and with a bad body and lists any 5xx or dropped connection (always a bug); and `xray --clear` empties the record, e.g. after a fix. Only processes started after the run began are watched, so restart your app to watch it. When you submit, X-ray runs its probe; any 5xx it finds, and any crash or escaped exception whose source file you have not changed since it last happened, is shown to you and the submission is returned, at most twice and only while time and budget remain. Nothing is added to /app, and the grader starts your app without the watcher.\n{%- endif %}\n{%- if garbage_collector %}\n\n### Memory: garbage collector and state-of-work note\nMessages in this conversation that a later step made obsolete are shown as a short `[gc: ...]` stub: an old view of a file you changed since, the text of a file you wrote (it is on disk), an earlier result of a command you ran again. Nothing on disk changes; read a file again when you need it, and never copy a stub into a command. If the conversation still grows too long, the oldest turns are replaced by a \"State of work\" note: time left, files in /app, ports listening, the latest result of every check, your earlier commands, and `/tmp/agent_notes.md`. Keep that notes file up to date (plan, what is done, what is left, known bugs); it is not part of the app. Memory also keeps a progress ledger of the routes the task names (`METHOD /path`) that none of your commands has exercised yet: every 10 steps a `[memory] progress` note lists them, and the first time you submit with routes left and more than 15 minutes to spare, the list is shown to you once before the submission goes through.\n{%- endif %}\n{%- endif %}\n"
+  step_limit: 0
+  cost_limit: 0
+  # Milestone 3: the agent class with the improvements; the two flags below select the setting.
+  agent_class: minisweagent.agents.marathon.MarathonAgent
+  # SETTING-BEGIN
+  garbage_collector: false
+  airlock: false
+  xray: false
+  # SETTING-END
+environment:
+  env:
+    PAGER: cat
+    MANPAGER: cat
+    LESS: -R
+    PIP_PROGRESS_BAR: 'off'
+    TQDM_DISABLE: '1'
+model:
+  observation_template: '{% if output.exception_info -%}
+
+    <exception>{{output.exception_info}}</exception>
+
+    {% endif -%}
+
+    <returncode>{{output.returncode}}</returncode>
+
+    {% if output.output | length < 10000 -%}
+
+    <output>
+
+    {{ output.output -}}
+
+    </output>
+
+    {%- else -%}
+
+    <warning>
+
+    The output of your last command was too long.
+
+    Please try a different command that produces less output.
+
+    If you''re looking at a file you can try use head, tail or sed to view a smaller number of lines selectively.
+
+    If you''re using grep or find and it produced too much output, you can use a more selective search pattern.
+
+    If you really need to see something from the full command''s output, you can redirect output to a file and then search in that file.
+
+    </warning>
+
+    {%- set elided_chars = output.output | length - 10000 -%}
+
+    <output_head>
+
+    {{ output.output[:5000] }}
+
+    </output_head>
+
+    <elided_chars>
+
+    {{ elided_chars }} characters elided
+
+    </elided_chars>
+
+    <output_tail>
+
+    {{ output.output[-5000:] }}
+
+    </output_tail>
+
+    {%- endif -%}
+
+    '
+  model_kwargs:
+    drop_params: true
+    # AIDEV-NOTE: cap output so a verbose inline file-write can't be truncated at a low
+    # default max output (finish_reason=length -> RepeatedFormatError). GPT 5.6 Luna has
+    # a huge context (~922k) and 128k max output, so 16k output is comfortable headroom.
+    max_tokens: 16384
+    # AIDEV-NOTE: direct OpenAI API variant of the openrouter gpt-5.6-luna config; no
+    # reasoning params are sent (same as openrouter/bedrock), and no OpenRouter provider
+    # routing block since requests go straight to OpenAI.
+  # AIDEV-NOTE: pricing carried over from the AWS Bedrock In-Region gpt-5.6-luna config
+  # ($0.22/1M in, $1.32/1M out). OpenAI's direct rates may differ -- confirm against
+  # OpenAI's pricing page and update if cost tracking must be exact. Explicit per-token
+  # prices (litellm_textbased -> custom_cost_per_token).
+  input_cost_per_token: 2.2e-07
+  output_cost_per_token: 1.32e-06
+  format_error_template: |-
+    {% if finish_reason is defined and finish_reason in ["length", "tool_calls"] -%}
+    Your previous response reached the output token limit (finish_reason={{ finish_reason }}) before you produced a complete action, so it was cut off. Respond more concisely and provide exactly one action in the required format. If you need to think more, do so briefly.
+    {%- else -%}
+    Format error: your reply contained {{ actions|length }} command block(s), but each reply must contain EXACTLY ONE.
+
+    <error>
+    {{ error }}
+    </error>
+
+    Send only ONE ```mswea_bash_command block this turn; do everything else in later replies. You may chain steps inside that single command with && or ||.
+
+    ❌ WRONG — several command blocks in one reply (this is exactly what was just rejected):
+    ```mswea_bash_command
+    first command
+    ```
+    ```mswea_bash_command
+    second command
+    ```
+
+    ✅ CORRECT — exactly one block, then stop and wait for its output before your next command:
+    ```mswea_bash_command
+    your single command here
+    ```
+
+    If you have completed your assignment, consult the first message about how to submit (you cannot continue after that).
+    {%- endif %}
+  model_class: litellm_textbased
+  cost_tracking: ignore_errors

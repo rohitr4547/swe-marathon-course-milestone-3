@@ -53,3 +53,36 @@ m2-memory	1	2026-12-03__22-10-58	341	2.92	Submitted	0	0	147	0	341	259635	4	0		no
 m2-xray	3	2026-12-03__22-50-22	1	0.006	Submitted	0	0	0	0	0	0	0	0		no	
 m2-xray	4	2026-12-03__22-53-38	1	0.013	Submitted	0	0	0	0	0	0	0	0		no	
 m2-xray	5	2026-12-03__22-56-52	143	2.597	Submitted	0	0	97	0	0	0	0	0		no	spec checks: RESULT: 7 passed, 0 failed
+baseline	6	2026-12-04__01-24-14	5	0.056	Submitted	0	0	0	0	0	0	0	0		no	
+all	15	2026-12-04__02-28-16	145	2.216	Submitted	0	37	0	0	105	90035	1	0	open (near the cost cap)	no	oracle.py: ORACLE: 3 held, 0 violated, 0 not reached
+all	16	2026-12-04__02-29-46	183	3.004	LimitsExceeded	17	22	1	0	127	133509	2	0	refused	did not submit	oracle.py: ORACLE: 13 held, 7 violated, 3 not reached | airlock: AIRLOCK: 0 setup problem(s), 1 failing, 0 hidden failure(s), 0 vacuous, 7 passing; ledger:
+all	17	2026-12-04__02-31-16	168	2.666	Submitted	5	26	0	0	118	103602	2	0	refused,open (near the cost cap)	no	oracle.py: ORACLE: 68 held, 0 violated, 0 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 1 passing; the app
+oracle	7	2026-12-04__02-48-11	2	0.022	Submitted	0	0	0	0	0	0	0	0		no	
+oracle	6	2026-12-04__02-46-39	56	0.812	Submitted	0	5	0	0	0	0	0	0		no	oracle.py: ORACLE: 6 held, 0 violated, 3 not reached
+airlock	13	2026-12-04__02-58-39	47	0.704	Submitted	32	0	0	0	0	0	0	0	refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 11 passing; ledger
+airlock	14	2026-12-04__03-00-09	47	0.678	Submitted	16	0	0	0	0	0	0	0	refused,refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 10 passing; the ap
+baseline	7	2026-12-04__03-07-06	21	0.175	Submitted	0	0	0	0	0	0	0	0		no	
+baseline	8	2026-12-04__03-08-37	52	0.763	Submitted	0	0	0	0	0	0	0	0		no	
+memory	3	2026-12-04__03-15-01	116	1.481	Submitted	0	0	0	0	70	72578	0	0		no	
+memory	4	2026-12-04__03-16-33	104	1.303	Submitted	0	0	0	0	62	76947	0	0		no	
+xray	3	2026-12-04__03-25-11	3	0.029	Submitted	0	0	0	0	0	0	0	0		no	
+xray	4	2026-12-04__03-26-42	4	0.047	Submitted	0	0	0	0	0	0	0	0		no	
+oracle	8	2026-12-04__03-30-39	100	2.253	Submitted	0	63	0	0	0	0	0	0		no	oracle.py: ORACLE: 3 held, 0 violated, 0 not reached
+all	18	2026-12-04__03-40-44	160	2.433	Submitted	0	36	0	0	116	124345	1	0	open (near the cost cap)	yes	oracle.py: ORACLE: 4 held, 1 violated, 0 not reached
+all	19	2026-12-04__03-42-15	184	3.006	LimitsExceeded	0	28	0	0	114	103307	2	0	refused	did not submit	oracle.py: ORACLE: 3 held, 1 violated, 0 not reached
+xray	5	2026-12-04__03-56-28	1	0.012	Submitted	0	0	0	0	0	0	0	0		no	
+xray	6	2026-12-04__03-59-11	42	0.486	Submitted	0	0	0	0	0	0	0	0		no	
+xray	7	2026-12-04__04-05-05	1	0.013	Submitted	0	0	0	0	0	0	0	0		no	
+xray	8	2026-12-04__04-06-52	27	0.294	Submitted	0	0	0	0	0	0	0	0		no	
+baseline	9	2026-12-04__04-11-33	43	0.506	Submitted	0	0	0	0	0	0	0	0		no	
+baseline	10	2026-12-04__04-13-05	4	0.049	Submitted	0	0	0	0	0	0	0	0		no	
+oracle	10	2026-12-04__04-18-02	1	0.012	Submitted	0	0	0	0	0	0	0	0		no	
+oracle	9	2026-12-04__04-16-31	94	2.156	Submitted	0	22	0	0	0	0	0	0		no	oracle.py: ORACLE: 2 held, 0 violated, 0 not reached
+all	20	2026-12-04__04-27-21	146	2.259	Submitted	0	25	0	0	99	110856	1	0	open (near the cost cap)	yes	oracle.py: ORACLE: 54 held, 10 violated, 4 not reached
+all	21	2026-12-04__04-28-52	151	2.233	Submitted	0	26	0	0	123	100670	1	0	open (near the cost cap)	yes	oracle.py: ORACLE: 1 held, 2 violated, 0 not reached
+airlock	15	2026-12-04__04-41-07	65	1.14	Submitted	35	0	0	0	0	0	0	0	refused,refused,refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 7 passing; the app
+airlock	16	2026-12-04__04-42-37	55	0.664	Submitted	20	0	0	0	0	0	0	0	refused,refused,passed	no	airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 9 passing; the app
+memory	5	2026-12-04__04-51-42	51	0.486	Submitted	0	0	0	0	27	27175	0	0		no	
+memory	6	2026-12-04__04-53-12	74	0.711	Submitted	0	0	0	0	49	55229	0	0		no	
+m2-all	7	2026-12-04__07-30-46	180	3.005	LimitsExceeded	0	0	62	0	142	103505	2	0		did not submit	spec checks: RESULT: 2 passed, 3 failed
+m2-all	8	2026-12-04__07-32-16	186	3.017	LimitsExceeded	0	0	68	0	161	118767	1	0		did not submit	spec checks: RESULT: 3 passed, 4 failed

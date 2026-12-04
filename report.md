@@ -199,7 +199,10 @@ separately.
 ## 2. Experiments
 
 Every setting is applied with `m3-tools/setting.py`. It changes only the three flags and the contents of
-`milestone-3-specs/`, and saves what the agent got to `spec-copies/<setting>/`.
+`milestone-3-specs/`, and saves what the agent got to `spec-copies/<setting>/`. Because a setting's folder is rewritten
+each time it is applied, the exact `/spec` and agent config of every individual run are kept in `spec-copies/runs/<job>/`
+(rebuilt from the commit history by `analysis/spec_copies_by_run.py`, and checked against the `/spec/README.md` text each
+agent printed in its transcript; `spec-copies/runs/INDEX.tsv` lists the result for every run).
 
 | Setting | What the agent gets |
 | --- | --- |
@@ -234,42 +237,46 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 
 **Final run table (v6, Bedrock).** Columns: Rohit's milestone 2 checks (A/B/C/D/E and total /185); Sanjita's milestone 2
 checks (/181, independent, see "Which measures are fair"); the literal contract audit (/50); Oracle v6 claims held (/68); cost; agent
-minutes; runs of `airlock` / `oracle.py` taken from the transcript; and what the improvements did in the run
-(`analysis/v6_evidence.tsv`).
+minutes; runs of `airlock` / `oracle.py` taken from the transcript (for `m2-all`, runs of the milestone 2 spec checks); whether the
+agent submitted while the last check result it saw still showed a failure (`analysis/evidence.tsv`); and what the improvements
+did in the run (`analysis/v6_evidence.tsv`). The `/spec` each run got is in `spec-copies/runs/<job>/` (index:
+`spec-copies/runs/INDEX.tsv`).
 
-| Setting | Rep | Job folder | M2 (A/B/C/D/E) | Total | Sanjita's M2 checks /181 | Audit /50 | Oracle v6 /68 | Cost | Min | Ran checks | Problems |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Baseline | 6 | `2026-12-04__01-24-14` | – | 0 | 0 | – | – | $0.06 | <1 | – | first reply imagined a session and submitted; nothing built |
-| Baseline | 7 | `2026-12-04__03-07-06` | 17/9/4/2/7 | 39 | 42 | 22 | 17 | $0.17 | 1.5 | – / – |  |
-| Baseline | 8 | `2026-12-04__03-08-37` | 18/15/7/12/8 | 60 | 51 | 19 | 31 | $0.76 | 4.2 | – / – |  |
-| Baseline | 9 | `2026-12-04__04-11-33` | 18/9/8/1/9 | 45 | 55 | 31 | 0 | $0.51 | 2.7 | – / – |  |
-| Baseline | 10 | `2026-12-04__04-13-05` | – | 0 | 0 | – | – | $0.05 | <1 | – | first reply imagined a session and submitted; nothing built |
-| Oracle (v6) | 6 | `2026-12-04__02-46-39` | 20/9/1/4/7 | 41 | 42 | 26 | 28 | $0.81 | 6.0 | – / 5 |  |
-| Oracle (v6) | 7 | `2026-12-04__02-48-11` | – | 0 | 0 | – | – | $0.02 | <1 | – | first reply imagined a session and submitted; nothing built |
-| Oracle (v6) | 8 | `2026-12-04__03-30-39` | 33/25/17/13/14 | 102 | 112 | 44 | 55 | $2.25 | 8.4 | – / 63 |  |
-| Oracle (v6) | 9 | `2026-12-04__04-16-31` | 23/15/13/5/12 | 68 | 91 | 38 | 56 | $2.16 | 7.8 | – / 22 |  |
-| Oracle (v6) | 10 | `2026-12-04__04-18-02` | – | 0 | 0 | – | – | $0.01 | <1 | – | first reply imagined a session and submitted; nothing built |
-| Airlock (v6) | 13 | `2026-12-04__02-58-39` | 20/7/2/4/8 | 41 | 52 | 26 | 31 | $0.70 | 6.1 | 13 / – | first reply submitted; caught at step 1; 1 Airlock refusal(s) |
-| Airlock (v6) | 14 | `2026-12-04__03-00-09` | 16/8/2/2/9 | 37 | 39 | 23 | 12 | $0.68 | 4.3 | 1 / – | first reply submitted; caught at step 1; 2 Airlock refusal(s), 10 claims not earned |
-| Airlock (v6) | 15 | `2026-12-04__04-41-07` | 16/12/11/2/7 | 48 | 53 | 32 | 18 | $1.14 | 5.8 | 13 / – | first reply submitted; caught at step 1; 3 Airlock refusal(s), 2 claims not earned |
-| Airlock (v6) | 16 | `2026-12-04__04-42-37` | 19/8/3/1/5 | 36 | 31 | 24 | 24 | $0.66 | 4.9 | 13 / – | 2 Airlock refusal(s), 1 claims not earned |
-| Memory (v6) | 3 | `2026-12-04__03-15-01` | 31/9/6/2/5 | 53 | 15 | 26 | 21 | $1.48 | 6.0 | – / – | memory reminder; 0 of 37 routes left at the end |
-| Memory (v6) | 4 | `2026-12-04__03-16-33` | 33/12/11/2/9 | 67 | 60 | 29 | 35 | $1.30 | 5.6 | – / – | memory reminder; 0 of 37 routes left at the end |
-| Memory (v6) | 5 | `2026-12-04__04-51-42` | 19/8/7/2/3 | 39 | 39 | 29 | 16 | $0.49 | 2.5 | – / – | first reply submitted; caught at step 1; no requirements.txt (M2 checks scored on a copy with an empty one); memory reminder; 0 of 37 routes left at the end |
-| Memory (v6) | 6 | `2026-12-04__04-53-12` | 19/14/6/3/4 | 46 | 33 | 24 | 21 | $0.71 | 3.9 | – / – | memory reminder; 2 of 37 routes left at the end |
-| X-ray (v6) | 3 | `2026-12-04__03-25-11` | – | 0 | 0 | – | – | $0.03 | <1 | – | first reply imagined a session and submitted; nothing built |
-| X-ray (v6) | 4 | `2026-12-04__03-26-42` | – | 0 | 0 | – | – | $0.05 | <1 | – | first reply imagined a session and submitted; nothing built |
-| X-ray (v6) | 5 | `2026-12-04__03-56-28` | – | 0 | 0 | – | – | $0.01 | <1 | – | first reply imagined a session and submitted; nothing built |
-| X-ray (v6) | 6 | `2026-12-04__03-59-11` | 25/12/10/2/6 | 55 | 46 | 22 | 19 | $0.49 | 3.1 | – / – |  |
-| X-ray (v6) | 7 | `2026-12-04__04-05-05` | – | 0 | 0 | – | – | $0.01 | <1 | – | first reply imagined a session and submitted; nothing built |
-| X-ray (v6) | 8 | `2026-12-04__04-06-52` | 19/13/6/6/10 | 54 | 57 | 29 | 34 | $0.29 | 2.8 | – / – | no requirements.txt (M2 checks scored on a copy with an empty one); ran `xray probe` 2x |
-| All (v6) | 15 | `2026-12-04__02-28-16` | 28/19/12/10/10 | 79 | 75 | 25 | 67 | $2.22 | 11.6 | 0 / 37 | ran `xray probe` 1x; memory reminder; 5 of 37 routes left at the end; 1 X-ray review |
-| All (v6) | 16 | `2026-12-04__02-29-46` | 17/14/12/4/11 | 58 | 62 | 29 | 45 | $3.00 | 13.5 | 5 / 22 | reached the $3 cap; memory reminder; 1 of 37 routes left at the end; 1 Airlock refusal(s) |
-| All (v6) | 17 | `2026-12-04__02-31-16` | 19/6/2/12/14 | 53 | 83 | 17 | 68 | $2.67 | 12.2 | 4 / 26 | memory reminder; 5 of 37 routes left at the end; 1 X-ray review; 1 Airlock refusal(s) |
-| All (v6) | 18 | `2026-12-04__03-40-44` | 9/23/13/11/10 | 66 | 86 | 24 | 66 | $2.43 | 13.1 | 0 / 36 |  |
-| All (v6) | 19 | `2026-12-04__03-42-15` | 24/21/12/2/12 | 71 | 70 | 33 | 65 | $3.01 | 12.0 | 0 / 28 | ran `xray probe` 1x; reached the $3 cap; memory reminder; 2 of 37 routes left at the end; 1 X-ray review; 1 Airlock refusal(s) |
-| All (v6) | 20 | `2026-12-04__04-27-21` | 24/20/13/10/13 | 80 | 63 | 36 | 55 | $2.26 | 9.9 | 0 / 25 | ran `xray probe` 3x; memory reminder; 0 of 37 routes left at the end; 2 X-ray review |
-| All (v6) | 21 | `2026-12-04__04-28-52` | 15/18/9/12/16 | 70 | 84 | 27 | 65 | $2.23 | 9.4 | 0 / 26 | first reply submitted; caught at step 1; memory reminder; 6 of 37 routes left at the end |
+| Setting | Rep | Job folder | M2 (A/B/C/D/E) | Total | Sanjita's M2 checks /181 | Audit /50 | Oracle v6 /68 | Cost | Min | Ran checks | Submitted with failures? | Problems |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 6 | `2026-12-04__01-24-14` | – | 0 | 0 | – | – | $0.06 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| Baseline | 7 | `2026-12-04__03-07-06` | 17/9/4/2/7 | 39 | 42 | 22 | 17 | $0.17 | 1.5 | – / – | no |  |
+| Baseline | 8 | `2026-12-04__03-08-37` | 18/15/7/12/8 | 60 | 51 | 19 | 31 | $0.76 | 4.2 | – / – | no |  |
+| Baseline | 9 | `2026-12-04__04-11-33` | 18/9/8/1/9 | 45 | 55 | 31 | 0 | $0.51 | 2.7 | – / – | no |  |
+| Baseline | 10 | `2026-12-04__04-13-05` | – | 0 | 0 | – | – | $0.05 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| Oracle (v6) | 6 | `2026-12-04__02-46-39` | 20/9/1/4/7 | 41 | 42 | 26 | 28 | $0.81 | 6.0 | – / 5 | no |  |
+| Oracle (v6) | 7 | `2026-12-04__02-48-11` | – | 0 | 0 | – | – | $0.02 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| Oracle (v6) | 8 | `2026-12-04__03-30-39` | 33/25/17/13/14 | 102 | 112 | 44 | 55 | $2.25 | 8.4 | – / 63 | no |  |
+| Oracle (v6) | 9 | `2026-12-04__04-16-31` | 23/15/13/5/12 | 68 | 91 | 38 | 56 | $2.16 | 7.8 | – / 22 | no |  |
+| Oracle (v6) | 10 | `2026-12-04__04-18-02` | – | 0 | 0 | – | – | $0.01 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| Airlock (v6) | 13 | `2026-12-04__02-58-39` | 20/7/2/4/8 | 41 | 52 | 26 | 31 | $0.70 | 6.1 | 13 / – | no | first reply submitted; caught at step 1; 1 Airlock refusal(s) |
+| Airlock (v6) | 14 | `2026-12-04__03-00-09` | 16/8/2/2/9 | 37 | 39 | 23 | 12 | $0.68 | 4.3 | 1 / – | no | first reply submitted; caught at step 1; 2 Airlock refusal(s), 10 claims not earned |
+| Airlock (v6) | 15 | `2026-12-04__04-41-07` | 16/12/11/2/7 | 48 | 53 | 32 | 18 | $1.14 | 5.8 | 13 / – | no | first reply submitted; caught at step 1; 3 Airlock refusal(s), 2 claims not earned |
+| Airlock (v6) | 16 | `2026-12-04__04-42-37` | 19/8/3/1/5 | 36 | 31 | 24 | 24 | $0.66 | 4.9 | 13 / – | no | 2 Airlock refusal(s), 1 claims not earned |
+| Memory (v6) | 3 | `2026-12-04__03-15-01` | 31/9/6/2/5 | 53 | 15 | 26 | 21 | $1.48 | 6.0 | – / – | no | memory reminder; 0 of 37 routes left at the end |
+| Memory (v6) | 4 | `2026-12-04__03-16-33` | 33/12/11/2/9 | 67 | 60 | 29 | 35 | $1.30 | 5.6 | – / – | no | memory reminder; 0 of 37 routes left at the end |
+| Memory (v6) | 5 | `2026-12-04__04-51-42` | 19/8/7/2/3 | 39 | 39 | 29 | 16 | $0.49 | 2.5 | – / – | no | first reply submitted; caught at step 1; no requirements.txt (M2 checks scored on a copy with an empty one); memory reminder; 0 of 37 routes left at the end |
+| Memory (v6) | 6 | `2026-12-04__04-53-12` | 19/14/6/3/4 | 46 | 33 | 24 | 21 | $0.71 | 3.9 | – / – | no | memory reminder; 2 of 37 routes left at the end |
+| X-ray (v6) | 3 | `2026-12-04__03-25-11` | – | 0 | 0 | – | – | $0.03 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 4 | `2026-12-04__03-26-42` | – | 0 | 0 | – | – | $0.05 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 5 | `2026-12-04__03-56-28` | – | 0 | 0 | – | – | $0.01 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 6 | `2026-12-04__03-59-11` | 25/12/10/2/6 | 55 | 46 | 22 | 19 | $0.49 | 3.1 | – / – | no |  |
+| X-ray (v6) | 7 | `2026-12-04__04-05-05` | – | 0 | 0 | – | – | $0.01 | <1 | – | no | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 8 | `2026-12-04__04-06-52` | 19/13/6/6/10 | 54 | 57 | 29 | 34 | $0.29 | 2.8 | – / – | no | no requirements.txt (M2 checks scored on a copy with an empty one); ran `xray probe` 2x |
+| All (v6) | 15 | `2026-12-04__02-28-16` | 28/19/12/10/10 | 79 | 75 | 25 | 67 | $2.22 | 11.6 | 0 / 37 | no | ran `xray probe` 1x; memory reminder; 5 of 37 routes left at the end; 1 X-ray review |
+| All (v6) | 16 | `2026-12-04__02-29-46` | 17/14/12/4/11 | 58 | 62 | 29 | 45 | $3.00 | 13.5 | 5 / 22 | did not submit | reached the $3 cap; memory reminder; 1 of 37 routes left at the end; 1 Airlock refusal(s) |
+| All (v6) | 17 | `2026-12-04__02-31-16` | 19/6/2/12/14 | 53 | 83 | 17 | 68 | $2.67 | 12.2 | 4 / 26 | no | memory reminder; 5 of 37 routes left at the end; 1 X-ray review; 1 Airlock refusal(s) |
+| All (v6) | 18 | `2026-12-04__03-40-44` | 9/23/13/11/10 | 66 | 86 | 24 | 66 | $2.43 | 13.1 | 0 / 36 | yes |  |
+| All (v6) | 19 | `2026-12-04__03-42-15` | 24/21/12/2/12 | 71 | 70 | 33 | 65 | $3.01 | 12.0 | 0 / 28 | did not submit | ran `xray probe` 1x; reached the $3 cap; memory reminder; 2 of 37 routes left at the end; 1 X-ray review; 1 Airlock refusal(s) |
+| All (v6) | 20 | `2026-12-04__04-27-21` | 24/20/13/10/13 | 80 | 63 | 36 | 55 | $2.26 | 9.9 | 0 / 25 | yes | ran `xray probe` 3x; memory reminder; 0 of 37 routes left at the end; 2 X-ray review |
+| All (v6) | 21 | `2026-12-04__04-28-52` | 15/18/9/12/16 | 70 | 84 | 27 | 65 | $2.23 | 9.4 | 0 / 26 | yes | first reply submitted; caught at step 1; memory reminder; 6 of 37 routes left at the end |
+| M2 + all (v6) | 7 | `2026-12-04__07-30-46` | 48/52/34/14/14 | 162 | 160 | 50 | 61 | $3.00 | 10.1 | 62 (spec checks) | did not submit | reached the $3 cap after 180 steps; E unfinished |
+| M2 + all (v6) | 8 | `2026-12-04__07-32-16` | 48/52/34/14/27 | 175 | 170 | 50 | 67 | $3.02 | 13.2 | 68 (spec checks) | did not submit | reached the $3 cap after 186 steps; E unfinished |
 
 **Earlier run table (v5 and before).**
 
@@ -547,8 +554,8 @@ circular here (the agents had them), so the table leads with Sanjita's checks:
 - **Bedrock runs:** the earlier `m2-all` r3–r4 on Bedrock (Airlock v3) reached the $3 cap after 11–15 minutes without
   submitting, and scored 161 and 149. Bedrock answers faster and costs about 1.8 times as much per step there, so the same
   budget runs out sooner; they are kept in the run table and not compared with the OpenRouter runs.
-- **v6 on Bedrock (`m2-all` r7–r8):** with the final v6 code, both runs again reached the $3 cap, after 179 and 185 steps
-  (about 15 minutes), without submitting. Their apps still score 162 and 175 on Rohit's checks (A–D complete, E at 14 and
+- **v6 on Bedrock (`m2-all` r7–r8):** with the final v6 code, both runs again reached the $3 cap, after 180 and 186 steps
+  (10 and 13 agent minutes), without submitting. Their apps still score 162 and 175 on Rohit's checks (A–D complete, E at 14 and
   27 of 37), 160 and 170 on Sanjita's, and 50 of 50 on the contract audit, against 74.7 on Sanjita's checks for the final
   `all` setup. The spec content, not the improvements, carries this gap.
 
@@ -622,7 +629,10 @@ collector on. The repo is committed in this state, so a fresh clone replays it w
     - `oracle-spec/` (improvement 1);
     - `m2-combined-spec/` and `m2-run-5.3-spec/` (the extra setting).
   - `analysis/`: scoring, validation and transcript scripts. The agent never sees these.
-  - `spec-copies/<setting>/`: what the agent got in each setting.
+  - `spec-copies/<setting>/`: what the agent got in each setting, as last applied.
+  - `spec-copies/runs/<job>/`: the exact `/spec` and agent config of every run (index: `spec-copies/runs/INDEX.tsv`).
+  - `.gitignore`: one added line that leaves out the harness's copy of `mini-swe-agent/` (with its `.venv`) inside each
+    job folder; the source is `mini-swe-agent/` itself.
   - `tasks/slack-clone-course/jobs/<timestamp>/`: every run in the table above.
 - **Setup steps** (from a fresh clone, as in sections 1.1 to 1.4 of the README):
   1. Docker running, `uv` installed, and the OpenAI key in `dev.env`.
@@ -644,3 +654,6 @@ collector on. The repo is committed in this state, so a fresh clone replays it w
   - Nothing else needs to be installed. The course harness installs `mini-swe-agent/` (with the new agent, tools and
     watcher) into the container on every run.
   - The watcher runs only in the agent's shell, so the grader starts the app exactly as built.
+  - The run scripts, `task.toml`, `instruction.md` and the Docker environment are the unchanged course versions. (During
+    our own runs on macOS we used a one-line local fix in `run_end_to_end.sh` for bash 3.2's empty-array expansion under
+    `set -u`; it does not change what a run does, and the submitted script is the course original.)
