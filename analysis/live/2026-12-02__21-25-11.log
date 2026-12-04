@@ -230,3 +230,45 @@ INFO  oracle: run 0 times by the agent, also by the airlock at submission
 INFO  container not running (finished, or not started yet): container checks skipped
 RESULT: all required improvements present (21:57:40)
 
+---- 18:56:59
+== 2026-12-02__21-25-11 / final_task__DYFfFNw  setting=m2-all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec', 'm2-combined-spec']
+INFO  200 steps, $3.017 so far, exit status: LimitsExceeded
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 165 collections, ~180719 tokens freed at first collection, 1 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 12 notes added to outputs, `xray` run 1 times by the agent
+INFO    step 8: AttributeError: 'sqlite3.Connection' object has no attribute 'lastrowid' at server.py:53 in register() x3; not caught by your code: it reached contextlib.py:159
+INFO    step 27: UnicodeDecodeError: 'utf-8' codec can't decode byte 0x9e in position 0: invalid start byte at core.py:66 in decode_cursor(); swallowed by `except: raise ValueEr
+INFO    step 29: JSONDecodeError: Expecting value: line 1 column 1 (char 0) at core.py:66 in decode_cursor() x2; swallowed by `except: raise ValueError()` at core.py:69
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:56:59)
+
+---- 18:57:02
+== 2026-12-02__21-25-11 / final_task__DYFfFNw  setting=m2-all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec', 'm2-combined-spec']
+INFO  200 steps, $3.017 so far, exit status: LimitsExceeded
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 165 collections, ~180719 tokens freed at first collection, 1 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 12 notes added to outputs, `xray` run 1 times by the agent
+INFO    step 8: AttributeError: 'sqlite3.Connection' object has no attribute 'lastrowid' at server.py:53 in register() x3; not caught by your code: it reached contextlib.py:159
+INFO    step 27: UnicodeDecodeError: 'utf-8' codec can't decode byte 0x9e in position 0: invalid start byte at core.py:66 in decode_cursor(); swallowed by `except: raise ValueEr
+INFO    step 29: JSONDecodeError: Expecting value: line 1 column 1 (char 0) at core.py:66 in decode_cursor() x2; swallowed by `except: raise ValueError()` at core.py:69
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:02)
+

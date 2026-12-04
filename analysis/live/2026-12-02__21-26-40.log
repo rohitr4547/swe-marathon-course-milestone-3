@@ -653,3 +653,45 @@ INFO  oracle: run 0 times by the agent, also by the airlock at submission
 INFO  container not running (finished, or not started yet): container checks skipped
 RESULT: all required improvements present (00:20:56)
 
+---- 18:56:59
+== 2026-12-02__21-26-40 / final_task__Sqqw6i3  setting=m2-all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec', 'm2-combined-spec']
+INFO  182 steps, $3.008 so far, exit status: LimitsExceeded
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 136 collections, ~127729 tokens freed at first collection, 2 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 23 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 29: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1) at server.py:8 in body(); swallowed by `except: return None` at ser
+INFO    step 37: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1) at server.py:8 in body(); swallowed by `except: return None` at ser
+INFO    step 50: JSONDecodeError: Expecting value: line 1 column 1 (char 0) at core.py:67 in decode_cursor() x2; swallowed by `except: raise ValueError()` at core.py:68
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:56:59)
+
+---- 18:57:02
+== 2026-12-02__21-26-40 / final_task__Sqqw6i3  setting=m2-all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec', 'm2-combined-spec']
+INFO  182 steps, $3.008 so far, exit status: LimitsExceeded
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 136 collections, ~127729 tokens freed at first collection, 2 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 23 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 29: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1) at server.py:8 in body(); swallowed by `except: return None` at ser
+INFO    step 37: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1) at server.py:8 in body(); swallowed by `except: return None` at ser
+INFO    step 50: JSONDecodeError: Expecting value: line 1 column 1 (char 0) at core.py:67 in decode_cursor() x2; swallowed by `except: raise ValueError()` at core.py:68
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:02)
+

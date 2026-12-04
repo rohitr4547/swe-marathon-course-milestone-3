@@ -578,3 +578,51 @@ INFO  oracle: run 30 times by the agent, also by the airlock at submission
 INFO  container not running (finished, or not started yet): container checks skipped
 RESULT: all required improvements present (00:20:56)
 
+---- 18:57:00
+== 2026-12-02__21-43-25 / final_task__3GXkUg8  setting=all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec']
+INFO  108 steps, $1.459 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 72 collections, ~68050 tokens freed at first collection, 0 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 11 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 7: SyntaxError: closing parenthesis ')' does not match opening parenthesis '{' (server.py, line 213) at ?:0 in ?(); crashed the process (/app/server.py)
+INFO    step 11: OSError: [Errno 98] Address already in use at server.py:225 in irc_server(); not caught by your code: it reached threading.py:1074 (an HTTP server turns this in
+INFO    step 27: TypeError: token_user() takes 2 positional arguments but 3 were given at server.py:168 in websocket(); not caught by your code: it reached socketserver.py:693 (
+INFO  airlock: run 1 times by the agent, 1 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 104: refused  (unaccounted 0, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 0) 41 min left, $1.371
+INFO    step 109: passed  (unaccounted 0, covered 0, marked 0, hidden 0, counted 5, 6 checks, setup 0) 41 min left, $1.459
+PASS  the final submission went through the airlock
+INFO  oracle: run 30 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:00)
+
+---- 18:57:02
+== 2026-12-02__21-43-25 / final_task__3GXkUg8  setting=all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec']
+INFO  108 steps, $1.459 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 72 collections, ~68050 tokens freed at first collection, 0 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 11 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 7: SyntaxError: closing parenthesis ')' does not match opening parenthesis '{' (server.py, line 213) at ?:0 in ?(); crashed the process (/app/server.py)
+INFO    step 11: OSError: [Errno 98] Address already in use at server.py:225 in irc_server(); not caught by your code: it reached threading.py:1074 (an HTTP server turns this in
+INFO    step 27: TypeError: token_user() takes 2 positional arguments but 3 were given at server.py:168 in websocket(); not caught by your code: it reached socketserver.py:693 (
+INFO  airlock: run 1 times by the agent, 1 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 104: refused  (unaccounted 0, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 0) 41 min left, $1.371
+INFO    step 109: passed  (unaccounted 0, covered 0, marked 0, hidden 0, counted 5, 6 checks, setup 0) 41 min left, $1.459
+PASS  the final submission went through the airlock
+INFO  oracle: run 30 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:02)
+

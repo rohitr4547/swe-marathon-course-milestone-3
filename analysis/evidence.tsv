@@ -38,3 +38,18 @@ m2	1	2026-12-03__15-57-32	1	0.011	Submitted	0	0	0	0	0	0	0	0		no
 m2	2	2026-12-03__15-59-02	90	1.314	Submitted	0	0	57	0	0	0	0	0		no	spec checks: RESULT: 7 passed, 0 failed
 m2-all	6	2026-12-03__16-17-05	224	1.922	Submitted	4	0	82	0	184	150140	2	0	refused,passed	no	spec checks: RESULT: 7 passed, 0 failed | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 1 vacuous, 10 passing; ledger
 m2-all	5	2026-12-03__16-15-35	286	2.433	Submitted	0	0	127	0	280	222041	3	0	refused,open (near the cost cap)	no	spec checks: RESULT: 4 passed, 0 failed
+baseline	4	2026-12-03__17-42-29	1	0.011	Submitted	0	0	0	0	0	0	0	0		no	
+baseline	5	2026-12-03__17-43-59	21	0.109	Submitted	0	0	0	0	0	0	0	0		no	
+all	14	2026-12-03__17-54-18	88	0.494	Submitted	13	11	1	0	67	72595	0	0	refused,passed	no	oracle.py: ORACLE: 57 held, 0 violated, 0 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 11 passing; ledger
+all	13	2026-12-03__17-52-47	257	2.076	Submitted	11	49	0	0	208	221101	2	0	refused,refused,passed	no	oracle.py: ORACLE: 57 held, 0 violated, 0 not reached | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 8 passing; ledger:
+m2-airlock	1	2026-12-03__18-30-46	137	2.354	Submitted	4	0	90	0	0	0	0	0	refused,open (near the cost cap)	no	spec checks: RESULT: 11 passed, 0 failed | airlock: AIRLOCK: 0 setup problem(s), 0 failing, 0 hidden failure(s), 0 vacuous, 11 passing; ledger
+m2-airlock	2	2026-12-03__18-32-16	141	2.864	Submitted	0	0	79	0	0	0	0	0	refused,open (near the cost cap)	no	spec checks: RESULT: 11 passed, 0 failed
+m2-oracle	1	2026-12-03__21-37-47	127	2.452	Submitted	0	0	74	0	0	0	0	0		no	spec checks: RESULT: 7 passed, 0 failed
+m2-oracle	2	2026-12-03__21-39-17	132	2.514	Submitted	0	2	69	0	0	0	0	0		no	spec checks: RESULT: 7 passed, 0 failed | oracle.py: ORACLE: 57 held, 0 violated, 0 not reached
+m2-xray	2	2026-12-03__21-57-58	1	0.012	Submitted	0	0	0	0	0	0	0	0		no	
+m2-xray	1	2026-12-03__21-56-28	108	1.616	Submitted	0	0	67	0	0	0	0	0		no	spec checks: RESULT: 7 passed, 0 failed
+m2-memory	2	2026-12-03__22-12-28	258	2.206	Submitted	0	0	117	0	294	224824	2	0		no	spec checks: RESULT: 7 passed, 0 failed
+m2-memory	1	2026-12-03__22-10-58	341	2.92	Submitted	0	0	147	0	341	259635	4	0		no	spec checks: RESULT: 4 passed, 0 failed
+m2-xray	3	2026-12-03__22-50-22	1	0.006	Submitted	0	0	0	0	0	0	0	0		no	
+m2-xray	4	2026-12-03__22-53-38	1	0.013	Submitted	0	0	0	0	0	0	0	0		no	
+m2-xray	5	2026-12-03__22-56-52	143	2.597	Submitted	0	0	97	0	0	0	0	0		no	spec checks: RESULT: 7 passed, 0 failed

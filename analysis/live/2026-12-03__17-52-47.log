@@ -420,3 +420,128 @@ INFO  oracle: run 49 times by the agent, also by the airlock at submission
 INFO  container not running (finished, or not started yet): container checks skipped
 RESULT: all required improvements present (18:36:48)
 
+---- 18:41:50
+== 2026-12-03__17-52-47 / final_task__VxDV4Ln  setting=all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec']
+INFO  257 steps, $2.076 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 170 collections, ~221101 tokens freed at first collection, 2 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 33 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 11: TypeError: 'str' object is not callable at server.py:80 in do_GET() x3; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into 
+INFO    step 14: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP se
+INFO    step 22: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST() x3; not caught by your code: it reached socketserver.py:693 (an HTTP
+INFO  airlock: run 7 times by the agent, 3 commands touching /tmp/airlock/checks, 3 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 44 min left, $0.011
+INFO    step 242: refused  (unaccounted 20, covered 2, marked 0, hidden 0, counted 1, 2 checks, setup 0) 16 min left, $1.95
+INFO    step 257: passed  (unaccounted 0, covered 15, marked 20, hidden 0, counted 8, 9 checks, setup 0) 13 min left, $2.076
+PASS  the final submission went through the airlock
+INFO  oracle: run 49 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:41:50)
+
+---- 18:46:52
+== 2026-12-03__17-52-47 / final_task__VxDV4Ln  setting=all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec']
+INFO  257 steps, $2.076 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 170 collections, ~221101 tokens freed at first collection, 2 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 33 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 11: TypeError: 'str' object is not callable at server.py:80 in do_GET() x3; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into 
+INFO    step 14: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP se
+INFO    step 22: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST() x3; not caught by your code: it reached socketserver.py:693 (an HTTP
+INFO  airlock: run 7 times by the agent, 3 commands touching /tmp/airlock/checks, 3 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 44 min left, $0.011
+INFO    step 242: refused  (unaccounted 20, covered 2, marked 0, hidden 0, counted 1, 2 checks, setup 0) 16 min left, $1.95
+INFO    step 257: passed  (unaccounted 0, covered 15, marked 20, hidden 0, counted 8, 9 checks, setup 0) 13 min left, $2.076
+PASS  the final submission went through the airlock
+INFO  oracle: run 49 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:46:52)
+
+---- 18:51:57
+== 2026-12-03__17-52-47 / final_task__VxDV4Ln  setting=all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec']
+INFO  257 steps, $2.076 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 170 collections, ~221101 tokens freed at first collection, 2 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 33 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 11: TypeError: 'str' object is not callable at server.py:80 in do_GET() x3; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into 
+INFO    step 14: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP se
+INFO    step 22: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST() x3; not caught by your code: it reached socketserver.py:693 (an HTTP
+INFO  airlock: run 7 times by the agent, 3 commands touching /tmp/airlock/checks, 3 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 44 min left, $0.011
+INFO    step 242: refused  (unaccounted 20, covered 2, marked 0, hidden 0, counted 1, 2 checks, setup 0) 16 min left, $1.95
+INFO    step 257: passed  (unaccounted 0, covered 15, marked 20, hidden 0, counted 8, 9 checks, setup 0) 13 min left, $2.076
+PASS  the final submission went through the airlock
+INFO  oracle: run 49 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:51:57)
+
+---- 18:57:00
+== 2026-12-03__17-52-47 / final_task__VxDV4Ln  setting=all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec']
+INFO  257 steps, $2.076 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 170 collections, ~221101 tokens freed at first collection, 2 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 33 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 11: TypeError: 'str' object is not callable at server.py:80 in do_GET() x3; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into 
+INFO    step 14: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP se
+INFO    step 22: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST() x3; not caught by your code: it reached socketserver.py:693 (an HTTP
+INFO  airlock: run 7 times by the agent, 3 commands touching /tmp/airlock/checks, 3 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 44 min left, $0.011
+INFO    step 242: refused  (unaccounted 20, covered 2, marked 0, hidden 0, counted 1, 2 checks, setup 0) 16 min left, $1.95
+INFO    step 257: passed  (unaccounted 0, covered 15, marked 20, hidden 0, counted 8, 9 checks, setup 0) 13 min left, $2.076
+PASS  the final submission went through the airlock
+INFO  oracle: run 49 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:00)
+
+---- 18:57:03
+== 2026-12-03__17-52-47 / final_task__VxDV4Ln  setting=all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec']
+INFO  257 steps, $2.076 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 170 collections, ~221101 tokens freed at first collection, 2 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 33 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 11: TypeError: 'str' object is not callable at server.py:80 in do_GET() x3; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into 
+INFO    step 14: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST(); not caught by your code: it reached socketserver.py:693 (an HTTP se
+INFO    step 22: AttributeError: 'ParseResult' object has no attribute 'split' at server.py:124 in do_POST() x3; not caught by your code: it reached socketserver.py:693 (an HTTP
+INFO  airlock: run 7 times by the agent, 3 commands touching /tmp/airlock/checks, 3 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 44 min left, $0.011
+INFO    step 242: refused  (unaccounted 20, covered 2, marked 0, hidden 0, counted 1, 2 checks, setup 0) 16 min left, $1.95
+INFO    step 257: passed  (unaccounted 0, covered 15, marked 20, hidden 0, counted 8, 9 checks, setup 0) 13 min left, $2.076
+PASS  the final submission went through the airlock
+INFO  oracle: run 49 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:03)
+

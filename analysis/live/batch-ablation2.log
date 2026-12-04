@@ -1,0 +1,16 @@
+[ablation] 21:37 OpenRouter part: m2-oracle m2-xray m2-memory
+[batch] 21:37 real spend so far $20.1761 of $40
+[batch] m2-oracle: using key ...7d1a ($10.91338252 left)
+[batch] m2-oracle 1: run_setting: m2-oracle repeat 1 -> jobs/2026-12-03__21-37-47 (cost $2.452, exit 1)
+[batch] m2-oracle 2: run_setting: m2-oracle repeat 2 -> jobs/2026-12-03__21-39-17 (cost $2.514, exit 1)
+[batch] 21:56 real spend so far $20.8184 of $40
+[batch] m2-xray: using key ...7d1a ($10.26474628 left)
+[batch] m2-xray 1: run_setting: m2-xray repeat 1 -> jobs/2026-12-03__21-56-28 (cost $1.616, exit 1)
+[batch] m2-xray 2: run_setting: m2-xray repeat 2 -> jobs/2026-12-03__21-57-58 (cost $0.012, exit 1)
+[batch] 22:10 real spend so far $21.0597 of $40
+[batch] m2-memory: using key ...7d1a ($10.02146155 left)
+[batch] m2-memory 1: run_setting: m2-memory repeat 1 -> jobs/2026-12-03__22-10-58 (cost $2.92, exit 1)
+[batch] m2-memory 2: run_setting: m2-memory repeat 2 -> jobs/2026-12-03__22-12-28 (cost $2.206, exit 1)
+[batch] 22:50 done; real spend $25.5979 of $40
+current setting: all
+[ablation] 22:50 done

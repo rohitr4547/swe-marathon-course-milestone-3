@@ -1,0 +1,4 @@
+setting=m2-airlock
+platform=openrouter
+repeat=1
+agent_config_sha256=716f29fe00bf

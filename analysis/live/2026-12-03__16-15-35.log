@@ -762,3 +762,75 @@ INFO  oracle: run 0 times by the agent, also by the airlock at submission
 INFO  container not running (finished, or not started yet): container checks skipped
 RESULT: all required improvements present (18:31:07)
 
+---- 18:51:56
+== 2026-12-03__16-15-35 / final_task__mAm4WCx  setting=m2-all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec', 'm2-combined-spec']
+INFO  285 steps, $2.433 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 223 collections, ~222041 tokens freed at first collection, 3 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 26 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 10: ModuleNotFoundError: No module named 'aiohttp' at server.py:2 in <module>() x9; crashed the process (/app/server.py --node 1)
+INFO    step 13: AttributeError: 'sqlite3.Connection' object has no attribute 'lastrowid' at server.py:39 in register() x3; not caught by your code: it reached web_protocol.py:4
+INFO    step 21: KeyError: 'id' at server.py:89 in channel_join() x2; not caught by your code: it reached web_protocol.py:480 (an HTTP server turns this into a 500 or a dropped 
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 46 min left, $0.01
+INFO    step 286: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 14 min left, $2.433
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:51:56)
+
+---- 18:57:00
+== 2026-12-03__16-15-35 / final_task__mAm4WCx  setting=m2-all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec', 'm2-combined-spec']
+INFO  285 steps, $2.433 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 223 collections, ~222041 tokens freed at first collection, 3 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 26 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 10: ModuleNotFoundError: No module named 'aiohttp' at server.py:2 in <module>() x9; crashed the process (/app/server.py --node 1)
+INFO    step 13: AttributeError: 'sqlite3.Connection' object has no attribute 'lastrowid' at server.py:39 in register() x3; not caught by your code: it reached web_protocol.py:4
+INFO    step 21: KeyError: 'id' at server.py:89 in channel_join() x2; not caught by your code: it reached web_protocol.py:480 (an HTTP server turns this into a 500 or a dropped 
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 46 min left, $0.01
+INFO    step 286: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 14 min left, $2.433
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:00)
+
+---- 18:57:03
+== 2026-12-03__16-15-35 / final_task__mAm4WCx  setting=m2-all  flags={'garbage_collector': True, 'airlock': True, 'xray': True}  spec=['oracle-spec', 'm2-combined-spec']
+INFO  285 steps, $2.433 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt describes xray
+PASS  prompt describes garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  the garbage collector collected messages
+INFO  gc: 223 collections, ~222041 tokens freed at first collection, 3 compactions, 0 commands blocked for copying a stub
+INFO  x-ray: 26 notes added to outputs, `xray` run 0 times by the agent
+INFO    step 10: ModuleNotFoundError: No module named 'aiohttp' at server.py:2 in <module>() x9; crashed the process (/app/server.py --node 1)
+INFO    step 13: AttributeError: 'sqlite3.Connection' object has no attribute 'lastrowid' at server.py:39 in register() x3; not caught by your code: it reached web_protocol.py:4
+INFO    step 21: KeyError: 'id' at server.py:89 in channel_join() x2; not caught by your code: it reached web_protocol.py:480 (an HTTP server turns this into a 500 or a dropped 
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 1: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 1 checks, setup 2) 46 min left, $0.01
+INFO    step 286: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 14 min left, $2.433
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:03)
+

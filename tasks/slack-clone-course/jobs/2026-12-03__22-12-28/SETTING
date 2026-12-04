@@ -1,0 +1,4 @@
+setting=m2-memory
+platform=openrouter
+repeat=2
+agent_config_sha256=10d1387ea3b5

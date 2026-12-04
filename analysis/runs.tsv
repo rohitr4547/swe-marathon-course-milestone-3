@@ -42,3 +42,14 @@ baseline	4	openrouter	2026-12-03__17-42-29	0.011	1	degenerate: the model's first
 baseline	5	openrouter	2026-12-03__17-43-59	0.109	1
 all	14	openrouter	2026-12-03__17-54-18	0.494	1
 all	13	openrouter	2026-12-03__17-52-47	2.076	1
+m2-airlock	1	openrouter	2026-12-03__18-30-46	2.354	1
+m2-airlock	2	openrouter	2026-12-03__18-32-16	2.864	1
+m2-oracle	1	openrouter	2026-12-03__21-37-47	2.452	1
+m2-oracle	2	openrouter	2026-12-03__21-39-17	2.514	1
+m2-xray	2	openrouter	2026-12-03__21-57-58	0.012	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+m2-xray	1	openrouter	2026-12-03__21-56-28	1.616	1
+m2-memory	2	openrouter	2026-12-03__22-12-28	2.206	1
+m2-memory	1	openrouter	2026-12-03__22-10-58	2.92	1
+m2-xray	3	openrouter	2026-12-03__22-50-22	0.006	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+m2-xray	4	openrouter	2026-12-03__22-53-38	0.013	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+m2-xray	5	openrouter	2026-12-03__22-56-52	2.597	1

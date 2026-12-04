@@ -1,0 +1,4 @@
+setting=m2-xray
+platform=openrouter
+repeat=1
+agent_config_sha256=019187a6790f

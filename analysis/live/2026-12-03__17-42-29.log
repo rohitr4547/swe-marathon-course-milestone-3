@@ -223,3 +223,318 @@ PASS  no airlock judgements (airlock off)
 INFO  container not running (finished, or not started yet): container checks skipped
 RESULT: all required improvements present (18:31:08)
 
+---- 18:57:00
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:00)
+
+---- 18:57:03
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:03)
+
+---- 21:41:48
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (21:41:48)
+
+---- 21:45:49
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (21:45:49)
+
+---- 21:49:51
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (21:49:51)
+
+---- 21:53:52
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (21:53:52)
+
+---- 21:57:54
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (21:57:54)
+
+---- 22:01:55
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:01:55)
+
+---- 22:05:56
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:05:56)
+
+---- 22:09:57
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:09:57)
+
+---- 22:13:59
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:13:59)
+
+---- 22:18:00
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:18:00)
+
+---- 22:22:03
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:22:03)
+
+---- 22:26:05
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:26:05)
+
+---- 22:30:08
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:30:08)
+
+---- 22:34:11
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:34:11)
+
+---- 22:38:14
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:38:14)
+
+---- 22:42:17
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:42:17)
+
+---- 22:46:21
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:46:21)
+
+---- 22:50:36
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:50:36)
+
+---- 22:50:39
+== 2026-12-03__17-42-29 / final_task__CNHZoXg  setting=baseline  flags={'garbage_collector': False, 'airlock': False, 'xray': False}  spec=empty
+INFO  1 steps, $0.011 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+PASS  no airlock judgements (airlock off)
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:50:39)
+

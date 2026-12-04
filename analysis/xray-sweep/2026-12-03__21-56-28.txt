@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-03__21-56-28/final_task__SBSgrP9/artifacts/app
+ORACLE: 57 held, 0 violated, 0 not reached
+events logged: 95
+  OperationalError: duplicate column name: mentions at server.py:7 in <module>() x2; swallowed by `except: pass` at server.py:8

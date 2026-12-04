@@ -8,12 +8,15 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 KEYS="$1"; WAIT="${2:-}"
 SETTINGS=(m2-airlock m2-oracle m2-xray m2-memory)
 if [ -n "$WAIT" ]; then while kill -0 "$WAIT" 2>/dev/null; do sleep 20; done; fi
-echo "[ablation] $(date +%H:%M) OpenRouter part"
-"$REPO/analysis/run_batch.sh" 40 "$KEYS" "${SETTINGS[@]}"
+count() { awk -F'\t' -v s="$1" '$1==s && $3=="openrouter"' "$REPO/analysis/runs.tsv" | wc -l; }
+todo=(); for s in "${SETTINGS[@]}"; do [ "$(count "$s")" -ge 2 ] || todo+=("$s"); done
+if [ ${#todo[@]} -gt 0 ]; then
+  echo "[ablation] $(date +%H:%M) OpenRouter part: ${todo[*]}"
+  "$REPO/analysis/run_batch.sh" 40 "$KEYS" "${todo[@]}"
+fi
 left=()
 for s in "${SETTINGS[@]}"; do
-  n=$(awk -F'\t' -v s="$s" '$1==s && $3=="openrouter"' "$REPO/analysis/runs.tsv" | wc -l)
-  [ "$n" -ge 2 ] || left+=("$s")
+  [ "$(count "$s")" -ge 2 ] || left+=("$s")
 done
 if [ ${#left[@]} -gt 0 ]; then
   echo "[ablation] $(date +%H:%M) Bedrock part: ${left[*]} and an m2 control pair"

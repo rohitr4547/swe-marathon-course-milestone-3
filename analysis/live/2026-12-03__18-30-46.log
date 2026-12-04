@@ -26,3 +26,289 @@ INFO  x-ray log: 105 events
 INFO  agent checks in /tmp/airlock/checks: none yet
 RESULT: all required improvements present (18:36:49)
 
+---- 18:41:51
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  55 steps, $0.540 so far, exit status: running
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container final_task__2d6oox5__env-main-1
+PASS  airlock command installed
+PASS  x-ray command absent
+PASS  watcher installed (x-ray or airlock)
+PASS  /spec holds exactly the setting's files (61)
+PASS  no watcher file inside /app
+INFO  pid 3320 (redis-server 127.0.0.1:6379): not Python, x-ray does not apply
+PASS  app process 3322 (python3 /app/server.py --node 0) is watched
+PASS  app process 3324 (python3 /app/server.py --node 1) is watched
+PASS  app process 3326 (python3 /app/server.py --node 2) is watched
+INFO  x-ray log: 768 events
+INFO  agent checks in /tmp/airlock/checks: none yet
+RESULT: all required improvements present (18:41:51)
+
+---- 18:46:54
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  94 steps, $1.253 so far, exit status: running
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container final_task__2d6oox5__env-main-1
+PASS  airlock command installed
+PASS  x-ray command absent
+PASS  watcher installed (x-ray or airlock)
+PASS  /spec holds exactly the setting's files (61)
+PASS  no watcher file inside /app
+INFO  pid 5575 (redis-server 127.0.0.1:6379): not Python, x-ray does not apply
+PASS  app process 5576 (python3 /app/server.py --node 0) is watched
+PASS  app process 5579 (python3 /app/server.py --node 1) is watched
+PASS  app process 5581 (python3 /app/server.py --node 2) is watched
+PASS  app process 5582 (python3 /app/irc.py) is watched
+INFO  x-ray log: 1589 events
+INFO  agent checks in /tmp/airlock/checks: none yet
+RESULT: all required improvements present (18:46:54)
+
+---- 18:51:58
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  108 steps, $1.588 so far, exit status: running
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 0 times by the agent, 0 commands touching /tmp/airlock/checks, 0 submission judgement(s)
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container final_task__2d6oox5__env-main-1
+PASS  airlock command installed
+PASS  x-ray command absent
+PASS  watcher installed (x-ray or airlock)
+PASS  /spec holds exactly the setting's files (61)
+PASS  no watcher file inside /app
+INFO  pid 7094 (redis-server 127.0.0.1:6379): not Python, x-ray does not apply
+PASS  app process 7096 (python3 /app/server.py --node 0) is watched
+PASS  app process 7098 (python3 /app/server.py --node 1) is watched
+PASS  app process 7100 (python3 /app/server.py --node 2) is watched
+PASS  app process 7101 (python3 /app/irc.py) is watched
+INFO  x-ray log: 1589 events
+INFO  agent checks in /tmp/airlock/checks: none yet
+RESULT: all required improvements present (18:51:58)
+
+---- 18:57:00
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:00)
+
+---- 18:57:03
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (18:57:03)
+
+---- 22:26:05
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:26:05)
+
+---- 22:30:08
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:30:08)
+
+---- 22:34:11
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:34:11)
+
+---- 22:38:14
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:38:14)
+
+---- 22:42:18
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:42:18)
+
+---- 22:46:21
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:46:21)
+
+---- 22:50:36
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:50:36)
+
+---- 22:50:40
+== 2026-12-03__18-30-46 / final_task__2D6oox5  setting=m2-airlock  flags={'garbage_collector': False, 'airlock': True, 'xray': False}  spec=['m2-combined-spec']
+INFO  135 steps, $2.354 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt describes airlock
+PASS  prompt does not mention xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+PASS  the agent read /spec/README.md
+PASS  no garbage-collector events (memory off)
+PASS  no x-ray notes (x-ray off)
+INFO  airlock: run 3 times by the agent, 4 commands touching /tmp/airlock/checks, 2 submission judgement(s)
+INFO    step 132: refused  (unaccounted 22, covered 0, marked 0, hidden 0, counted 0, 0 checks, setup 0) 25 min left, $2.196
+INFO    step 137: open near the cost cap (unaccounted 0, covered 0, marked 0, hidden 0, counted ?, 0 checks, setup 0) 24 min left, $2.354
+PASS  the final submission went through the airlock
+INFO  oracle: run 0 times by the agent, also by the airlock at submission
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:50:40)
+

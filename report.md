@@ -161,6 +161,7 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | All improvements (`all`, final setup) | baseline + all four |
 | Milestone 2 setup (`m2`, extra) | our milestone 2 specs and checks (Run 5.3 with two rules added after cross-scoring, B3.8 and B4.8), all flags off |
 | Milestone 2 setup + all (`m2-all`, extra) | the same milestone 2 specs and checks + all four |
+| Milestone 2 setup + one improvement (`m2-oracle`, `m2-airlock`, `m2-memory`, `m2-xray`; extra, ablation) | the same milestone 2 specs and checks + that improvement only |
 
 **Runs:**
 - **Model and platforms:**
@@ -187,6 +188,8 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | Baseline | 1 | `2026-12-01__22-45-38` | 21/10/8/1/9 | 49 | 18 | $0.14 | 5.2 | – | no | submitted with 45 min left |
 | Baseline | 2 | `2026-12-01__22-47-08` | 20/6/4/2/2 | 34 | 0 | $0.13 | 4.3 | – | no | submitted with 46 min left |
 | Baseline | 3 | `2026-12-02__00-10-36` | 18/14/9/4/13 | 58 | 4 | $0.35 | 8.2 | – | no | |
+| Baseline | 4 | `2026-12-03__17-42-29` | – | 0 | – | $0.01 | 1.2 | – | – | first reply imagined a session and submitted; nothing built |
+| Baseline | 5 | `2026-12-03__17-43-59` | 18/10/6/2/5 | 41 | 15 | $0.11 | 3.1 | – | no | |
 | Oracle | 1 | `2026-12-01__22-52-56` | – | 0 | – | $0.01 | 1.3 | 0 / 0 / – | – | first reply imagined a session and submitted; nothing built |
 | Oracle | 2 | `2026-12-01__22-54-26` | 21/18/7/7/14 | 67 | 51 | $1.17 | 14.5 | – / 53 / – | no | |
 | Oracle | 3 | `2026-12-01__23-33-47` | – | 0 | – | $0.01 | 1.3 | 0 / 0 / – | – | as r1 |
@@ -200,6 +203,8 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | X-ray | 2 | `2026-12-02__21-19-46` | 24/10/8/2/4 | 48 | 0 | $0.08 | 3.1 | – | no | |
 | All (v5) | 10 | `2026-12-03__00-58-00` | 17/19/6/5/12 | 59 | 57 | $0.55 | 11.5 | 3 / 15 / – | no | |
 | All (v5) | 11 | `2026-12-03__00-59-30` | 22/19/18/5/10 | 74 | 57 | $1.90 | 24.9 | 34 / 19 / 1 | yes | |
+| All (v5) | 13 | `2026-12-03__17-52-47` | 16/23/11/4/15 | 69 | 57 | $2.08 | 32.7 | 11 / 49 / – | no | first reply submitted; refused by the gate |
+| All (v5) | 14 | `2026-12-03__17-54-18` | 21/20/5/4/11 | 61 | 57 | $0.49 | 12.6 | 13 / 11 / 1 | no | first reply submitted; refused by the gate |
 | All (v5) | 12 | `2026-12-03__01-25-53` | 18/19/12/6/11 | 66 | 40 | $3.00 | 46.1 | 29 / 13 / – | did not submit | reached the $3 cap |
 | All (v4) | 7 | `2026-12-02__23-12-18` | 21/26/10/8/15 | 80 | 57 | $0.53 | 20.0 | 9 / 8 / – | yes | superseded Airlock version |
 | All (v4) | 8 | `2026-12-02__23-13-48` | 16/26/10/2/3 | 57 | 57 | $0.93 | 30.7 | 8 / 33 / – | no | superseded Airlock version |
@@ -209,6 +214,17 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | M2 setup | 2 | `2026-12-03__15-59-02` | 48/52/34/14/37 | 185 | 57 | $1.31 | 13.9 | – / – / 57 | no | |
 | M2 + all (v5) | 5 | `2026-12-03__16-15-35` | 48/52/34/14/37 | 185 | 57 | $2.43 | 33.5 | 0 / 0 / 127 | no | first reply submitted; refused by the gate |
 | M2 + all (v5) | 6 | `2026-12-03__16-17-05` | 48/52/34/14/37 | 185 | 57 | $1.92 | 23.6 | 4 / 0 / 82 | no | |
+| M2 + Airlock | 1 | `2026-12-03__18-30-46` | 48/52/34/14/37 | 185 | 57 | $2.35 | 22.5 | 4 / – / 90 | no | the gate opened near the cost cap |
+| M2 + Airlock | 2 | `2026-12-03__18-32-16` | 48/52/34/14/37 | 185 | 57 | $2.86 | 22.3 | 0 / – / 79 | no | first reply submitted; refused by the gate |
+| M2 + Oracle | 1 | `2026-12-03__21-37-47` | 48/52/34/14/37 | 185 | 57 | $2.45 | 15.7 | – / 0 / 74 | no | |
+| M2 + Oracle | 2 | `2026-12-03__21-39-17` | 48/52/34/14/37 | 185 | 57 | $2.51 | 16.4 | – / 2 / 69 | no | |
+| M2 + memory | 1 | `2026-12-03__22-10-58` | 48/52/34/14/37 | 185 | 57 | $2.92 | 38.1 | – / – / 147 | no | |
+| M2 + memory | 2 | `2026-12-03__22-12-28` | 48/52/34/14/37 | 185 | 57 | $2.21 | 32.9 | – / – / 117 | no | |
+| M2 + X-ray | 1 | `2026-12-03__21-56-28` | 48/52/34/14/37 | 185 | 57 | $1.62 | 13.7 | – / – / 67 | no | |
+| M2 + X-ray | 2 | `2026-12-03__21-57-58` | – | 0 | – | $0.01 | 1.3 | – / – / 0 | – | first reply imagined a session and submitted; nothing built |
+| M2 + X-ray | 3 | `2026-12-03__22-50-22` | – | 0 | – | $0.01 | 0.7 | – / – / 0 | – | as r2 |
+| M2 + X-ray | 4 | `2026-12-03__22-53-38` | – | 0 | – | $0.01 | 1.4 | – / – / 0 | – | as r2 |
+| M2 + X-ray | 5 | `2026-12-03__22-56-52` | 48/52/34/14/37 | 185 | 57 | $2.60 | 25.0 | – / – / 97 | no | |
 | M2 + all (v3) | 3 | `2026-12-02__21-25-11` | 24/52/34/14/37 | 161 | 55 | $3.02 | 15.1 | 0 / 0 / 99 | did not submit | $3 cap after 200 steps; Bedrock |
 | M2 + all (v3) | 4 | `2026-12-02__21-26-40` | 47/52/28/14/8 | 149 | 51 | $3.01 | 11.0 | 0 / 0 / 63 | did not submit | $3 cap after 183 steps; Bedrock |
 | Airlock (v4) | 9 | `2026-12-02__23-03-33` | 18/10/3/1/5 | 37 | 13 | $0.12 | 6.4 | 4 / – / – | no | superseded |
@@ -228,30 +244,58 @@ Baseline r1's component E ran 30 of 37 checks; seven could not start against tha
 
 ## 3. Analysis
 
-**Summary:**
+### Which measures are fair
 
-| Setting (runs used) | M2 mean (range) | Oracle held (of 57) | Apps with hidden failures | Mean minutes used |
-| --- | --- | --- | --- | --- |
-| Baseline (r1–r3) | **47.0** (34–58) | 0–18 | 2 of 3 | 5.9 |
-| Oracle (r2, r4; r1, r3 and r5 built nothing) | 61.5 (56–67); 24.6 over all 5 runs | 22, 51 | – | 12.0 |
-| Airlock v5 (r11–r12) | 47.5 (45–50) | 12, 25 | 1 of 2 | 6.0 |
-| Memory (r1–r2) | 45.5 (27–64) | 0, 33 | – | 10.2 |
-| X-ray (r1–r2) | 53.5 (48–59) | 0, 0 | 1 of 2 (r1 did not start under the sweep) | 4.1 |
-| **All, final v5 (r10–r12)** | **66.3** (59–74) | 57, 57, 40 | **0 of 3** | 27.5 |
-| All, every content-free version (r5–r8, r10–r12) | **66.1** (57–80; s.d. 8.4) | 57 in 6 of 7 | **0 of 7** | 21.8 |
+Each of our measures was given to the agent in some settings, and a setting cannot be judged by a test its agent had:
 
-**How hidden failures were counted:** `analysis/xray_sweep.sh` starts each final app with the X-ray watcher, drives it with
-Oracle, and lists crashes and exceptions that escaped or were swallowed in app code. The output is in `analysis/xray-sweep/`.
-- **Baseline:**
-  - r2 let seven kinds of exception escape: `TypeError`, `InterfaceError`, `lastrowid` and others.
-  - r1 swallows an `IndexError` in `except: pass`.
-- **X-ray r2:** lets a `FileNotFoundError` escape when it saves data.
-- **Airlock r12:** lets "database is locked" escape.
-- **`all`:** none of the seven apps had any.
+| Measure | Given to the agent in | Fair for |
+| --- | --- | --- |
+| Our milestone 2 checks (Run 5.3, /185) | `m2`, `m2-all` | baseline and the single improvements, `all` |
+| Oracle held (/57) | `oracle`, `all`, `m2-all` | baseline, `airlock`, `memory`, `xray`, `m2` |
+| Hidden failures (X-ray sweep) | partly `xray`, `airlock`, `all`, `m2-all` | baseline, `oracle`, `memory`, `m2` |
+| **Sanjita's milestone 2 checks (/181)** | nobody (the combined M2 spec carries two of her rules, B3.8 and B4.8) | **every setting** |
 
-**Repeats:** baseline varies widely (s.d. 12). Every `all` run (57–80) scores at or above the baseline mean, and six of
-seven reach the best baseline run (58) or more. With 2–3 runs per setting, differences under about 10 points between
-single improvements are within noise.
+The independent measure is the other partner's milestone 2 checks (`analysis/sanj_score_one.sh`, her submitted
+`milestone-2-specs`), run on every final app in a fresh container with empty data. We also weight components A to E
+equally, because the raw /185 counts B's 52 checks 3.7 times as much as D's 14. A run that built nothing counts as 0.
+`analysis/compare.py` produces this table (final versions only; all on OpenRouter):
+
+| Setting | Runs | Built something | M2 /185 | M2, components equally weighted | **Sanjita /181 (independent)** | Sanjita, runs that built | Mean cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline (r1–r5) | 5 | 4 of 5 | 36.4 | 18.6% | **29.2** (0–59) | 36.5 | $0.15 |
+| Oracle (r1–r5) | 5 | 2 of 5 | 24.6 | 12.9% | 27.8 (0–83) | 69.5 | $0.40 |
+| Airlock v5 (r11–r12) | 2 | 2 of 2 | 47.5 | 24.1% | 42.5 (38–47) | 42.5 | $0.23 |
+| Memory (r1–r2) | 2 | 2 of 2 | 45.5 | 24.1% | 47.0 (25–69) | 47.0 | $0.43 |
+| X-ray (r1–r2) | 2 | 2 of 2 | 53.5 | 27.7% | 64.0 (50–78) | 64.0 | $0.16 |
+| **All, final v5 (r10–r14)** | 5 | **5 of 5** | **65.8** | **34.9%** | **73.0** (62–88) | 73.0 | $1.60 |
+| M2 setup (r1–r2) | 2 | 1 of 2 | 92.5 (circular) | 50.0% | 89.0 (0–178) | 178 | $0.66 |
+| M2 setup + Oracle (r1–r2) | 2 | 2 of 2 | 185 (circular) | 100% | 171.0 (166–176) | 171 | $2.48 |
+| M2 setup + Airlock (r1–r2) | 2 | 2 of 2 | 185 (circular) | 100% | 167.5 (167–168) | 167.5 | $2.61 |
+| M2 setup + memory (r1–r2) | 2 | 2 of 2 | 185 (circular) | 100% | 172.0 (169–175) | 172 | $2.56 |
+| M2 setup + X-ray (r1–r5) | 5 | 2 of 5 | 74.0 (circular) | 40.0% | 67.6 (0–170) | 169 | $0.85 |
+| M2 setup + all (r5–r6) | 2 | 2 of 2 | 185 (circular) | 100% | **175** (175, 175) | 175 | $2.18 |
+
+- **`all` against baseline holds on the independent checks:** 73.0 against 29.2, and every `all` run (62–88) scores above
+  every baseline run (0–59). On our own checks it is 65.8 against 36.4, with the same ordering.
+- **Reliability is part of the result.** 14 of 54 runs submitted in their first reply. The eight without the Airlock built
+  nothing; the six with it were refused and went on to build (see improvement 2). Leaving those runs out, baseline is 36.5 and Oracle 69.5 on the independent checks.
+- **On top of the milestone 2 setup, the improvements add reliability, not points:** the `m2` run that built scored 178 on
+  the independent checks, the two `m2-all` runs 175. What differs is that one `m2` run built nothing.
+
+**Other measures** (final versions; hidden failures from `analysis/xray_sweep.sh`, which starts each final app with the
+X-ray watcher, drives it with Oracle and lists crashes and exceptions that escaped or were swallowed in app code):
+
+| Setting | Oracle held (of 57) | Apps with hidden failures | Mean minutes used |
+| --- | --- | --- | --- |
+| Baseline | 0–18 | 2 of 3 measured (r2: seven kinds of escaped exception; r1: `IndexError` in `except: pass`) | 4.4 |
+| Oracle | 22, 51 (runs that built) | – | 12.0 |
+| Airlock v5 | 12, 25 | 1 of 2 ("database is locked" escapes) | 6.0 |
+| Memory | 0, 33 | – | 10.2 |
+| X-ray | 0, 0 | 1 of 2 (`FileNotFoundError` escapes `save()`) | 4.1 |
+| **All** (v3–v5, r5–r14) | 57 in 8 of 9 | **0 of 9** | 22.0 |
+
+**Repeats:** baseline varies widely (0–59 on the independent checks). With two runs per single improvement, differences
+under about 15 points between them are within noise; the `all`–baseline gap is not.
 
 ### Improvement 1: Oracle
 
@@ -275,8 +319,8 @@ single improvements are within noise.
    - **The failed runs:** in r1, r3 and r5 the model's first reply imagined a whole session and submitted.
      - The prompt is byte-identical to the baseline prompt, and `/spec` has not been read at step 1, so Oracle cannot be
        the cause.
-     - The same first-reply submission happened in `m2` r1, and in three runs with the Airlock (`airlock` v4 r10 and
-       v5 r11, `m2-all` r5), where the gate refused it and the run continued (see improvement 2).
+     - The same first-reply submission happened in baseline r4, `m2` r1 and `m2-xray` r2–r4, and in six runs with the
+       Airlock, where the gate refused it and the run continued (see improvement 2).
 
 ### Improvement 2: Airlock
 
@@ -284,10 +328,10 @@ single improvements are within noise.
    - Compared with baseline, Airlock v5 r11–r12 score 50 and 45, against a mean of 47. Earlier content-free versions
      scored 37–47.
    - It has two measurable effects that the score does not capture:
-     - **It catches a submission with nothing built.** Seven of 39 runs submitted in their first reply.
-       - The four without a gate (Oracle r1, r3, r5 and `m2` r1) scored 0.
-       - The three with the Airlock (`airlock` r10 and r11, `m2-all` r5) were refused at step 1, then built apps scoring
-         44, 50 and 185.
+     - **It catches a submission with nothing built.** 14 of 54 runs submitted in their first reply.
+       - The eight without a gate (Oracle r1, r3, r5, baseline r4, `m2` r1, `m2-xray` r2–r4) built nothing.
+       - The six with the Airlock (`airlock` r10 and r11, `all` r13 and r14, `m2-all` r5, `m2-airlock` r2) were refused at
+         step 1, then built apps scoring 44, 50, 69, 61, 185 and 185.
      - **The hidden-failure bar works as intended in `all`.**
        - `all` r10 was refused once for an escaped exception during its checks, fixed it, and passed.
        - None of the seven `all` apps has a hidden failure, against 2 of 3 baseline apps.
@@ -346,13 +390,14 @@ single improvements are within noise.
 
 Yes. `all` is better than each improvement alone, and more than the sum of its parts on the evidence above.
 
-| Compared runs | M2 mean | Oracle held | Hidden failures | Minutes used |
-| --- | --- | --- | --- | --- |
-| Baseline r1–r3 | 47.0 | 0–18 | 2 of 3 | 5.9 |
-| Best single improvement (Oracle r2, r4) | 61.5 | 22, 51 | – | 12.0 |
-| All r5–r8, r10–r12 | **66.1** | 57 in 6 of 7 | **0 of 7** | 21.8 |
+| Compared runs | Sanjita /181 (independent) | M2 /185 | Built something | Hidden failures | Minutes used |
+| --- | --- | --- | --- | --- | --- |
+| Baseline r1–r5 | 29.2 | 36.4 | 4 of 5 | 2 of 3 measured | 4.4 |
+| Best single improvement on the independent checks (X-ray r1–r2) | 64.0 | 53.5 | 2 of 2 | 1 of 2 | 4.1 |
+| All, final v5 (r10–r14) | **73.0** | **65.8** | **5 of 5** | **0 of 5** | 25.6 |
 
-- **Consistency:** `all` scores 57–80 in seven runs, against 34–58 for baseline, and it never built nothing. Each part
+- **Consistency:** on the independent checks `all` scores 62–88 in five runs, against 0–59 for baseline; on our own
+  checks 59–74 against 0–58. It never built nothing. Each part
   covers a weakness of another:
   - Oracle gives depth and the relations Airlock runs at the gate.
   - Airlock makes the agent account for every section, stops step-1 submissions and enforces X-ray's evidence.
@@ -360,22 +405,74 @@ Yes. `all` is better than each improvement alone, and more than the sum of its p
 - **What remains:**
   - Even with every improvement, agents submitted with 24–37 minutes left in two of the three final runs.
   - Component A (auth, profiles, workspaces) stays at 15–22 of 48 in every setting.
-**Starting from our milestone 2 setup** (`m2` r1–r2 against `m2-all` r5–r6, final versions, all on OpenRouter):
+### Each improvement on top of the milestone 2 setup (ablation)
 
-| Setting | M2 | Oracle held | Hidden failures | Minutes used | Built nothing |
-| --- | --- | --- | --- | --- | --- |
-| `m2` (r1–r2) | 0, 185 | –, 57 | 0 of 1 | 1.0, 13.9 | 1 of 2 |
-| `m2-all` (r5–r6) | 185, 185 | 57, 57 | 0 of 2 (r6 swallows a `JSONDecodeError` for a non-JSON body, on purpose) | 33.5, 23.6 | 0 of 2 |
+`m2` against `m2` plus one improvement, and `m2-all`; all on OpenRouter, final versions. Our milestone 2 checks are
+circular here (the agents had them), so the table leads with the independent checks:
 
-- **Scores:** these cannot separate the two settings. The agent is given the scoring checks themselves, so every run that
-  builds an app reaches 185/185, and Oracle reaches 57/57 too.
-- **What the improvements do add:**
-  - **Reliability:** `m2` r1 submitted in its first reply and built nothing. In `m2-all` r5 the same first-reply submission
-    was refused by the Airlock, and the run went on to 185.
-  - **Time used:** the `m2-all` agents worked 24–34 minutes, against 14.
-  - **Context:** the GC removed 150–222k tokens per run, so the milestone 2 checks could run 82–127 times within the $3.
-- **Earlier `m2-all` runs on Bedrock:** r3–r4 (Airlock v3) reached the $3 cap after 11–15 minutes without submitting, and
-  scored 161 and 149. Bedrock answers faster, so the same budget is spent in less time.
+| Setting | Built something | Sanjita /181 (runs that built) | Our checks /185 | Steps | Checks run | Minutes used | Mean cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `m2` | 1 of 2 | 178 | 185 | 90 | 57 | 13.9 | $0.66 |
+| + Oracle | 2 of 2 | 176, 166 | 185, 185 | 127, 132 | 74, 69 | 15.7, 16.4 | $2.48 |
+| + Airlock | 2 of 2 | 167, 168 | 185, 185 | 137, 141 | 90, 79 | 22.5, 22.3 | $2.61 |
+| + memory (GC) | 2 of 2 | 175, 169 | 185, 185 | 341, 258 | 147, 117 | 38.1, 32.9 | $2.56 |
+| + X-ray | 2 of 5 | 168, 170 | 185, 185 | 108, 143 | 67, 97 | 13.7, 25.0 | $0.85 |
+| + all four | 2 of 2 | 175, 175 | 185, 185 | 286, 224 | 127, 82 | 33.5, 23.6 | $2.18 |
+
+- **Quality:** no improvement raises the score on top of the milestone 2 setup. Every run that built reaches 185 on our
+  checks and 166–178 on the independent ones, a spread within run-to-run noise.
+- **Reliability is the difference.** Four of the 11 runs without a gate that started from this setup (`m2` r1,
+  `m2-xray` r2–r4) submitted in their first reply and built nothing. With the Airlock, the same failure occurred in
+  `m2-airlock` r2 and `m2-all` r5; both were refused and finished at 185.
+- **Effort:** with the GC the agent ran 2.9–3.8 times the steps of the `m2` run and 2.1–2.6 times its checks within the
+  same $3, and it used 33–38 of its 50 minutes. Without the GC, runs from this setup used 14–25 minutes.
+  Its prompt at step 60 was 36–38k tokens, against 75–86k in the `m2-oracle` runs.
+- **Use:** with the milestone 2 checks in `/spec`, the `m2-oracle` agents ran those checks 69–74 times and Oracle only 0
+  and 2 times, which is consistent with Oracle adding nothing measurable on top of them.
+- **Bedrock runs:** the earlier `m2-all` r3–r4 on Bedrock (Airlock v3) reached the $3 cap after 11–15 minutes without
+  submitting, and scored 161 and 149. Bedrock answers faster and costs about 1.8 times as much per step there, so the same
+  budget runs out sooner; they are kept in the run table and not compared with the OpenRouter runs.
+
+### Extension (offline, no model): finding bugs from disagreements between builds
+
+Our runs left about 80 independently built apps: 43 from milestone 2 and 37 from this milestone. We used them to find
+where the specification needs a sharper question, without writing an expected answer first.
+- **How it works** (`analysis/xbuild/`):
+  1. **Journeys:** 7 realistic user sessions written from the task's API sections (`journeys.py`): private channels,
+     archiving, deleting, DMs, roles, pagination and read state. Each mixes the steps that matter with incidental activity
+     (other users posting, reacting, editing profiles) and ends with probes that record what each observer saw, as a
+     status code or a presence. None of them encodes an expected answer.
+  2. **Positive controls:** each journey names probes that show the feature worked at all, for example that the member
+     did receive the message. Apps that fail a control are not compared on that journey.
+  3. **Disagreements:** probes on which comparable apps split into groups of at least two. The task text, not the
+     majority, decides which side is right.
+  4. **Reduction:** delta debugging (ddmin) over the journey's steps, between one app from each side, keeping the
+     disagreement and the controls.
+  5. **Transfer:** the reduced replay is run on apps not used in discovery, to check that it sorts each one the same way
+     as the full journey.
+- **Discovery set and held-out set:** discovery used the 43 milestone 2 apps; the 37 milestone 3 final apps are held out.
+  Of the 23 disagreements found, many only separate apps that lack a route (404). We reduced three where both sides
+  implement the feature and the task decides:
+
+| Disagreement (probe) | Discovery apps (M2) | Task text | Steps kept / replays | Held-out apps: reduced replay agrees with the full journey |
+| --- | --- | --- | --- | --- |
+| A non-member who subscribes receives a private channel's message over WebSocket (calibration: Oracle's R03) | 30 of 38 leak | derived: private channels are omitted for non-members | 4 of 8 / 17 | **20 of 20** (3 leak) |
+| A non-member's search returns another pair's DM text | 4 of 27 leak | search matches "the caller's accessible channels" | 3 of 5 / 8 | **34 of 34** (17 leak) |
+| Editing a deleted message | 36 answer `409`, 7 `404` | "Editing a deleted message → `409`" | 2 of 6 / 10 | **37 of 37** (27 answer `200`) |
+
+- **Calibration:** the method rediscovers R03, a bug we had first found by writing a relation, and reduces it to the four
+  steps that matter. The incidental activity is dropped.
+- **A bug Oracle does not cover:** DM text leaking through search. Oracle's search claim covers private channels, not DMs.
+  By setting, the held-out apps that leak it are baseline 3 of 3, `airlock` 9 of 9, `xray` 2 of 2 and `memory` 1 of 1,
+  against `oracle` 0 of 2, `all` 2 of 10 and `m2`/`m2-all` 0 of 7. The samples are small, but this measure was not given
+  to any agent, and it suggests that the agents given Oracle's privacy relations carried them over to DMs.
+- **Editing a deleted message:** the milestone 2 apps all reject it, while 27 of 37 milestone 3 apps accept it with `200`.
+  The journey's later "delete again" probe deletes the message itself, which is why the reduction also drops the delete
+  step.
+- **Limits:**
+  - This finds and transfers bugs. It is not an agent improvement until a builder is given the reduced replays and
+    measured, which needs new runs.
+  - The journeys are ours, so the method only searches where they look.
 
 ## 4. Replay instructions
 

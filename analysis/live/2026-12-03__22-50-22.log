@@ -1,0 +1,34 @@
+---- 22:55:44
+== 2026-12-03__22-50-22 / final_task__MtHqPPh  setting=m2-xray  flags={'garbage_collector': False, 'airlock': False, 'xray': True}  spec=['m2-combined-spec']
+INFO  1 steps, $0.006 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt describes xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+WAIT  /spec/README.md not read yet
+PASS  no garbage-collector events (memory off)
+INFO  x-ray: 0 notes added to outputs, `xray` run 0 times by the agent
+PASS  no airlock judgements (airlock off)
+INFO  oracle: run 0 times by the agent
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:55:44)
+
+---- 22:55:44
+== 2026-12-03__22-50-22 / final_task__MtHqPPh  setting=m2-xray  flags={'garbage_collector': False, 'airlock': False, 'xray': True}  spec=['m2-combined-spec']
+INFO  1 steps, $0.006 so far, exit status: Submitted
+PASS  the agent class is MarathonAgent (trajectory has info.marathon)
+PASS  the agent's flags match the setting
+PASS  prompt does not mention airlock
+PASS  prompt describes xray
+PASS  prompt does not mention garbage_collector
+PASS  improvements header present only if a flag is on
+WAIT  /spec/README.md not read yet
+PASS  no garbage-collector events (memory off)
+INFO  x-ray: 0 notes added to outputs, `xray` run 0 times by the agent
+PASS  no airlock judgements (airlock off)
+INFO  oracle: run 0 times by the agent
+INFO  container not running (finished, or not started yet): container checks skipped
+RESULT: all required improvements present (22:55:44)
+

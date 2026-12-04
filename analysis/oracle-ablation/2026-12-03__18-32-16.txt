@@ -1,0 +1,19 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+HELD R03 What someone may not read reaches them on no surface at all
+HELD R04 A deleted message is gone from every place it was visible, and stays gone
+HELD R05 All writers share one gap-free sequence, and every observer sees the same one
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+HELD R12 The read position only moves forward, and every view of it agrees
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+ORACLE: 57 held, 0 violated, 0 not reached
+
+real	0m3.200s

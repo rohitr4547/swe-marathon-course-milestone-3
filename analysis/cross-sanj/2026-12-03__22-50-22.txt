@@ -1,0 +1,8 @@
+restart: PIP INSTALL FAILED
+restart: /app/start.sh is missing or not executable
+channels: 0 passed, 4 failed
+cluster: 0 passed, 3 failed
+features: 0 passed, 5 failed
+ircui: 0 passed, 5 failed
+roles: 0 passed, 4 failed
+TOTAL: 0 passed, 21 failed
