@@ -45,7 +45,7 @@ outputs += [act("echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT")] * 4
 
 agent = MarathonAgent(
     Recorder(outputs=outputs), LocalEnvironment(), system_template="You are a test.", instance_template="Task:\n{{task}}",
-    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True, xray=True, airlock_build_until_seconds=10**7,
+    mode="yolo", confirm_exit=False, garbage_collector=True, context_budget_tokens=30000, context_keep_tokens=8000, airlock=True, xray=True, airlock_build_until_seconds=10**7, remind_until_seconds=10**7,
     output_path=Path("/tmp/traj.json"), agent_timeout_seconds=10**6)
 result = agent.run(task=Path("/tmp/instr.md").read_text())
 traj = json.loads(Path("/tmp/traj.json").read_text())
@@ -68,14 +68,15 @@ checks = {
     "requests stay near the budget": max(s["tokens"] for s in seen[17:]) < 33000,
     "submission with no start.sh refused, checks not run": len(locks) > 0 and locks[0]["verdict"] == "refused"
         and "start.sh does not exist" in locks[0]["report"] and "NOT RUN: the app does not start" in locks[0]["report"],
-    "undeclared import and unaccounted task sections refused": len(locks) > 1 and locks[1]["verdict"] == "refused"
-        and "not_a_listed_module_xyz" in locks[1]["report"] and "UNACCOUNTED" in locks[1]["report"],
+    "undeclared import refused (ledger shown, or waived by the passing spec check)": len(locks) > 1 and locks[1]["verdict"] == "refused"
+        and "not_a_listed_module_xyz" in locks[1]["report"] and ("UNACCOUNTED" in locks[1]["report"] or "LEDGER: not needed" in locks[1]["report"]),
     "checks + ledger + spec check pass; run ends Submitted": len(locks) == 3 and locks[2]["verdict"] == "passed"
         and result.get("exit_status") == "Submitted" and agent.refusals == 2,
     "vacuous check reported, not counted": len(locks) > 2 and "VACUOUS vacuous_grep.sh" in locks[2]["report"]
         and locks[2]["checks"].get("counted") == 6,   # 6 distinct good checks (health_copy is a copy)
     "check sources recorded in the trajectory": len(locks) > 2 and "register" in json.dumps(locks[2]["checks"].get("checks", {})),
-    "ledger recorded (all 22 sections accounted)": len(locks) > 2 and locks[2]["checks"].get("unaccounted") == [] and len(locks[2]["checks"].get("sections", [])) == 22,
+    "ledger recorded (17 feature sections; accounted or waived by the spec check)": len(locks) > 2 and len(locks[2]["checks"].get("sections", [])) == 17
+        and (locks[2]["checks"].get("unaccounted") == [] or locks[2]["checks"].get("spec_ok")),
     "spec check ran at submission": len(locks) > 2 and "PASSED spec check oracle_relations.sh" in locks[2]["report"],
     "refusal message reaches the model": sum("Submission refused by the airlock" in t for t in text) == 2,
     "x-ray note appended to the observation of the failing request": "[x-ray]" in text[5] and "KeyError: 'topic'" in text[5],

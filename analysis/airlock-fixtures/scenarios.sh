@@ -10,14 +10,14 @@ has() { grep -q -- "$1" /tmp/out; }
 
 reset
 echo "== A: nothing running, no checks"
-run; ok "A refused: every section unaccounted, none covered" '[ $RC = 1 ] && has "S7 Auth" && has "UNACCOUNTED" && has "At least one section must be covered"'
-ok "A ledger lists all 22 task sections" '[ $(grep -c "^    S[0-9]" /tmp/out) = 22 ]'
+run; ok "A refused: every section unaccounted, none covered" '[ $RC = 1 ] && has "S2 Auth" && has "UNACCOUNTED" && has "At least one section must be covered"'
+ok "A ledger lists all 17 feature sections" '[ $(grep -c "^    S[0-9]" /tmp/out) = 17 ]'
 ok "A app came up from start.sh" 'has "listening on 6379 6667 8000 8001 8002"'
 
 echo "== B: five distinct good checks (+ an identical copy), submit budget"
 cp /fx/good/* $C/; cp /fx/ledger.md /tmp/airlock/ledger.md
 run; ok "B passes: sections covered or marked" '[ $RC = 0 ] && has "6 passing" && has "0 unaccounted"'
-ok "B ledger shows covered / not built / n/a" 'has "S7 Auth" && has "covered by duplicate_user.sh" && has "NOT BUILT" && has "NOT APPLICABLE"'
+ok "B ledger shows covered / not built / n/a" 'has "S2 Auth" && has "covered by duplicate_user.sh" && has "NOT BUILT" && has "NOT APPLICABLE"'
 ok "B identical copy counted once" 'has "PASSED health_copy.sh" && has "6 passing"'
 ok "B expected ports remembered" 'grep -q "\"ports\": \[6379, 6667, 8000, 8001, 8002\]" /tmp/airlock/state.json'
 
@@ -30,15 +30,15 @@ ok "B2 app is back and answering after the fake servers" 'curl -sf localhost:800
 rm $C/status_only.sh $C/echo_only.sh
 
 echo "== L: ledger rules"
-grep -v "^S9:" /fx/ledger.md > /tmp/airlock/ledger.md
-run; ok "L1 a section neither covered nor marked refuses, named" '[ $RC = 1 ] && grep -q "S9 Profiles.*UNACCOUNTED" /tmp/out && has "1 unaccounted"'
-printf '# covers: S9\ngrep -q def /app/server.py\n' > $C/vac_profiles.sh
-run; ok "L2 a vacuous check does not cover its section" '[ $RC = 1 ] && has "VACUOUS vac_profiles.sh" && grep -q "S9 Profiles.*UNACCOUNTED" /tmp/out'
-printf '# covers: S9\ncurl -sf localhost:8000/api/no-such-route-zz >/dev/null\n' > $C/fail_profiles.sh
-run; ok "L3 a failing check does not cover its section" '[ $RC = 1 ] && has "FAILED check fail_profiles.sh" && grep -q "S9 Profiles.*UNACCOUNTED" /tmp/out'
+grep -v "^S4:" /fx/ledger.md > /tmp/airlock/ledger.md
+run; ok "L1 a section neither covered nor marked refuses, named" '[ $RC = 1 ] && grep -q "S4 Profiles.*UNACCOUNTED" /tmp/out && has "1 unaccounted"'
+printf '# covers: S4\ngrep -q def /app/server.py\n' > $C/vac_profiles.sh
+run; ok "L2 a vacuous check does not cover its section" '[ $RC = 1 ] && has "VACUOUS vac_profiles.sh" && grep -q "S4 Profiles.*UNACCOUNTED" /tmp/out'
+printf '# covers: S4\ncurl -sf localhost:8000/api/no-such-route-zz >/dev/null\n' > $C/fail_profiles.sh
+run; ok "L3 a failing check does not cover its section" '[ $RC = 1 ] && has "FAILED check fail_profiles.sh" && grep -q "S4 Profiles.*UNACCOUNTED" /tmp/out'
 rm $C/vac_profiles.sh $C/fail_profiles.sh
 cp /fx/extra/profiles.sh $C/
-run; ok "L4 a passing check covers a section named by its heading" '[ $RC = 0 ] && grep -q "S9 Profiles.*covered by profiles.sh" /tmp/out'
+run; ok "L4 a passing check covers a section named by its heading" '[ $RC = 0 ] && grep -q "S4 Profiles.*covered by profiles.sh" /tmp/out'
 rm $C/profiles.sh; cp /fx/ledger.md /tmp/airlock/ledger.md
 
 echo "== V: claims must be earned, and not built only near the end of the budget"
@@ -52,8 +52,8 @@ run; ok "V3 with 10 min left, not built is accepted" '[ $RC = 0 ] && grep -q "\"
 python3 -c "import json,time; json.dump({'seconds_left': 2400, 'cost': 2.1, 't': time.time()}, open('/tmp/airlock/budget.json','w'))"
 run; ok "V4 after \$2.10 is spent, not built is accepted" '[ $RC = 0 ]'
 rm -f /tmp/airlock/budget.json
-(cat /fx/ledger.md; echo "S9: not applicable - test of the cap") > /tmp/airlock/ledger.md
-run; ok "V5 at most 7 of 22 sections may be not applicable" '[ $RC = 1 ] && grep -q "S22 Prohibited approaches.*NOT APPLICABLE (not accepted yet)" /tmp/out'
+(grep -vE "^S(4|8|9|10):" /fx/ledger.md; for n in 4 8 9 10; do echo "S$n: not applicable - test of the cap"; done) > /tmp/airlock/ledger.md
+run; ok "V5 at most 5 of 17 sections may be not applicable" '[ $RC = 1 ] && grep -q "S17 Prohibited approaches.*NOT APPLICABLE (not accepted yet)" /tmp/out'
 cp /fx/ledger.md /tmp/airlock/ledger.md
 
 echo "== C: vacuous check, dev-only check"
@@ -121,10 +121,24 @@ B=26 run nosuch; ok "L unknown name" '[ $RC = 2 ] && has "no check named nosuch"
 echo "== M: interactive budget, normal use"
 B=26 run; ok "M interactive full run passes under 29 s" '[ $RC = 0 ] && python3 -c "import sys; sys.exit(0 if $DUR < 29 else 1)"'
 
+echo "== W: coverage must be earned through the routes a section names (v6)"
+cp /fx/ledger.md /tmp/airlock/ledger.md; grep -v "^S13:" /fx/ledger.md > /tmp/airlock/ledger.md
+printf '# covers: S13\ncurl -sf localhost:8000/api/health | grep -q ok\n' > $C/perf_ping.sh
+run; ok "W1 a health ping does not earn a section without routes (Performance)" '[ $RC = 1 ] && has "perf_ping.sh claims S13 but calls none" && grep -q "S13 Performance.*UNACCOUNTED" /tmp/out'
+rm $C/perf_ping.sh; grep -v "^S8:" /fx/ledger.md > /tmp/airlock/ledger.md
+printf '# covers: S8\n# GET /api/dms\ncurl -sf localhost:8000/api/health | grep -q ok\n' > $C/dm_comment.sh
+run; ok "W2 a route named only in a comment does not earn the section" '[ $RC = 1 ] && has "dm_comment.sh claims S8" && grep -q "S8 DMs.*UNACCOUNTED" /tmp/out'
+rm $C/dm_comment.sh; cp /fx/ledger.md /tmp/airlock/ledger.md
+run; ok "W3 checks that call their sections' routes still cover them" '[ $RC = 0 ] && has "covered by workspace.sh" && has "0 unaccounted"'
+ok "W4 the ledger lists only the 17 feature sections (no agent-instruction sections)" '! grep -q "Process management" /tmp/out && grep -q "S17 Prohibited" /tmp/out'
+
 if [ -d /spec/airlock/checks ]; then
   echo "== N: spec-registered Oracle check (submit budget)"
   run; ok "N oracle spec check ran" 'has "spec check oracle_relations.sh"'
   echo "  oracle result: $(grep -o 'ORACLE: .*' /tmp/out | tail -1)"
   ok "N last.json records spec check" 'grep -q "\"spec\": true" /tmp/airlock/last.json'
+  rm -f /tmp/airlock/ledger.md; mkdir -p /tmp/keep; mv $C/* /tmp/keep/; cp /tmp/keep/health.sh $C/
+  run; ok "N2 all spec checks passing stand in for the ledger" 'if has "PASSED spec check"; then has "LEDGER: not needed" && [ $RC = 0 ]; else ! has "LEDGER: not needed" && [ $RC = 1 ]; fi'
+  rm -f $C/*; mv /tmp/keep/* $C/; cp /fx/ledger.md /tmp/airlock/ledger.md
   B=26 run; ok "N interactive run still under 29 s" 'python3 -c "import sys; sys.exit(0 if $DUR < 29 else 1)"'
 fi

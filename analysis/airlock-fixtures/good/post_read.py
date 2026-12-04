@@ -1,4 +1,4 @@
-# covers: S11 S12
+# covers: S6 S7
 import json, random, urllib.request
 def call(port, method, path, body=None, token=None):
     req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=None if body is None else json.dumps(body).encode(), method=method)

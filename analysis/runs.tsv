@@ -53,3 +53,4 @@ m2-memory	1	openrouter	2026-12-03__22-10-58	2.92	1
 m2-xray	3	openrouter	2026-12-03__22-50-22	0.006	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
 m2-xray	4	openrouter	2026-12-03__22-53-38	0.013	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
 m2-xray	5	openrouter	2026-12-03__22-56-52	2.597	1
+baseline	6	bedrock	2026-12-04__01-24-14	0.056	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built (on Bedrock: first replies are not an OpenRouter artefact)

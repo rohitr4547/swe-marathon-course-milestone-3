@@ -10,11 +10,13 @@ the airlock
      database files aside, starts only `bash /app/start.sh`, and requires every port served before to come back, with
      `/app/requirements.txt` present and covering every third-party import (the grader installs only that file);
   3. reruns every check, then any checks the spec registers in SPEC_CHECKS;
-  4. refuses unless every `###` section of the task text is accounted for: covered by a passing, non-vacuous check that
-     names it (`# covers: S3 S7`), or marked `not built` / `not applicable` in LEDGER (it reads only the headings, never
+  4. refuses unless every feature section of the task text (each `###` section of a `##` part that names routes) is
+     accounted for: covered by a passing, non-vacuous check that names it (`# covers: S3 S7`) and calls a route that
+     section names, or marked `not built` / `not applicable` in LEDGER (it reads only the headings, never
      their meaning), and unless no /app exception crashed a process or escaped the app's code while the checks ran.
      A check may claim at most MAX_CLAIMS sections; `not built` closes a section only near the end of the run's budget
-     (BUDGET, written by the agent), and at most a third of the sections may be `not applicable`.
+     (BUDGET, written by the agent), and at most a third of the sections may be `not applicable`. When the spec
+     registers checks and all of them pass on the clean app, they stand in for the ledger.
 It stops processes only by the PID that owns a port (and the processes that started it or that it started), and a
 check only by its own process group. With X-ray on (XRAY_LOG set), each failing check is shown with the exceptions the
 app raised while it ran. `xray` prints what the X-ray watcher (xray_watch.py) recorded.
@@ -46,6 +48,7 @@ TASK_FILE = Path(os.environ.get("MSWEA_TASK_FILE", "/tmp/mswea_task.md"))
 LEDGER = CHECKS.parent / "ledger.md"
 BUDGET = CHECKS.parent / "budget.json"
 MAX_CLAIMS = 2
+ROUTE = re.compile(r"\b(?:GET|POST|PATCH|PUT|DELETE)\s+`?(/[^\s`?]+)")
 BUILD_SECONDS = float(os.environ.get("AIRLOCK_BUILD_UNTIL_SECONDS", "900"))
 BUILD_COST = float(os.environ.get("AIRLOCK_BUILD_UNTIL_COST", "2.0"))
 DEADLINE = time.time() + float(os.environ.get("MSWEA_TOOL_BUDGET", "26"))
@@ -364,11 +367,38 @@ def xray(argv: list[str]) -> int:
 
 # ---------------------------------------------------------------- the gate
 
+def route_pattern(path: str) -> re.Pattern:
+    """`/api/channels/{id}/join` -> a pattern matching that path with any id (also inside an f-string)."""
+    parts = re.split(r"(\{[^}]*\})", path.rstrip(".,;:)"))
+    return re.compile("".join(r"[^/\s\"'?]+" if p.startswith("{") else re.escape(p) for p in parts) + r"(?![\w-])")
+
+
+def feature_sections() -> list[tuple[str, list[re.Pattern]]]:
+    """(heading, routes it names) for every `###` section of the task text in a `##` part that names a route anywhere
+    (the feature sections; a part of process instructions names none). With no routes at all, every section counts."""
+    text = TASK_FILE.read_text(errors="replace") if TASK_FILE.exists() else ""
+    secs, part = [], ""
+    for block in re.split(r"(?m)^(?=##)", text):
+        m = re.match(r"(#+)\s+(.+?)\s*#*\s*$", block.splitlines()[0]) if block.strip() else None
+        if m and len(m.group(1)) == 2:
+            part = m.group(2)
+        elif m and len(m.group(1)) == 3:
+            secs.append((part, m.group(2), [route_pattern(r) for r in dict.fromkeys(ROUTE.findall(block))]))
+    parts = {p for p, _, routes in secs if routes}
+    return [(h, routes) for p, h, routes in secs if not parts or p in parts]
+
+
 def task_sections() -> list[str]:
-    """The `###` headings of the task text, in order (S1, S2, ...)."""
-    if not TASK_FILE.exists():
-        return []
-    return [m.group(1).strip() for m in re.finditer(r"(?m)^###\s+(.+?)\s*#*\s*$", TASK_FILE.read_text(errors="replace"))]
+    return [h for h, _ in feature_sections()]
+
+
+def earns(f: Path, routes: list[re.Pattern], every: list[re.Pattern]) -> bool:
+    """A check earns a section by calling one of the routes the section names (outside comments); a section that names
+    none is earned by any request to a task route other than health, a WebSocket URL or the IRC port."""
+    src = "\n".join(l for l in f.read_text(errors="replace").splitlines() if not l.lstrip().startswith(("#", "//")))
+    if routes:
+        return any(p.search(src) for p in routes)
+    return any(p.search(src) for p in every if "health" not in p.pattern) or bool(re.search(r"wss?://|\b6667\b", src))
 
 
 def refs(text: str, sections: list[str]) -> set[int]:
@@ -501,8 +531,9 @@ def airlock(argv: list[str]) -> int:
     regressed = {f for f in failing if previous.get(f.name) == "pass"}
     vacuous = [f for f in mine if vacuous_how(f, state)]
     counted = {digest(f) for f in mine if f in results and results[f][0] == "pass" and f not in vacuous}
-    sections = task_sections()
-    covered, overclaims = {}, {}
+    feats = feature_sections()
+    sections, every = [h for h, _ in feats], [p for _, r in feats for p in r]
+    covered, overclaims, unearned = {}, {}, {}
     for f in mine:
         if f in results and results[f][0] == "pass" and f not in vacuous:
             claims = covers(f, sections)
@@ -510,7 +541,11 @@ def airlock(argv: list[str]) -> int:
                 overclaims[f.name] = len(claims)
                 continue
             for i in claims:
-                covered.setdefault(i, []).append(f.name)
+                if earns(f, feats[i][1], every):
+                    covered.setdefault(i, []).append(f.name)
+                else:
+                    unearned.setdefault(f.name, []).append(i)
+    spec_ok = bool(spec) and all(f in results and results[f][0] == "pass" for f in spec)   # the spec's claims stand in
     marked = ledger(sections)
     left_budget = run_budget()
     late = left_budget is None or left_budget[0] < BUILD_SECONDS or left_budget[1] >= BUILD_COST
@@ -519,7 +554,7 @@ def airlock(argv: list[str]) -> int:
     closed = {i for i in marked if marked[i] == "not built" and late} | set(na[:na_cap])
     deferred = [i for i in sorted(marked) if i not in covered and i not in closed]   # marked, but not accepted yet
     unaccounted = [i for i in range(len(sections)) if i not in covered and i not in closed]
-    ledger_bad = not chosen and not blocked and bool(sections) and (bool(unaccounted) or not covered)
+    ledger_bad = not chosen and not blocked and not spec_ok and bool(sections) and (bool(unaccounted) or not covered)
     no_ledger = not chosen and not blocked and not sections and not counted
     hidden = xray_lines(xray_read(checks_mark)[0], ("crash", "escaped"), limit=6) if XRAY_LOG and not blocked else []
     present = {f.name for f in check_files(CHECKS) + check_files(SPEC_CHECKS)}
@@ -531,7 +566,8 @@ def airlock(argv: list[str]) -> int:
     LAST.write_text(json.dumps({
         "setup": [s.splitlines()[0] for s in setup], "counted": len(counted), "not_run": not_run, "subset": sorted(chosen),
         "hidden": hidden, "sections": sections, "unaccounted": [f"S{i + 1}" for i in unaccounted],
-        "deferred": [f"S{i + 1}" for i in deferred], "overclaims": overclaims, "late": late,
+        "deferred": [f"S{i + 1}" for i in deferred], "overclaims": overclaims, "late": late, "spec_ok": spec_ok,
+        "unearned": {n: [f"S{i + 1}" for i in v] for n, v in unearned.items()},
         "budget": list(left_budget) if left_budget else None,
         "keep_building": bool(ledger_bad and not late and not (setup or failing or hidden)),
         "covered": {f"S{i + 1}": n for i, n in sorted(covered.items())}, "marked": {f"S{i + 1}": v for i, v in sorted(marked.items())},
@@ -562,7 +598,9 @@ def airlock(argv: list[str]) -> int:
         print(f"NOT RUN (out of time): {' '.join(not_run)}   run them with `airlock {' '.join(not_run)}`")
     if withdrawn:
         print(f"NOTE removed since they last failed: {', '.join(withdrawn)}")
-    if sections and not chosen:
+    if sections and not chosen and spec_ok:
+        print(f"LEDGER: not needed: every check the spec registers ({', '.join(f.name for f in spec)}) passed on the clean app")
+    elif sections and not chosen:
         name = lambda i: f"S{i + 1} {sections[i][:48]}"
         print("LEDGER (every ### section of the task, accounted for by a passing check or in " + str(LEDGER) + "):")
         for i in range(len(sections)):
@@ -570,6 +608,10 @@ def airlock(argv: list[str]) -> int:
                     else f"{marked[i].upper()} (not accepted yet)" if i in deferred
                     else marked[i].upper() if i in closed else "UNACCOUNTED")
             print(f"    {name(i):<55} {what}")
+        for n, v in unearned.items():
+            print(f"    {n} claims {', '.join(f'S{i + 1}' for i in v)} but calls none of the routes named there "
+                  f"(e.g. {', '.join(p.pattern.split('(?!')[0].replace(chr(92), '') for p in feats[v[0]][1][:3]) or 'a task route other than health'}): "
+                  "it does not count for them")
         for n, k in overclaims.items():
             print(f"    {n} claims {k} sections; a check may claim at most {MAX_CLAIMS}, so it covers none: split it into one check per section")
         if unaccounted or not covered:
@@ -577,7 +619,7 @@ def airlock(argv: list[str]) -> int:
                     + (f" (now about {left_budget[0] / 60:.0f} min left, ${left_budget[1]:.2f} spent): build or test these sections first"
                        if left_budget and not late else ""))
             print("    To account for a section: put `# covers: S<n>` (at most two sections) in the first lines of a check that "
-                  f"tests it, or add a line `S<n>: not built - <why>` / `S<n>: not applicable - <why>` to {LEDGER}; {when}; "
+                  f"calls the routes that section names, or add a line `S<n>: not built - <why>` / `S<n>: not applicable - <why>` to {LEDGER}; {when}; "
                   f"at most {na_cap} sections may be not applicable."
                   + ("" if covered else " At least one section must be covered by a passing check."))
     elif no_ledger:

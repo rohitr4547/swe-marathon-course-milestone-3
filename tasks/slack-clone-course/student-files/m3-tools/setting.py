@@ -24,14 +24,19 @@ M2_SPEC = HERE / "m2-combined-spec"
 ORACLE_SPEC = HERE / "oracle-spec"
 M2_ORACLE_NOTE = HERE / "m2-oracle-note.md"
 OFF = dict(garbage_collector=False, airlock=False, xray=False, spec=[])
-ALL = dict(garbage_collector=True, airlock=True, xray=True, spec=[ORACLE_SPEC])
+# Oracle v2 (the spec improvement): the 16 relations together with the milestone 2 specs and checks (past work, included
+# as allowed by the README, not counted as new). v1 (relations only) is kept to name the earlier runs.
+ORACLE_V2 = [ORACLE_SPEC, M2_SPEC]
+ALL = dict(garbage_collector=True, airlock=True, xray=True, spec=ORACLE_V2)
 SETTINGS = {
     "baseline": OFF,
-    "oracle": OFF | dict(spec=[ORACLE_SPEC]),
+    "oracle": OFF | dict(spec=ORACLE_V2),
     "airlock": OFF | dict(airlock=True),
     "memory": OFF | dict(garbage_collector=True),
     "xray": OFF | dict(xray=True),
     "all": ALL,
+    "oracle-v1": OFF | dict(spec=[ORACLE_SPEC]),
+    "all-v1": ALL | dict(spec=[ORACLE_SPEC]),
     "m2": OFF | dict(spec=[M2_SPEC]),
     "m2-all": ALL | dict(spec=[ORACLE_SPEC, M2_SPEC]),
     # ablation on top of the milestone 2 setup: one improvement at a time

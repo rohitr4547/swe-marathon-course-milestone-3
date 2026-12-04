@@ -294,8 +294,11 @@ X-ray watcher, drives it with Oracle and lists crashes and exceptions that escap
 | X-ray | 0, 0 | 1 of 2 (`FileNotFoundError` escapes `save()`) | 4.1 |
 | **All** (v3–v5, r5–r14) | 57 in 8 of 9 | **0 of 9** | 22.0 |
 
-**Repeats:** baseline varies widely (0–59 on the independent checks). With two runs per single improvement, differences
-under about 15 points between them are within noise; the `all`–baseline gap is not.
+**Repeats and significance:** baseline varies widely (0–59 on the independent checks). With two runs per single
+improvement, differences under about 15 points between them are within noise. For `all` against baseline (5 runs each)
+an exact permutation test applies: the two groups separate completely on both measures, so the one-sided p-value is
+1/252 ≈ 0.004 (the smallest possible with 5 against 5). With 2 runs against 5, the smallest possible p-value is
+1/21 ≈ 0.048, so no single improvement can be shown to differ from baseline with these repeats.
 
 ### Improvement 1: Oracle
 
@@ -376,7 +379,7 @@ under about 15 points between them are within noise; the `all`–baseline gap is
    - One of its two final apps still lets an exception escape (`FileNotFoundError` in `save()`).
 2. **Did the agent use it?** It read the notes but never ran the `xray` command.
    - **Notes delivered:** 2 per X-ray-only run, and 5–18 per `all` run.
-   - **The `xray` command:** run 0 times in any run.
+   - **The `xray` command:** run once in the 24 runs that had it (`m2-all`), and never in `xray` or `all` runs.
    - **Why the X-ray-only runs saw so few notes:** they ended after 16 and 31 steps (3–5 minutes).
 3. **Why?** As advice, the evidence is easy to ignore.
    - **X-ray r2:** at step 10 it was told that `load()` swallowed a `FileNotFoundError` for `/app/data.json`. It submitted
@@ -388,7 +391,10 @@ under about 15 points between them are within noise; the `all`–baseline gap is
 
 ### Do the improvements work well together?
 
-Yes. `all` is better than each improvement alone, and more than the sum of its parts on the evidence above.
+Partly. `all` has the highest mean and is the only empty-spec setting in which every run built something, but the gain is
+mostly Oracle's plus a safety net, not more than the sum of the parts. Among runs that built, Oracle alone scores 69.5
+(two runs) and `all` 73.0 on the independent checks, a difference well within noise. What `all` adds is that the Airlock
+turns first-reply submissions into built apps (see the provider note under "Which measures are fair").
 
 | Compared runs | Sanjita /181 (independent) | M2 /185 | Built something | Hidden failures | Minutes used |
 | --- | --- | --- | --- | --- | --- |

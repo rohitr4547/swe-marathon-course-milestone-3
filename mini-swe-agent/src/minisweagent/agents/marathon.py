@@ -2,7 +2,9 @@
 
 - garbage_collector (memory): in what is sent to the model (never in the saved trajectory), messages that a later step
   made obsolete are replaced by a one-line stub; when the request still passes a token budget, the oldest turns are
-  replaced by a "state of work" note built from the container without any model call.
+  replaced by a "state of work" note built from the container without any model call. Memory also keeps a progress
+  ledger of the routes the task names (`METHOD /path`) that no command has exercised yet: it is shown every
+  progress_every steps, and once when the agent first submits with routes left and time to spare.
 - airlock (tool): an `airlock` command that reruns the agent's own checks (/tmp/airlock/checks) on a clean restart of
   the app, screening out checks that pass with the app stopped; the same run is enforced when the agent submits. It holds
   no rule about the app. A submission it refuses goes back to the agent, at most airlock_max_refusals times; see
@@ -10,7 +12,9 @@
 - xray (tool): a watcher installed outside /app (tools/xray_watch.py as sitecustomize, on the PYTHONPATH of the agent's
   shell only, so never in the graded app) records each exception that passes through /app code and where it was caught.
   After a command, crashes, exceptions that escaped the app's code and ones swallowed by a broad `except` are added to
-  the output as an `[x-ray]` note; `xray` lists them with their app frames.
+  the output as an `[x-ray]` note; `xray` lists them with their app frames. At submission, a crash or escaped exception
+  whose source file was not changed after it last happened is unresolved: the submission is returned with the frames,
+  at most xray_max_reviews times.
 """
 
 import json
@@ -23,7 +27,7 @@ from pathlib import Path
 from minisweagent.agents.interactive import InteractiveAgent, InteractiveAgentConfig
 from minisweagent.exceptions import InterruptAgentFlow, Submitted
 from minisweagent.models.utils.content_string import get_content_string
-from minisweagent.tools.marathon_tools import xray_lines, xray_read
+from minisweagent.tools.marathon_tools import ROUTE, route_pattern, xray_lines, xray_read
 
 TOOL_SOURCE = Path(__file__).parent.parent / "tools" / "marathon_tools.py"
 WATCHER_SOURCE = Path(__file__).parent.parent / "tools" / "xray_watch.py"
@@ -65,6 +69,11 @@ class MarathonAgentConfig(InteractiveAgentConfig):
     xray: bool = False
     xray_repeat_steps: int = 5
     """An x-ray finding already shown is shown again only after this many steps."""
+    xray_max_reviews: int = 2
+    progress_every: int = 10
+    """With the garbage collector, the progress ledger (task routes not exercised yet) is shown every this many steps."""
+    remind_until_seconds: int = 900
+    """Memory's one reminder at submission is given only while more than this many seconds are left."""
     agent_timeout_seconds: int = 3000
 
 
@@ -117,6 +126,7 @@ class MarathonAgent(InteractiveAgent):
         self.refusals = 0
         self.collected: set[int] = set()
         self.xray_offset, self.xray_shown = 0, {}
+        self.xray_reviews, self.reminded, self.routes, self.touched = 0, False, {}, set()
         self._install_tools()
 
     def _install_tools(self) -> None:
@@ -134,9 +144,9 @@ class MarathonAgent(InteractiveAgent):
             wrapper.chmod(0o755)
         if self.config.airlock:
             Path("/tmp/airlock/checks").mkdir(parents=True, exist_ok=True)
-        # The watcher runs with either flag: x-ray shows its findings, the airlock refuses hidden failures. Every command
-        # inherits this environment; the grader's start of the app does not.
-        if self.config.xray or self.config.airlock:
+        # The watcher runs only with x-ray (its notes, its submit review, and the airlock's hidden-failure bar in `all`).
+        # Every command inherits this environment; the grader's start of the app does not.
+        if self.config.xray:
             WATCHER_HOME.mkdir(parents=True, exist_ok=True)
             (WATCHER_HOME / "sitecustomize.py").write_text(WATCHER_SOURCE.read_text())
             Path(XRAY_LOG).parent.mkdir(parents=True, exist_ok=True)
@@ -147,6 +157,7 @@ class MarathonAgent(InteractiveAgent):
     def run(self, task: str = "", **kwargs) -> dict:
         if self.config.airlock:
             Path(self.config.task_file).write_text(task)
+        self.routes = {r: route_pattern(r) for r in dict.fromkeys(ROUTE.findall(task))}
         return super().run(task, **kwargs)
 
     def seconds_left(self) -> int:
@@ -180,13 +191,37 @@ class MarathonAgent(InteractiveAgent):
         if self.config.airlock:   # the airlock judges `not built` against the run's remaining budget
             Path("/tmp/airlock/budget.json").write_text(json.dumps({"seconds_left": self.seconds_left(), "cost": self.cost, "t": time.time()}))
         result = super().execute_actions(message)   # also where a submission reaches the airlock
-        if self.config.xray and result and (note := self._xray_note()):
+        notes = [self._xray_note() if self.config.xray else "", self._progress(message, result) if self.config.garbage_collector else ""]
+        if result and (note := "".join(notes)):
             last = result[-1]
             if isinstance(last.get("content"), str):
                 last["content"] += note
             elif isinstance(last.get("content"), list):
                 last["content"].append({"type": "text", "text": note})
         return result
+
+    # ------------------------------------------------------------------ memory: progress ledger
+
+    def _progress(self, message: dict, result: list[dict]) -> str:
+        """Marks the task routes this step exercised (in the command, its output, or a script it ran); every
+        progress_every steps, a note of those still untouched."""
+        command = command_of(message)
+        text = command + "".join(get_content_string(m) for m in result)
+        for f in re.findall(r"(?:bash|sh|python3?)\s+(/[\w./-]+\.(?:sh|py))", command):
+            try:
+                text += Path(f).read_text(errors="replace")[:200000]
+            except OSError:
+                pass
+        self.touched |= {r for r, p in self.routes.items() if p.search(text)}
+        if not self.routes or self.n_calls % self.config.progress_every:
+            return ""
+        left = self._untouched()
+        self.events.append({"type": "progress", "step": self.n_calls, "untouched": len(left), "of": len(self.routes)})
+        return (f"\n\n[memory] progress: your commands have exercised {len(self.routes) - len(left)} of the {len(self.routes)} "
+                "routes the task names." + (f" Not exercised yet: {', '.join(left[:14])}" + (" ..." if len(left) > 14 else "") if left else ""))
+
+    def _untouched(self) -> list[str]:
+        return [r for r in self.routes if r not in self.touched]
 
     def _xray_note(self) -> str:
         """New x-ray findings since the previous command, each shown again only after xray_repeat_steps steps."""
@@ -294,6 +329,8 @@ class MarathonAgent(InteractiveAgent):
             "- Latest result seen for each check, test or tool you ran:\n"
             + block([f"{k}: {v}" for k, v in list(self._latest_results().items())[-14:]], "none yet"),
             "- Your earlier commands (oldest first, first line only):\n" + block(commands[-30:], "none"),
+            f"- Task routes no command has exercised yet ({len(self._untouched())} of {len(self.routes)}): "
+            + (", ".join(self._untouched()[:20]) or "none"),
             f"- Your notes file {self.config.notes_file}:\n" + block(notes.splitlines(), "empty: write your plan and what is left there"),
             "Continue from where the most recent turns leave off.",
         ])
@@ -301,9 +338,31 @@ class MarathonAgent(InteractiveAgent):
     # ------------------------------------------------------------------ airlock
 
     def _check_for_new_task_or_submit(self, e: Submitted):
+        left, spent = self.seconds_left(), self.cost
+        roomy = left >= self.config.airlock_min_seconds_left and spent < self.config.airlock_max_cost
+        if self.config.xray and roomy and self.xray_reviews < self.config.xray_max_reviews and (open_ := self._xray_unresolved()):
+            self.xray_reviews += 1
+            self.events.append({"type": "xray_review", "step": self.n_calls, "lines": open_})
+            print(f"[x-ray] step {self.n_calls}: submission returned ({len(open_)} unresolved)")
+            raise SubmissionRefused({"role": "user", "extra": {"interrupt_type": "XrayReview"}, "content":
+                f"## Submission returned by X-ray (review {self.xray_reviews} of at most {self.config.xray_max_reviews})\n"
+                "These exceptions crashed a process or escaped your app's code, and the file each arose in has not changed "
+                "since it last happened. The grader's requests would get a 500 or a dropped connection there:\n\n"
+                + "\n".join(f"  {l}" for l in open_) + f"\n\nAbout {left // 60} minutes are left. Fix them, exercise the "
+                "same requests again, then submit again with `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`."})
+        if (self.config.garbage_collector and not self.reminded and (todo := self._untouched())
+                and left > self.config.remind_until_seconds and spent < self.config.airlock_max_cost):
+            self.reminded = True
+            self.events.append({"type": "memory_reminder", "step": self.n_calls, "untouched": len(todo), "of": len(self.routes)})
+            print(f"[memory] step {self.n_calls}: reminder, {len(todo)} of {len(self.routes)} routes untouched")
+            raise SubmissionRefused({"role": "user", "extra": {"interrupt_type": "MemoryReminder"}, "content":
+                "## Before you submit: what is left (memory, shown once)\n"
+                f"Your commands have not exercised {len(todo)} of the {len(self.routes)} routes the task names:\n  "
+                + ", ".join(todo) + f"\n\nAbout {left // 60} minutes are left. Build and try what is missing; if you decide to "
+                "stop anyway, submit again with `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`."})
         if not self.config.airlock:
             return super()._check_for_new_task_or_submit(e)
-        left, why_open = self.seconds_left(), ""
+        why_open = ""
         if self.refusals >= self.config.airlock_max_refusals:
             why_open = f"{self.refusals} refusals used"
         elif left < self.config.airlock_min_seconds_left:
@@ -334,6 +393,18 @@ class MarathonAgent(InteractiveAgent):
             "extra": {"interrupt_type": "Airlock"},
         })
 
+    def _xray_unresolved(self) -> list[str]:
+        """Crashes and escaped exceptions whose source file was not modified after they last happened."""
+        events = []
+        for e in xray_read()[0]:
+            if e["kind"] in ("crash", "escaped"):
+                try:
+                    changed = (Path("/app") / e["origin"].rsplit(":", 1)[0]).stat().st_mtime > e["t"]
+                except OSError:
+                    changed = True
+                events += [] if changed else [e]
+        return xray_lines(events, ("crash", "escaped"), limit=6, stack=True)
+
     def _verify(self) -> tuple[str, str]:
         """(report, refused | passed | inconclusive). Checks left unrun for lack of time never refuse a submission."""
         env = os.environ | {"MSWEA_TOOL_BUDGET": "130", "MSWEA_TASK_FILE": self.config.task_file,
@@ -348,5 +419,6 @@ class MarathonAgent(InteractiveAgent):
 
     def serialize(self, *extra_dicts) -> dict:
         info = {"info": {"marathon": {"garbage_collector": self.config.garbage_collector, "airlock": self.config.airlock,
+                                     "routes_untouched": self._untouched(), "routes": len(self.routes),
                                      "xray": self.config.xray, "events": self.events}}}
         return super().serialize(info, *extra_dicts)
