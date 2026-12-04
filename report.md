@@ -3,6 +3,10 @@
 - Name(s): Rohit Ramesh, Sanjita Chandan Ballapur
 - UNI(s): rr3713, sb5216
 
+> **Final setup for the staff replay: `all` (all four improvements, Oracle as `/spec`), and only `all`.** The repo is
+> committed in this state, so no command is needed; section 4 gives the exact replay steps. The other settings in this
+> report (baseline, single improvements, `m2`, `m2-*`) are experiments only and are not part of the final submission.
+
 We built four improvements.
 - **Oracle** lives in `milestone-3-specs/`.
 - **Airlock, X-ray and the garbage collector** live in the agent:
@@ -587,8 +591,13 @@ where the specification needs a sharper question, without writing an expected an
 
 ## 4. Replay instructions
 
-The final setup is **`all`**: the Oracle spec in `/spec`, with Airlock, X-ray and the garbage collector on. The repo is
-committed in this state (`python3 m3-tools/setting.py status` prints `current setting: all`).
+**Replay the final setup, `all`, and only `all`:** the Oracle spec in `/spec`, with Airlock, X-ray and the garbage
+collector on. The repo is committed in this state, so a fresh clone replays it with no setting command:
+- `/spec` is `milestone-3-specs/` (`README.md`, `oracle/`, `airlock/checks/oracle_relations.sh`).
+- All three GPT 5.6 Luna configs (OpenAI, Bedrock, OpenRouter) set `agent_class: minisweagent.agents.marathon.MarathonAgent`
+  and `garbage_collector: true`, `airlock: true`, `xray: true` between `# SETTING-BEGIN` and `# SETTING-END`.
+- `python3 m3-tools/setting.py status` prints `current setting: all`. If anything was switched,
+  `python3 m3-tools/setting.py all` restores it.
 
 - **Files changed or added:**
   - `mini-swe-agent/src/minisweagent/agents/marathon.py` (new): the agent class with improvements 2–4.
