@@ -1,0 +1,131 @@
+cluster did not fully start
+  import os,sys,json,re,sqlite3,hashlib,secrets,datetime,urllib.parse,cgi,io,html
+/app/server.py:2: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13
+  import os,sys,json,re,sqlite3,hashlib,secrets,datetime,urllib.parse,cgi,io,html
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (0/5 claims held)
+    NOT REACHED [rest] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "returns `200 {messages, next_cursor}` newest-first"
+    NOT REACHED [nodes] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Durable per-channel broadcast frames carry"
+    NOT REACHED [irc] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+NOT REACHED R03 What someone may not read reaches them on no surface at all  (0/5 claims held)
+    NOT REACHED [rest] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Non-members of a private channel get `403` on the pin list."
+    NOT REACHED [listing] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [search] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [replay] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+NOT REACHED R04 A deleted message is gone from every place it was visible, and stays gone  (0/5 claims held)
+    NOT REACHED [rest] WebSocket on :8002 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [nodes] WebSocket on :8002 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [search] WebSocket on :8002 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [thread] WebSocket on :8002 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [ws] WebSocket on :8002 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "sent at the end of a resume's catch-up"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+NOT REACHED R08 Doing it twice equals doing it once  (3/4 claims held)
+    NOT REACHED [dms] POST /api/dms on :8000: no answer (timed out)
+        task (literal): "the same channel id is returned in both directions and on repeated calls"
+VIOLATED R09 Undoing puts things back as they were  (2/4 claims held)
+    NOT REACHED [pins] setup step DELETE /api/messages/1/pin on :8001 returned 404 {"error": "not found"}
+        task (derived): "returns `200 {"unpinned":true}`"
+    VIOLATED [archive] write to the archived channel on :8000 vs 423: 201  !=  423
+        task (literal): "Unarchive restores write access."
+NOT REACHED R10 An edit replaces the old text everywhere and nothing else about the message  (0/4 claims held)
+    NOT REACHED [rest] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Edits set `edited_at`."
+    NOT REACHED [nodes] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R11 Every count equals the length of the list it counts
+NOT REACHED R12 The read position only moves forward, and every view of it agrees  (0/3 claims held)
+    NOT REACHED [rest] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+    NOT REACHED [nodes] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [detail] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Workspace detail embeds the same shape."
+VIOLATED R13 Who is mentioned does not depend on how the sentence is written around it  (0/4 claims held)
+    VIOLATED [rest] mentions of '@o_g9ae0d61' vs mentions of a plain @bob: []  !=  ["1"]
+        task (literal): "(no mid-word matches, no self-mentions, deduped)"
+    VIOLATED [outsiders] mentions when someone outside the workspace is named too: []  !=  ["1"]
+        task (literal): "referencing a user who is not a member of the channel's workspace is excluded"
+    VIOLATED [groups] group mention vs the group members in the channel other than the author: []  !=  ["1"]
+        task (literal): "expands to group members who also belong to the destination channel, excluding the author"
+    VIOLATED [edits] mentions after editing the mention in vs posting it directly: []  !=  ["1"]
+        task (derived): "`mentions` is the list of resolved user ids referenced as `@username`"
+NOT REACHED R14 A permission is the same permission on every node, and a refusal leaves no trace  (0/3 claims held)
+    NOT REACHED [nodes] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "`403` on auth-but-forbidden"
+    NOT REACHED [history] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Empty body → `400`."
+    NOT REACHED [ws] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R15 Every listing tells the same order of events  (0/4 claims held)
+    NOT REACHED [rest] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "returns `200 {messages, next_cursor}` newest-first."
+    NOT REACHED [replies] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "in oldest-first order"
+    NOT REACHED [search] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] WebSocket on :8000 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R16 IRC is another door to the same room: what comes in there is an ordinary message  (0/2 claims held)
+    NOT REACHED [inbound] IRC gateway on :6667: [Errno 111] Connection refused
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+    NOT REACHED [author] IRC gateway on :6667: [Errno 111] Connection refused
+        task (derived): "PASS-authenticated with a workspace bearer token"
+VIOLATED R17 A role is one fact: every node, and every right, follows the latest change  (2/3 claims held)
+    VIOLATED [rights] an admin renaming the workspace on the three nodes (statuses [404, 404, 404]): [false, false, false]  !=  [true, true, true]
+        task (derived): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+NOT REACHED R18 A file is the same bytes from every node and from every message that refers to it  (0/3 claims held)
+    NOT REACHED [meta] uploading a file returned 404 {"error": "not found"}
+        task (derived): "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`."
+    NOT REACHED [bytes] uploading a file returned 404 {"error": "not found"}
+        task (derived): "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header."
+    NOT REACHED [message] uploading a file returned 404 {"error": "not found"}
+        task (derived): "Attaching to a message via `file_ids` on `POST /api/channels/{id}/messages`"
+NOT REACHED R19 Losing one node or Redis changes nothing an observer sees, only how long it takes  (0/3 claims held)
+    NOT REACHED [node] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "The grader `SIGKILL`s one of the three HTTP nodes; the other two must still answer reads/writes, deliver WebSocket frames"
+    NOT REACHED [respawn] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "The killed node must come back without any external action within 60 s"
+    NOT REACHED [redis] WebSocket on :8001 refused a valid token: b'HTTP/1.1 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+VIOLATED R20 The UI shows what the API says, and every node serves the same pinned hooks  (0/2 claims held)
+    VIOLATED [hooks] GET / on :8000 returned 200 and lacks 52 of the 52 pinned data-testid(s) of the initial HTML, e.g. ['auth-form', 'auth-submit', 'auth-toggle', 'workspace-create-form', 'empty-state-create-workspace', 'join-workspace-form']
+        task (literal): "All are present in the initial served HTML except data-dependent items"
+    NOT REACHED [ui] signed in (huddle.token and ?token=), the UI on :8001 showed no channel ([data-channel-id]) within 8 s
+        task (derived): "accepts a `?token=<bearer>` query-string for hydration"
+ORACLE: 16 held, 7 violated, 45 not reached
+
+real	0m8.734s

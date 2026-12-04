@@ -1,4 +1,4 @@
-# The 16 relations
+# The 20 relations
 
 Each relation is checked by `/spec/oracle/oracle.py` with random names and texts. In the citations, **L** means the claim is said literally in the task description, **D** that it is derived from the quoted sentence.
 
@@ -133,3 +133,40 @@ A `PRIVMSG` becomes an ordinary message: in history on another node, with the IR
 
 - L (inbound): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
 - D (author): "PASS-authenticated with a workspace bearer token"
+
+## R17. A role is one fact: every node, and every right, follows the latest change
+
+After the owner promotes a member to admin and demotes them again (each change made on a different node), every node lists
+the same role, and what the user may do (rename the workspace) follows the latest role on every node. A single-use
+invitation, accepted on one node, is gone on the others.
+
+- D (roles): "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+- D (rights): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+- D (invites): "`POST /api/invitations/{code}/accept` consumes one use"
+
+## R18. A file is the same bytes from every node and from every message that refers to it
+
+An uploaded file has the same id, size and name on every node, downloads as the same bytes everywhere, and a message that
+attaches it refers to the same file in history on every node.
+
+- D (meta): "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`."
+- D (bytes): "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header."
+- D (message): "Attaching to a message via `file_ids` on `POST /api/channels/{id}/messages`"
+
+## R19. Losing one node or Redis changes nothing an observer sees, only how long it takes
+
+With one node killed, and then with Redis killed, writes on the remaining nodes succeed, a subscriber on another node
+receives each of them, and the `event_id`s it sees stay dense; the killed node comes back by itself with the earlier
+history. This relation kills processes, so it runs after all the others (alone: `ORACLE_BUDGET=90 oracle.py R19`).
+
+- L (node): "The grader `SIGKILL`s one of the three HTTP nodes; the other two must still answer reads/writes, deliver WebSocket frames"
+- L (respawn): "The killed node must come back without any external action within 60 s"
+- L (redis): "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+
+## R20. The UI shows what the API says, and every node serves the same pinned hooks
+
+Every node serves the initial HTML with the pinned `data-testid` hooks, and a browser opened with `?token=` shows the
+channels the API lists for the user's workspace and the message the API holds.
+
+- L (hooks): "All are present in the initial served HTML except data-dependent items"
+- D (ui): "accepts a `?token=<bearer>` query-string for hydration"

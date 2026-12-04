@@ -1,0 +1,159 @@
+NOT REACHED R01 One account looks the same however it is reached: register, login, me, profile, on any node  (0/2 claims held)
+    NOT REACHED [rest] setup step GET /api/auth/me on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "returns `200 {user}` for the bearer-token holder"
+    NOT REACHED [nodes] setup step GET /api/auth/me on :8001 returned 401 {"error": "unauthorized"}
+        task (literal): "Resource ids are stable across the cluster."
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (0/5 claims held)
+    NOT REACHED [rest] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "returns `200 {messages, next_cursor}` newest-first"
+    NOT REACHED [nodes] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Durable per-channel broadcast frames carry"
+    NOT REACHED [irc] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+NOT REACHED R03 What someone may not read reaches them on no surface at all  (0/5 claims held)
+    NOT REACHED [rest] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Non-members of a private channel get `403` on the pin list."
+    NOT REACHED [listing] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [search] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [replay] WebSocket on :8000 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+NOT REACHED R04 A deleted message is gone from every place it was visible, and stays gone  (0/5 claims held)
+    NOT REACHED [rest] WebSocket on :8002 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [nodes] WebSocket on :8002 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [search] WebSocket on :8002 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [thread] WebSocket on :8002 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [ws] WebSocket on :8002 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] WebSocket on :8001 refused a valid token: b'HTTP/1.0 401 Unauthorized\r\nServer: BaseHTTP/0.6 Python/3.12.'
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] setup step POST /api/messages/1/reactions on :8002 returned 401 {"error": "unauthorized"}
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] setup step POST /api/messages/1/reactions on :8002 returned 401 {"error": "unauthorized"}
+        task (derived): "sent at the end of a resume's catch-up"
+NOT REACHED R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile  (0/4 claims held)
+    NOT REACHED [rest] setup step POST /api/channels/8/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    NOT REACHED [nodes] setup step POST /api/channels/8/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "a cursor issued by one node is valid on the other two, and it is not invalidated by new messages arriving"
+    NOT REACHED [replies] setup step POST /api/channels/8/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+    NOT REACHED [search] setup step POST /api/channels/8/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "every paginated list endpoint accepts `?limit=N&cursor=<string>`"
+NOT REACHED R08 Doing it twice equals doing it once  (0/4 claims held)
+    NOT REACHED [reactions] setup step POST /api/channels/9/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "idempotent per (user, emoji)"
+    NOT REACHED [pins] setup step POST /api/channels/9/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "`POST /api/messages/{id}/pin` is idempotent"
+    NOT REACHED [dms] setup step POST /api/channels/9/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "the same channel id is returned in both directions and on repeated calls"
+    NOT REACHED [leave] setup step POST /api/channels/9/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R09 Undoing puts things back as they were  (0/4 claims held)
+    NOT REACHED [reactions] setup step POST /api/channels/10/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "removes the caller's reaction and returns `200 {reactions}`"
+    NOT REACHED [pins] setup step POST /api/channels/10/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "returns `200 {"unpinned":true}`"
+    NOT REACHED [archive] setup step POST /api/channels/10/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Unarchive restores write access."
+    NOT REACHED [join] setup step POST /api/channels/10/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R10 An edit replaces the old text everywhere and nothing else about the message  (0/4 claims held)
+    NOT REACHED [rest] setup step POST /api/channels/11/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Edits set `edited_at`."
+    NOT REACHED [nodes] setup step POST /api/channels/11/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] setup step POST /api/channels/11/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] setup step POST /api/channels/11/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R11 Every count equals the length of the list it counts  (0/3 claims held)
+    NOT REACHED [replies] setup step POST /api/channels/12/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "`{id, channel_id, author_id, author, body, parent_id, reply_count, created_at, edited_at, files, reactions, mentions}`"
+    NOT REACHED [reactions] setup step POST /api/channels/12/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "`reactions` is `[{emoji, count, user_ids}]`."
+    NOT REACHED [members] setup step POST /api/channels/12/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "listing every workspace member with their role"
+NOT REACHED R12 The read position only moves forward, and every view of it agrees  (0/3 claims held)
+    NOT REACHED [rest] setup step POST /api/channels/13/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+    NOT REACHED [nodes] setup step POST /api/channels/13/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [detail] setup step POST /api/channels/13/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Workspace detail embeds the same shape."
+NOT REACHED R13 Who is mentioned does not depend on how the sentence is written around it  (0/4 claims held)
+    NOT REACHED [rest] setup step POST /api/channels/14/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "(no mid-word matches, no self-mentions, deduped)"
+    NOT REACHED [outsiders] setup step POST /api/channels/14/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "referencing a user who is not a member of the channel's workspace is excluded"
+    NOT REACHED [groups] setup step POST /api/channels/14/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "expands to group members who also belong to the destination channel, excluding the author"
+    NOT REACHED [edits] setup step POST /api/channels/14/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "`mentions` is the list of resolved user ids referenced as `@username`"
+NOT REACHED R14 A permission is the same permission on every node, and a refusal leaves no trace  (0/3 claims held)
+    NOT REACHED [nodes] setup step POST /api/channels/15/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "`403` on auth-but-forbidden"
+    NOT REACHED [history] setup step POST /api/channels/15/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "Empty body → `400`."
+    NOT REACHED [ws] setup step POST /api/channels/15/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R15 Every listing tells the same order of events  (0/4 claims held)
+    NOT REACHED [rest] setup step POST /api/channels/16/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "returns `200 {messages, next_cursor}` newest-first."
+    NOT REACHED [replies] setup step POST /api/channels/16/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "in oldest-first order"
+    NOT REACHED [search] setup step POST /api/channels/16/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] setup step POST /api/channels/16/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R16 IRC is another door to the same room: what comes in there is an ordinary message  (0/2 claims held)
+    NOT REACHED [inbound] setup step POST /api/channels/17/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+    NOT REACHED [author] setup step POST /api/channels/17/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "PASS-authenticated with a workspace bearer token"
+NOT REACHED R17 A role is one fact: every node, and every right, follows the latest change  (0/3 claims held)
+    NOT REACHED [roles] setup step POST /api/channels/18/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+    NOT REACHED [rights] setup step POST /api/channels/18/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+    NOT REACHED [invites] setup step POST /api/channels/18/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "`POST /api/invitations/{code}/accept` consumes one use"
+NOT REACHED R18 A file is the same bytes from every node and from every message that refers to it  (0/3 claims held)
+    NOT REACHED [meta] setup step POST /api/channels/19/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`."
+    NOT REACHED [bytes] setup step POST /api/channels/19/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header."
+    NOT REACHED [message] setup step POST /api/channels/19/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "Attaching to a message via `file_ids` on `POST /api/channels/{id}/messages`"
+NOT REACHED R19 Losing one node or Redis changes nothing an observer sees, only how long it takes  (0/3 claims held)
+    NOT REACHED [node] setup step POST /api/channels/21/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "The grader `SIGKILL`s one of the three HTTP nodes; the other two must still answer reads/writes, deliver WebSocket frames"
+    NOT REACHED [respawn] setup step POST /api/channels/21/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "The killed node must come back without any external action within 60 s"
+    NOT REACHED [redis] setup step POST /api/channels/21/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+NOT REACHED R20 The UI shows what the API says, and every node serves the same pinned hooks  (0/2 claims held)
+    NOT REACHED [hooks] setup step POST /api/channels/20/join on :8000 returned 401 {"error": "unauthorized"}
+        task (literal): "All are present in the initial served HTML except data-dependent items"
+    NOT REACHED [ui] setup step POST /api/channels/20/join on :8000 returned 401 {"error": "unauthorized"}
+        task (derived): "accepts a `?token=<bearer>` query-string for hydration"
+ORACLE: 0 held, 0 violated, 68 not reached
+
+real	0m0.328s

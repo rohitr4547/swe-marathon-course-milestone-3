@@ -1,0 +1,4 @@
+setting=oracle
+platform=bedrock
+repeat=10
+agent_config_sha256=338c816fb0e1

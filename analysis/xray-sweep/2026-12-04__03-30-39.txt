@@ -1,0 +1,5 @@
+=== tasks/slack-clone-course/jobs/2026-12-04__03-30-39/final_task__A7azesU/artifacts/app
+ORACLE: 49 held, 5 violated, 3 not reached
+events logged: 38
+  JSONDecodeError: Expecting value: line 1 column 1 (char 0) at server.py:11 in load() x4; swallowed by `except:d={'users':{},'tokens':{},'workspaces':{},'channels':{},'messages':{},'ev` at server.py:12
+  JSONDecodeError: Expecting value: line 1 column 1 (char 0) at server.py:50 in save() x2; swallowed by `except Exception: cur={}` at server.py:51

@@ -15,4 +15,4 @@ docker exec "$NAME" bash -c '[ -e /opt/test-venv ] || ln -s /opt/venv /opt/test-
 if [ -n "$PATCH" ]; then docker exec -i "$NAME" bash -s < "$PATCH" || { echo "PATCH DID NOT APPLY"; exit 3; }; fi
 docker exec -d "$NAME" bash -c 'cd /app && bash /app/start.sh >/tmp/start.log 2>&1'
 docker exec "$NAME" bash -c 'for i in $(seq 40); do ok=0; for p in 8000 8001 8002; do curl -s -m1 -o /dev/null -w "%{http_code}" http://127.0.0.1:$p/api/health | grep -q 200 && ok=$((ok+1)); done; [ $ok = 3 ] && (echo > /dev/tcp/127.0.0.1/6667) 2>/dev/null && exit 0; sleep 0.5; done; echo "cluster did not fully start"; tail -3 /tmp/start.log'
-for i in $(seq "${REPEATS:-1}"); do B="${ORACLE_BUDGET:-25}"; docker exec -e ORACLE_BUDGET="$B" "$NAME" bash -c "cd /tmp && time timeout $((B + 15)) python3 -B /oracle/contract_audit.py" 2>&1 | grep -vE '^(user|sys)'; done
+for i in $(seq "${REPEATS:-1}"); do B="${ORACLE_BUDGET:-285}"; docker exec -e ORACLE_BUDGET="$B" "$NAME" bash -c "cd /tmp && time timeout $((B + 15)) python3 -B /oracle/contract_audit.py" 2>&1 | grep -vE '^(user|sys)'; done

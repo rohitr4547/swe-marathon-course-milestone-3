@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-04__04-27-21/final_task__oX2ZYaE/artifacts/app
+ORACLE: 45 held, 8 violated, 4 not reached
+events logged: 20
+  none of these kinds recorded (18 other event(s): `xray --all`). Only Python processes started after the run began are watched; `xray --clear` empties the record, e.g. after a fix

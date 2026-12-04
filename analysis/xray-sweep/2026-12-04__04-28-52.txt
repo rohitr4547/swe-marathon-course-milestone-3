@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-04__04-28-52/final_task__UabxhJK/artifacts/app
+ORACLE: 54 held, 2 violated, 1 not reached
+events logged: 7
+  OperationalError: no such table: messages at irc.py:81 in relay() x10; swallowed by `except Exception: pass` at irc.py:88

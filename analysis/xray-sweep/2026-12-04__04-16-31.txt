@@ -1,0 +1,6 @@
+=== tasks/slack-clone-course/jobs/2026-12-04__04-16-31/final_task__mDtMNz6/artifacts/app
+ORACLE: 44 held, 4 violated, 9 not reached
+events logged: 42
+  IntegrityError: UNIQUE constraint failed: events.channel_id, events.event_id at server.py:196 in do_POST() x4; not caught by your code: it reached socketserver.py:693 (an HTTP server turns this into a 500 or a dropped connection)
+  OSError: [Errno 98] Address already in use at server.py:282 in <module>() x3; crashed the process (/app/server.py)
+  OSError: [Errno 98] Address already in use at irc.py:93 in main(); crashed the process (/app/irc.py)

@@ -1,0 +1,37 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+VIOLATED R02 One message is the same message on every surface it can be seen on  (4/5 claims held)
+    VIOLATED [search] search on :8000 for the exact word in the body does not find message m_818eadd26993c39d
+        task (derived): "newest-first, matching the caller's accessible channels."
+HELD R03 What someone may not read reaches them on no surface at all
+VIOLATED R04 A deleted message is gone from every place it was visible, and stays gone  (2/5 claims held)
+    VIOLATED [search] search on :8000 after the delete contains 'gonef30fab312'
+        task (derived): "Deleted messages disappear from listings"
+    VIOLATED [thread] replies after the delete contains 'rgonefb8562913'
+        task (derived): "Deleted messages disappear from listings"
+    VIOLATED [ws] no message.deleted frame for a message deleted on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] no `subscribed` frame for channel c_e1f1e28cafdb11e0 on :8000
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] no `subscribed` frame for channel c_e1f1e28cafdb11e0 on :8000
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] no `subscribed` frame for channel c_e1f1e28cafdb11e0 on :8000
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] resume on :8001 ended with None
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] resume on :8001 ended with None
+        task (derived): "sent at the end of a resume's catch-up"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+HELD R12 The read position only moves forward, and every view of it agrees
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+ORACLE: 48 held, 4 violated, 5 not reached
+
+real	0m8.784s

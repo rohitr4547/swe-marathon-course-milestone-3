@@ -13,7 +13,7 @@ for app in "$@"; do
   docker exec "$C" bash -c 'cd /app; [ ! -f requirements.txt ] || pip install -q -r requirements.txt >/dev/null 2>&1
     export PYTHONPATH=/opt/mswea-xray XRAY_LOG=/tmp/xray/events.jsonl; mkdir -p /tmp/xray; : > $XRAY_LOG
     [ -f start.sh ] && (nohup bash start.sh >/tmp/app.log 2>&1 &); sleep 6
-    (unset PYTHONPATH; cd /tmp && timeout 60 python3 -B /or/oracle.py | grep ^ORACLE)
+    (unset PYTHONPATH; cd /tmp && timeout 60 python3 -B /or/oracle.py R01 R02 R03 R04 R05 R06 R07 R08 R09 R10 R11 R12 R13 R14 R15 R16 | grep ^ORACLE)
     echo "events logged: $(wc -l < $XRAY_LOG)"; /opt/venv/bin/python3 /opt/t/marathon_tools.py xray | sed -n "2,40p" | grep -v "app frames" | cut -c1-260'
   docker rm -f "$C" >/dev/null
 done

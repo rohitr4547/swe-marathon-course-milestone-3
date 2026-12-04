@@ -1,0 +1,29 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+HELD R03 What someone may not read reaches them on no surface at all
+VIOLATED R04 A deleted message is gone from every place it was visible, and stays gone  (4/5 claims held)
+    VIOLATED [ws] no message.deleted frame for a message deleted on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R05 All writers share one gap-free sequence, and every observer sees the same one
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+NOT REACHED R09 Undoing puts things back as they were  (3/4 claims held)
+    NOT REACHED [reactions] setup step DELETE /api/messages/19/reactions/%F0%9F%91%80 on :8002 returned 403 {}
+        task (derived): "removes the caller's reaction and returns `200 {reactions}`"
+VIOLATED R10 An edit replaces the old text everywhere and nothing else about the message  (3/4 claims held)
+    VIOLATED [ws] no message.updated frame for an edit made on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R11 Every count equals the length of the list it counts
+HELD R12 The read position only moves forward, and every view of it agrees
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+HELD R17 A role is one fact: every node, and every right, follows the latest change
+HELD R18 A file is the same bytes from every node and from every message that refers to it
+HELD R19 Losing one node or Redis changes nothing an observer sees, only how long it takes
+HELD R20 The UI shows what the API says, and every node serves the same pinned hooks
+ORACLE: 65 held, 2 violated, 1 not reached
+
+real	0m12.261s

@@ -1,0 +1,51 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (4/5 claims held)
+    NOT REACHED [irc] IRC registration got no 001: []
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+HELD R03 What someone may not read reaches them on no surface at all
+HELD R04 A deleted message is gone from every place it was visible, and stays gone
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (2/3 claims held)
+    NOT REACHED [irc] IRC registration got no 001: []
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+VIOLATED R12 The read position only moves forward, and every view of it agrees  (2/3 claims held)
+    VIOLATED [detail] workspace detail vs GET read: {"last_read_event_id": 4, "unread_count": 2, "mention_count": 2}  !=  {"last_read_event_id": 4, "unread_count": 2, "mention_count": 0}
+        task (literal): "Workspace detail embeds the same shape."
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+NOT REACHED R16 IRC is another door to the same room: what comes in there is an ordinary message  (0/2 claims held)
+    NOT REACHED [inbound] IRC registration got no 001: []
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+    NOT REACHED [author] IRC registration got no 001: []
+        task (derived): "PASS-authenticated with a workspace bearer token"
+NOT REACHED R17 A role is one fact: every node, and every right, follows the latest change  (0/3 claims held)
+    NOT REACHED [roles] setup step PATCH /api/workspaces/w-ea20eb854/members/e73ec57ea4ff4db88793ce30c6392e7d on :8001 returned 404 {}
+        task (derived): "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+    NOT REACHED [rights] the role changes did not go through
+        task (derived): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+    NOT REACHED [invites] setup step POST /api/workspaces/w-ea20eb854/invitations on :8000 returned 404 {}
+        task (derived): "`POST /api/invitations/{code}/accept` consumes one use"
+NOT REACHED R18 A file is the same bytes from every node and from every message that refers to it  (0/3 claims held)
+    NOT REACHED [meta] uploading a file returned 404 {}
+        task (derived): "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`."
+    NOT REACHED [bytes] uploading a file returned 404 {}
+        task (derived): "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header."
+    NOT REACHED [message] uploading a file returned 404 {}
+        task (derived): "Attaching to a message via `file_ids` on `POST /api/channels/{id}/messages`"
+VIOLATED R19 Losing one node or Redis changes nothing an observer sees, only how long it takes  (1/3 claims held)
+    VIOLATED [respawn] :8002 did not come back within 60 s of being killed
+        task (literal): "The killed node must come back without any external action within 60 s"
+    NOT REACHED [redis] no Redis listening on 6379
+        task (literal): "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+VIOLATED R20 The UI shows what the API says, and every node serves the same pinned hooks  (1/2 claims held)
+    VIOLATED [hooks] GET / on :8000 returned 200 and lacks 2 of the 52 pinned data-testid(s) of the initial HTML, e.g. ['workspace-create-form', 'settings-pane-general']
+        task (literal): "All are present in the initial served HTML except data-dependent items"
+ORACLE: 54 held, 3 violated, 11 not reached
+
+real	1m18.124s

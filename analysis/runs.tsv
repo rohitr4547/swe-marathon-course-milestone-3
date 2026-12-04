@@ -54,3 +54,33 @@ m2-xray	3	openrouter	2026-12-03__22-50-22	0.006	1	degenerate: the model's first 
 m2-xray	4	openrouter	2026-12-03__22-53-38	0.013	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
 m2-xray	5	openrouter	2026-12-03__22-56-52	2.597	1
 baseline	6	bedrock	2026-12-04__01-24-14	0.056	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built (on Bedrock: first replies are not an OpenRouter artefact)
+all	15	bedrock	2026-12-04__02-28-16	2.216	1
+all	16	bedrock	2026-12-04__02-29-46	3.004	1
+all	17	bedrock	2026-12-04__02-31-16	2.666	1
+oracle	7	bedrock	2026-12-04__02-48-11	0.022	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+oracle	6	bedrock	2026-12-04__02-46-39	0.812	1
+airlock	13	bedrock	2026-12-04__02-58-39	0.704	1
+airlock	14	bedrock	2026-12-04__03-00-09	0.678	1
+baseline	7	bedrock	2026-12-04__03-07-06	0.175	1
+baseline	8	bedrock	2026-12-04__03-08-37	0.763	1
+memory	3	bedrock	2026-12-04__03-15-01	1.481	1
+memory	4	bedrock	2026-12-04__03-16-33	1.303	1
+xray	3	bedrock	2026-12-04__03-25-11	0.029	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+xray	4	bedrock	2026-12-04__03-26-42	0.047	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+oracle	8	bedrock	2026-12-04__03-30-39	2.253	1
+all	18	bedrock	2026-12-04__03-40-44	2.433	1
+all	19	bedrock	2026-12-04__03-42-15	3.006	1
+xray	5	bedrock	2026-12-04__03-56-28	0.012	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+xray	6	bedrock	2026-12-04__03-59-11	0.486	1
+xray	7	bedrock	2026-12-04__04-05-05	0.013	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+xray	8	bedrock	2026-12-04__04-06-52	0.294	1	no requirements.txt in /app (stdlib only); M2 checks scored on a copy with an empty one
+baseline	9	bedrock	2026-12-04__04-11-33	0.506	1
+baseline	10	bedrock	2026-12-04__04-13-05	0.049	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+oracle	10	bedrock	2026-12-04__04-18-02	0.012	1	degenerate: the model's first reply imagined a whole session and submitted; nothing was built
+oracle	9	bedrock	2026-12-04__04-16-31	2.156	1
+all	20	bedrock	2026-12-04__04-27-21	2.259	1
+all	21	bedrock	2026-12-04__04-28-52	2.233	1
+airlock	15	bedrock	2026-12-04__04-41-07	1.14	1
+airlock	16	bedrock	2026-12-04__04-42-37	0.664	1
+memory	5	bedrock	2026-12-04__04-51-42	0.486	1	no requirements.txt in /app (stdlib only); M2 checks scored on a copy with an empty one
+memory	6	bedrock	2026-12-04__04-53-12	0.711	1

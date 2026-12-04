@@ -1,0 +1,115 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+NOT REACHED R02 One message is the same message on every surface it can be seen on  (0/5 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 2 on :8001
+        task (derived): "returns `200 {messages, next_cursor}` newest-first"
+    NOT REACHED [nodes] no `subscribed` frame for channel 2 on :8001
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] no `subscribed` frame for channel 2 on :8001
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] no `subscribed` frame for channel 2 on :8001
+        task (literal): "Durable per-channel broadcast frames carry"
+    NOT REACHED [irc] no `subscribed` frame for channel 2 on :8001
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+NOT REACHED R03 What someone may not read reaches them on no surface at all  (0/5 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 7 on :8001
+        task (derived): "Non-members of a private channel get `403` on the pin list."
+    NOT REACHED [listing] no `subscribed` frame for channel 7 on :8001
+        task (literal): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [search] no `subscribed` frame for channel 7 on :8001
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] no `subscribed` frame for channel 7 on :8001
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+    NOT REACHED [replay] no `subscribed` frame for channel 7 on :8001
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+NOT REACHED R04 A deleted message is gone from every place it was visible, and stays gone  (0/5 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 3 on :8002
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [nodes] no `subscribed` frame for channel 3 on :8002
+        task (literal): "Deleted messages disappear from listings"
+    NOT REACHED [search] no `subscribed` frame for channel 3 on :8002
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [thread] no `subscribed` frame for channel 3 on :8002
+        task (derived): "Deleted messages disappear from listings"
+    NOT REACHED [ws] no `subscribed` frame for channel 3 on :8002
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] no `subscribed` frame for channel 12 on :8000
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] no `subscribed` frame for channel 12 on :8000
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] no `subscribed` frame for channel 12 on :8000
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] no `subscribed` frame for channel 5 on :8000
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] no `subscribed` frame for channel 5 on :8000
+        task (derived): "sent at the end of a resume's catch-up"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+NOT REACHED R10 An edit replaces the old text everywhere and nothing else about the message  (0/4 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 9 on :8001
+        task (literal): "Edits set `edited_at`."
+    NOT REACHED [nodes] no `subscribed` frame for channel 9 on :8001
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] no `subscribed` frame for channel 9 on :8001
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] no `subscribed` frame for channel 9 on :8001
+        task (literal): "Durable per-channel broadcast frames carry"
+HELD R11 Every count equals the length of the list it counts
+NOT REACHED R12 The read position only moves forward, and every view of it agrees  (0/3 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 15 on :8000
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+    NOT REACHED [nodes] no `subscribed` frame for channel 15 on :8000
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [detail] no `subscribed` frame for channel 15 on :8000
+        task (literal): "Workspace detail embeds the same shape."
+NOT REACHED R13 Who is mentioned does not depend on how the sentence is written around it  (3/4 claims held)
+    NOT REACHED [groups] setup step POST /api/workspaces/w-d10d4f227/groups on :8000 returned 404 {}
+        task (literal): "expands to group members who also belong to the destination channel, excluding the author"
+NOT REACHED R14 A permission is the same permission on every node, and a refusal leaves no trace  (0/3 claims held)
+    NOT REACHED [nodes] no `subscribed` frame for channel 19 on :8000
+        task (derived): "`403` on auth-but-forbidden"
+    NOT REACHED [history] no `subscribed` frame for channel 19 on :8000
+        task (derived): "Empty body → `400`."
+    NOT REACHED [ws] no `subscribed` frame for channel 19 on :8000
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R15 Every listing tells the same order of events  (0/4 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 22 on :8000
+        task (literal): "returns `200 {messages, next_cursor}` newest-first."
+    NOT REACHED [replies] no `subscribed` frame for channel 22 on :8000
+        task (literal): "in oldest-first order"
+    NOT REACHED [search] no `subscribed` frame for channel 22 on :8000
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] no `subscribed` frame for channel 22 on :8000
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+NOT REACHED R17 A role is one fact: every node, and every right, follows the latest change  (0/3 claims held)
+    NOT REACHED [roles] setup step PATCH /api/workspaces/w-dd9feca40/members/2 on :8001 returned 404 {}
+        task (derived): "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+    NOT REACHED [rights] the role changes did not go through
+        task (derived): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+    NOT REACHED [invites] setup step POST /api/workspaces/w-dd9feca40/invitations on :8000 returned 404 {}
+        task (derived): "`POST /api/invitations/{code}/accept` consumes one use"
+NOT REACHED R18 A file is the same bytes from every node and from every message that refers to it  (0/3 claims held)
+    NOT REACHED [meta] POST /api/files on :8002: no answer (Remote end closed connection without response)
+        task (derived): "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`."
+    NOT REACHED [bytes] POST /api/files on :8002: no answer (Remote end closed connection without response)
+        task (derived): "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header."
+    NOT REACHED [message] POST /api/files on :8002: no answer (Remote end closed connection without response)
+        task (derived): "Attaching to a message via `file_ids` on `POST /api/channels/{id}/messages`"
+NOT REACHED R19 Losing one node or Redis changes nothing an observer sees, only how long it takes  (0/3 claims held)
+    NOT REACHED [node] no `subscribed` frame for channel 28 on :8001
+        task (literal): "The grader `SIGKILL`s one of the three HTTP nodes; the other two must still answer reads/writes, deliver WebSocket frames"
+    NOT REACHED [respawn] no `subscribed` frame for channel 28 on :8001
+        task (literal): "The killed node must come back without any external action within 60 s"
+    NOT REACHED [redis] no `subscribed` frame for channel 28 on :8001
+        task (literal): "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+VIOLATED R20 The UI shows what the API says, and every node serves the same pinned hooks  (0/2 claims held)
+    VIOLATED [hooks] GET / on :8000 returned 200 and lacks 52 of the 52 pinned data-testid(s) of the initial HTML, e.g. ['auth-form', 'auth-submit', 'auth-toggle', 'workspace-create-form', 'empty-state-create-workspace', 'join-workspace-form']
+        task (literal): "All are present in the initial served HTML except data-dependent items"
+    NOT REACHED [ui] signed in (huddle.token and ?token=), the UI on :8001 showed no channel ([data-channel-id]) within 8 s
+        task (derived): "accepts a `?token=<bearer>` query-string for hydration"
+ORACLE: 22 held, 1 violated, 45 not reached
+
+real	0m9.171s

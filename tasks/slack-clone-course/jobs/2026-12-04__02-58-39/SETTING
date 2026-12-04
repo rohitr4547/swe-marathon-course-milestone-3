@@ -1,0 +1,4 @@
+setting=airlock
+platform=bedrock
+repeat=13
+agent_config_sha256=eca1ff162fa8

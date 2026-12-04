@@ -1,0 +1,5 @@
+=== tasks/slack-clone-course/jobs/2026-12-04__03-40-44/final_task__xn77rHE/artifacts/app
+ORACLE: 56 held, 1 violated, 0 not reached
+events logged: 35
+  OSError: [Errno 98] Address already in use at redis_stub.py:8 in <module>() x9; crashed the process (/app/redis_stub.py)
+  OperationalError: no such table: events at server.py:32 in q() x3; swallowed by `except Exception: pass` at server.py:151

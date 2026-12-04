@@ -1,0 +1,47 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+VIOLATED R02 One message is the same message on every surface it can be seen on  (4/5 claims held)
+    VIOLATED [irc] the message never reached an IRC client in the channel
+        task (literal): "Messages posted via the web fan out to IRC clients as"
+NOT REACHED R03 What someone may not read reaches them on no surface at all  (4/5 claims held)
+    NOT REACHED [ws] not even the owner's subscription received the message, so silence proves nothing
+        task (derived): "Private channels the caller is not a member of are omitted unless explicitly requested."
+VIOLATED R04 A deleted message is gone from every place it was visible, and stays gone  (4/5 claims held)
+    VIOLATED [ws] no message.deleted frame for a message deleted on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] POST /api/channels/2/messages on :8000: no answer (Remote end closed connection without response)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] POST /api/channels/2/messages on :8000: no answer (Remote end closed connection without response)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] POST /api/channels/2/messages on :8000: no answer (Remote end closed connection without response)
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+NOT REACHED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (0/2 claims held)
+    NOT REACHED [ws] the live subscriber did not see the last message
+        task (literal): "replay correctly after reconnecting to a different node"
+    NOT REACHED [tail] the live subscriber did not see the last message
+        task (derived): "sent at the end of a resume's catch-up"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+VIOLATED R12 The read position only moves forward, and every view of it agrees  (2/3 claims held)
+    VIOLATED [rest] position and unread after reading all but two: [2, 0]  !=  [2, 2]
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+NOT REACHED R14 A permission is the same permission on every node, and a refusal leaves no trace  (2/3 claims held)
+    NOT REACHED [ws] no event for the next message
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+HELD R17 A role is one fact: every node, and every right, follows the latest change
+HELD R18 A file is the same bytes from every node and from every message that refers to it
+VIOLATED R19 Losing one node or Redis changes nothing an observer sees, only how long it takes  (1/3 claims held)
+    VIOLATED [node] messages a subscriber on :8001 received while :8002 was down: []  !=  ["93", "94", "95", "96"]
+        task (literal): "The grader `SIGKILL`s one of the three HTTP nodes; the other two must still answer reads/writes, deliver WebSocket frames"
+    NOT REACHED [redis] no Redis listening on 6379
+        task (literal): "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+HELD R20 The UI shows what the API says, and every node serves the same pinned hooks
+ORACLE: 56 held, 4 violated, 8 not reached
+
+real	0m7.715s

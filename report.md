@@ -14,24 +14,39 @@ Each of the three agent improvements is switched on by one flag in the agent con
 identical, character for character, to the course prompt (checked by `analysis/prompt_check.py`). No improvement calls a
 model or an outside service, and none contains app code.
 
-All scores below come from our milestone 2 checks for components A to E (185 checks). They were re-run on each final app
-in a fresh container, with empty data, starting only `start.sh`. "Oracle held" is the number of Oracle's 57 claims that
-held on the final app, run the same way. Neither was visible to the agent, except where a setting gives it Oracle.
+Every final app was scored in a fresh container, with empty data, starting only `start.sh`, on: our milestone 2 checks
+(185); the other partner's milestone 2 checks (181), which no agent saw; a literal contract audit (50 probes, evaluation
+only); and Oracle (57 claims in v1, 68 in v6). Section 3 explains which measure is fair for which setting. The final
+comparison uses the v6 code on Amazon Bedrock for every setting; earlier OpenRouter results are kept and reported
+separately.
 
 ## 1. Implementation
 
 ### Improvement 1: Oracle (a new way to write specs)
 
-- **What it is:** a spec made of 16 *relations* instead of requirements with expected answers.
+- **What it is:** a spec made of 20 *relations* instead of requirements with expected answers (16 in v1; v6 added R17–R20).
   - A relation ties several views of the system together and must hold for any data. Two examples: "what someone may not
     read reaches them on no surface at all", and "reconnecting anywhere replays exactly what staying connected would have
     shown".
-  - The relations make 57 claims, one per surface (REST, each node, search, WebSocket, replay, threads, IRC).
+  - The relations make 68 claims (57 in v1), one per surface (REST, each node, search, WebSocket, replay, threads, IRC,
+    roles, files, outages, UI).
+  - **v6 added four relations for the areas nothing covered**, still without expected answers:
+    - **R17 (component A):** a role is one fact. After a promotion and a demotion made on different nodes, every node
+      lists the same role, the right to rename the workspace follows the latest role on every node, and a single-use
+      invitation accepted on one node is gone on the others.
+    - **R18 (C):** a file is the same bytes from every node and from every message that refers to it.
+    - **R19 (D):** losing one node, then Redis, changes nothing an observer sees: writes on the other nodes succeed, a
+      subscriber elsewhere receives each one with dense `event_id`s, and the killed node comes back by itself. It kills
+      processes, so it runs after all other relations.
+    - **R20 (E):** every node serves the pinned `data-testid` hooks of the initial HTML, and a browser (Playwright) opened
+      with the user's token shows the channels and the message the API holds.
+    - The README now also asks the agent to build `start.sh` as a supervisor and a minimal UI with the pinned hooks first,
+      because R19 and R20 test them on every Oracle run.
   - Source: `tasks/slack-clone-course/student-files/m3-tools/oracle-spec/`.
   - It consists of:
     - `README.md`: how to use the relations while designing and building.
-    - `oracle/relations.md`: the relations, each with the sentence of the task it rests on, marked literal (35 claims) or
-      derived (22).
+    - `oracle/relations.md`: the relations, each with the sentence of the task it rests on, marked literal (39 claims) or
+      derived (29).
     - `oracle/oracle.py` and `oracle/wire.py`: build a random situation for each relation, look at it from several sides
       and compare. Each claim ends with one of three verdicts:
       - **held**;
@@ -49,6 +64,10 @@ held on the final app, run the same way. Neither was visible to the agent, excep
     - All 35 mutants are caught.
     - Oracle gives the same verdicts in 15 of 15 repeats on correct apps.
     - We wrote the mutants ourselves for one app, so this does not estimate how many real faults Oracle catches.
+    - **v6 relations:** all 68 claims held in 3 of 3 runs on a saved app that passes all 185 milestone 2 checks (under 5 s
+      each); five new mutants of that app (`analysis/oracle-mutants-v6/`: nodes not supervised, a missing hook, a role
+      written by one node only, an invitation never used up, a truncated download) are each caught by exactly the
+      relation aimed at them, while the other relations still hold.
 - **Why it is new:**
   - Our milestone 1 and 2 checks each tested one rule in one place, with the expected answer written in the check, so a
     rule could hold where it was tested and be broken elsewhere.
@@ -71,13 +90,16 @@ held on the final app, run the same way. Neither was visible to the agent, excep
        `-wal`/`-shm`/`-journal` files) and starts only `bash /app/start.sh`. It requires every earlier port to come back,
        and `requirements.txt` to list every third-party import.
     3. **Rerun.** It reruns every check on the fresh app, plus any checks the spec registers in `/spec/airlock/checks/`.
-    4. **Hidden-failure bar.** While the checks run, the X-ray watcher (improvement 4) records any crash, or any exception
-       that escaped `/app` code. Either one refuses the submission, and the failure is printed under the check that
-       triggered it.
+    4. **Hidden-failure bar (only with X-ray on).** While the checks run, the X-ray watcher (improvement 4) records any
+       crash, or any exception that escaped `/app` code. Either one refuses the submission, and the failure is printed
+       under the check that triggered it.
     5. **Task ledger.**
-       - The gate lists the task's `###` sections (22) with no knowledge of what they mean.
+       - The gate lists the task's feature sections: each `###` section of a `##` part that names a route (17; the agent
+         instructions are left out), read generically from the task text.
        - Every section must be either covered by a passing, non-vacuous check that names it (`# covers: S7`, at most two
-         sections per check), or marked in `/tmp/airlock/ledger.md`.
+         sections per check) **and calls a route that section names** (v6; a section without routes needs a request to a
+         task route other than health, a WebSocket URL or the IRC port), or marked in `/tmp/airlock/ledger.md`.
+       - When the spec registers checks and all of them pass on the clean app, they stand in for the ledger (v6).
        - A mark of `not built` is accepted only in the last 15 minutes or once $2 is spent.
        - At most a third of the sections may be marked `not applicable`.
   - **Enforcement:**
@@ -86,17 +108,25 @@ held on the final app, run the same way. Neither was visible to the agent, excep
     - The gate refuses at most five times. A refusal that only asks the agent to keep building while budget remains does
       not count toward the five.
     - It never refuses with under 7 minutes left or after $2.20 is spent, so a refusal always leaves budget to act on.
+    - v6 fixed its clock: time left is now counted from the agent's own start. v5 used the container's uptime, which also
+      counts the harness's setup before the agent starts, so time-based rules fired early.
   - **Tests:** all run without a model.
-    - `analysis/airlock_selftest.sh`: 44 scenarios on fixture apps.
-    - `analysis/agent_selftest.sh`, plus `agent_combos.py` and `agent_keepbuilding.py`: 23, 45 and 5 checks of the real
-      agent driven by scripted replies.
+    - `analysis/airlock_selftest.sh`: 45 scenarios on fixture apps (v6 adds coverage earned through routes and the spec
+      standing in for the ledger).
+    - `analysis/agent_selftest.sh`, plus `agent_combos.py`, `agent_keepbuilding.py` and `agent_v6_selftest.py`: 23, 45, 5
+      and 10 checks of the real agent driven by scripted replies.
 - **Versions:**
   - **v1 and v2 (superseded):** carried rules of their own about the task (status codes, object fields), so the gate was
     really a hidden spec.
   - **v3:** replaced them with the content-free design above, requiring at least five distinct checks.
   - **v4:** replaced the count with the task ledger and added the hidden-failure bar. Agents covered 7–10 sections and
     marked the rest `not built` with 18–43 minutes left.
-  - **v5 (final):** added the two-section cap and the budget rule for `not built`.
+  - **v5:** added the two-section cap and the budget rule for `not built`. In the v5 runs agents gamed the tags: a health
+    ping and a grep "covered" Performance, and 26 of 53 claimed sections sat in components scoring under 25%.
+  - **v6 (final):** coverage is earned by calling the section's routes; the ledger lists only feature sections; passing
+    spec-registered checks stand in for it; the hidden-failure bar moved to the X-ray setting. We also tried a vacuity
+    screen with a fake server that answers only a health check and dropped it: it made the Health section impossible to
+    cover, and route-earned coverage already rejects health pings for other sections.
   - Runs of superseded versions are kept and marked in the run table.
 - **Why it is new:**
   - In milestone 2 the spec could only *ask* the agent to run checks before submitting, and `ready.sh` could be ignored.
@@ -120,6 +150,12 @@ held on the final app, run the same way. Neither was visible to the agent, excep
     not run.
   - *Compaction:* if a request still exceeds about 45k tokens, the oldest turns are replaced by a state-of-work note built
     from the container: time left, ports, files, the latest check results, earlier commands and the agent's notes file.
+  - *Progress ledger (v6):* memory also keeps track of what is left. It reads the routes the task names (`METHOD /path`,
+    49 distinct paths) and marks each one exercised when a command, its output or a script it ran names it. Every 10 steps
+    a `[memory] progress` note lists the routes not exercised yet, the state-of-work note carries the same list, and the
+    first time the agent submits with routes left and more than 15 minutes to spare, the list is shown to it once before
+    the submission goes through. This is the README's definition of memory ("what it has done and what is left"), and it
+    also addresses why v5 could not show the GC's value: memory-only agents stopped after 70–79 steps.
 - **Why it is new:**
   - In milestones 0 to 2 the agent re-sent its whole history at every step.
   - Here, messages are removed because they are no longer true or needed, not because they are old or dissimilar.
@@ -136,11 +172,21 @@ held on the final app, run the same way. Neither was visible to the agent, excep
     - an exception that *escaped* the app's code (an HTTP server turns it into a 500 or a dropped connection);
     - an exception *swallowed* by a broad `except`;
     - an exception handled on purpose, including 4xx responses.
-  - After any command that produced a crash, an escaped exception or a swallowed one, a short `[x-ray]` note is added to
-    the command's output. The `xray` command lists them with their app frames.
+  - After any command that produced a crash or an escaped exception, an `[x-ray]` note is put *before* the command's
+    output (v6; v5 appended it and also showed swallowed exceptions, which was noise). It names the source line and gives
+    a command to look at it, e.g. `look: sed -n '30,45p' /app/server.py`. `xray` lists all findings with their app frames;
+    `xray --all` adds swallowed and handled ones.
+  - **`xray probe` (v6):** X-ray generates its own evidence. It sends every route the task names to each running node
+    without a token and with a bad body (empty JSON, then not JSON). Whatever the spec says, a 5xx or a dropped
+    connection is a bug, so the probe needs no rule content.
+  - **Submit review (v6):** when the agent submits, X-ray runs its probe; any 5xx it finds, and any crash or escaped
+    exception whose source file has not changed since it last happened, is shown and the submission is returned, at most
+    twice and only while time and budget remain. In v5 the `xray` command ran once in 24 runs and the agent ignored the
+    notes; evidence changed behaviour only when it decided the submission (0 of 7 final `all` apps kept a hidden failure,
+    against 1 of 2 with advice only).
   - Nothing is added to `/app`, and the grader starts the app without the watcher.
-  - In the `all` setting, the same events feed Airlock's hidden-failure bar.
-  - **Tests:** `analysis/xray_selftest.sh`, 19 scenarios.
+  - In the `all` setting, the same events also feed Airlock's hidden-failure bar.
+  - **Tests:** `analysis/xray_selftest.sh`, 19 scenarios; `agent_v6_selftest.py` covers the review and the probe.
 - **Why it is new:**
   - In earlier milestones the agent saw only what its own requests returned. A `try/except: pass`, or an error turned
     into a 500 that no check happened to request, was invisible.
@@ -154,10 +200,10 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 | Setting | What the agent gets |
 | --- | --- |
 | Baseline | empty `/spec`, all flags off |
-| Improvement 1 only (`oracle`) | baseline + Oracle in `/spec` |
-| Improvement 2 only (`airlock`) | baseline + Airlock (with the X-ray watcher silent; it only feeds the hidden-failure bar) |
-| Improvement 3 only (`memory`) | baseline + garbage collector |
-| Improvement 4 only (`xray`) | baseline + X-ray notes and command |
+| Improvement 1 only (`oracle`) | baseline + Oracle in `/spec` (v6: 20 relations) |
+| Improvement 2 only (`airlock`) | baseline + Airlock (v6: no X-ray watcher; in v5 a silent watcher fed the hidden-failure bar) |
+| Improvement 3 only (`memory`) | baseline + garbage collector and (v6) the progress ledger |
+| Improvement 4 only (`xray`) | baseline + X-ray notes, the `xray` and (v6) `xray probe` commands and the submit review |
 | All improvements (`all`, final setup) | baseline + all four |
 | Milestone 2 setup (`m2`, extra) | our milestone 2 specs and checks (Run 5.3 with two rules added after cross-scoring, B3.8 and B4.8), all flags off |
 | Milestone 2 setup + all (`m2-all`, extra) | the same milestone 2 specs and checks + all four |
@@ -166,16 +212,62 @@ Every setting is applied with `m3-tools/setting.py`. It changes only the three f
 **Runs:**
 - **Model and platforms:**
   - All runs use GPT 5.6 Luna with the course budget: 50 minutes and $3.
-  - Runs went through OpenRouter, except `all` r5–r6 and `m2-all` r3–r4, which went through Amazon Bedrock. Both
-    platforms charge the same price per token.
+  - **Final runs (v6, code `602e648`):** every setting was run again on Amazon Bedrock on 2026-12-04, so the final
+    comparison is on one platform with one code version. Bedrock answers faster than OpenRouter and its per-step cost
+    is higher (no prompt-cache discount in these runs), so runs there are shorter in minutes and reach the $3 cap in
+    fewer steps.
+  - **Earlier runs (v5 and before):** OpenRouter, except `all` r5–r6 and `m2-all` r3–r4 (Bedrock, Airlock v3). They are
+    kept, marked by version, and analysed separately in "Earlier results (v5, OpenRouter)".
 - **Which runs the analysis uses:**
-  - **Final versions:** `airlock` r11–r12 and `all` r10–r12.
-  - **Unchanged code paths:** the `baseline`, `oracle`, `memory` and `xray` runs. Those flags work the same way in the
-    final code.
-  - **Earlier `all` runs:** r5–r8 (Airlock v3/v4) are also used when comparing `all` with baseline, since every
-    content-free version gives the same agent Oracle, X-ray and the GC.
+  - **Main comparison:** the v6 Bedrock runs of all six required settings (`baseline` r6–r10, `oracle` r6–r10, `airlock`
+    r13–r16, `memory` r3–r6, `xray` r3–r8, `all` r15–r21). Baseline's code path is unchanged, so its Bedrock runs serve
+    as the baseline for v6.
+  - **First-reply submissions** (the model's first reply imagines a whole session and submits) are kept in the table,
+    count as 0, and are reported as a rate. Settings with such runs were relaunched until each had at least two runs
+    that built something, as in milestone 2.
 - **Excluded jobs:** nine are listed in `analysis/excluded-jobs.tsv` with the reason. They are harness start-up failures
   with no model call, and runs we stopped to fix the Airlock.
+
+**Final run table (v6, Bedrock).** Columns: our milestone 2 checks (A/B/C/D/E and total /185); the independent milestone 2
+checks (/181, see "Which measures are fair"); the literal contract audit (/50); Oracle v6 claims held (/68); cost; agent
+minutes; runs of `airlock` / `oracle.py` taken from the transcript; and what the improvements did in the run
+(`analysis/v6_evidence.tsv`).
+
+| Setting | Rep | Job folder | M2 (A/B/C/D/E) | Total | Independent /181 | Audit /50 | Oracle v6 /68 | Cost | Min | Ran checks | Problems |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 6 | `2026-12-04__01-24-14` | – | 0 | 0 | – | – | $0.06 | <1 | – | first reply imagined a session and submitted; nothing built |
+| Baseline | 7 | `2026-12-04__03-07-06` | 17/9/4/2/7 | 39 | 42 | 22 | 17 | $0.17 | 1.5 | – / – |  |
+| Baseline | 8 | `2026-12-04__03-08-37` | 18/15/7/12/8 | 60 | 51 | 19 | 31 | $0.76 | 4.2 | – / – |  |
+| Baseline | 9 | `2026-12-04__04-11-33` | 18/9/8/1/9 | 45 | 55 | 31 | 0 | $0.51 | 2.7 | – / – |  |
+| Baseline | 10 | `2026-12-04__04-13-05` | – | 0 | 0 | – | – | $0.05 | <1 | – | first reply imagined a session and submitted; nothing built |
+| Oracle (v6) | 6 | `2026-12-04__02-46-39` | 20/9/1/4/7 | 41 | 42 | 26 | 28 | $0.81 | 6.0 | – / 5 |  |
+| Oracle (v6) | 7 | `2026-12-04__02-48-11` | – | 0 | 0 | – | – | $0.02 | <1 | – | first reply imagined a session and submitted; nothing built |
+| Oracle (v6) | 8 | `2026-12-04__03-30-39` | 33/25/17/13/14 | 102 | 112 | 44 | 55 | $2.25 | 8.4 | – / 63 |  |
+| Oracle (v6) | 9 | `2026-12-04__04-16-31` | 23/15/13/5/12 | 68 | 91 | 38 | 56 | $2.16 | 7.8 | – / 22 |  |
+| Oracle (v6) | 10 | `2026-12-04__04-18-02` | – | 0 | 0 | – | – | $0.01 | <1 | – | first reply imagined a session and submitted; nothing built |
+| Airlock (v6) | 13 | `2026-12-04__02-58-39` | 20/7/2/4/8 | 41 | 52 | 26 | 31 | $0.70 | 6.1 | 13 / – | first reply submitted; caught at step 1; 1 Airlock refusal(s) |
+| Airlock (v6) | 14 | `2026-12-04__03-00-09` | 16/8/2/2/9 | 37 | 39 | 23 | 12 | $0.68 | 4.3 | 1 / – | first reply submitted; caught at step 1; 2 Airlock refusal(s), 10 claims not earned |
+| Airlock (v6) | 15 | `2026-12-04__04-41-07` | 16/12/11/2/7 | 48 | 53 | 32 | 18 | $1.14 | 5.8 | 13 / – | first reply submitted; caught at step 1; 3 Airlock refusal(s), 2 claims not earned |
+| Airlock (v6) | 16 | `2026-12-04__04-42-37` | 19/8/3/1/5 | 36 | 31 | 24 | 24 | $0.66 | 4.9 | 13 / – | 2 Airlock refusal(s), 1 claims not earned |
+| Memory (v6) | 3 | `2026-12-04__03-15-01` | 31/9/6/2/5 | 53 | 15 | 26 | 21 | $1.48 | 6.0 | – / – | memory reminder; 0 of 37 routes left at the end |
+| Memory (v6) | 4 | `2026-12-04__03-16-33` | 33/12/11/2/9 | 67 | 60 | 29 | 35 | $1.30 | 5.6 | – / – | memory reminder; 0 of 37 routes left at the end |
+| Memory (v6) | 5 | `2026-12-04__04-51-42` | 19/8/7/2/3 | 39 | 39 | 29 | 16 | $0.49 | 2.5 | – / – | first reply submitted; caught at step 1; no requirements.txt (M2 checks scored on a copy with an empty one); memory reminder; 0 of 37 routes left at the end |
+| Memory (v6) | 6 | `2026-12-04__04-53-12` | 19/14/6/3/4 | 46 | 33 | 24 | 21 | $0.71 | 3.9 | – / – | memory reminder; 2 of 37 routes left at the end |
+| X-ray (v6) | 3 | `2026-12-04__03-25-11` | – | 0 | 0 | – | – | $0.03 | <1 | – | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 4 | `2026-12-04__03-26-42` | – | 0 | 0 | – | – | $0.05 | <1 | – | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 5 | `2026-12-04__03-56-28` | – | 0 | 0 | – | – | $0.01 | <1 | – | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 6 | `2026-12-04__03-59-11` | 25/12/10/2/6 | 55 | 46 | 22 | 19 | $0.49 | 3.1 | – / – |  |
+| X-ray (v6) | 7 | `2026-12-04__04-05-05` | – | 0 | 0 | – | – | $0.01 | <1 | – | first reply imagined a session and submitted; nothing built |
+| X-ray (v6) | 8 | `2026-12-04__04-06-52` | 19/13/6/6/10 | 54 | 57 | 29 | 34 | $0.29 | 2.8 | – / – | no requirements.txt (M2 checks scored on a copy with an empty one); ran `xray probe` 2x |
+| All (v6) | 15 | `2026-12-04__02-28-16` | 28/19/12/10/10 | 79 | 75 | 25 | 67 | $2.22 | 11.6 | 0 / 37 | ran `xray probe` 1x; memory reminder; 5 of 37 routes left at the end; 1 X-ray review |
+| All (v6) | 16 | `2026-12-04__02-29-46` | 17/14/12/4/11 | 58 | 62 | 29 | 45 | $3.00 | 13.5 | 5 / 22 | reached the $3 cap; memory reminder; 1 of 37 routes left at the end; 1 Airlock refusal(s) |
+| All (v6) | 17 | `2026-12-04__02-31-16` | 19/6/2/12/14 | 53 | 83 | 17 | 68 | $2.67 | 12.2 | 4 / 26 | memory reminder; 5 of 37 routes left at the end; 1 X-ray review; 1 Airlock refusal(s) |
+| All (v6) | 18 | `2026-12-04__03-40-44` | 9/23/13/11/10 | 66 | 86 | 24 | 66 | $2.43 | 13.1 | 0 / 36 |  |
+| All (v6) | 19 | `2026-12-04__03-42-15` | 24/21/12/2/12 | 71 | 70 | 33 | 65 | $3.01 | 12.0 | 0 / 28 | ran `xray probe` 1x; reached the $3 cap; memory reminder; 2 of 37 routes left at the end; 1 X-ray review; 1 Airlock refusal(s) |
+| All (v6) | 20 | `2026-12-04__04-27-21` | 24/20/13/10/13 | 80 | 63 | 36 | 55 | $2.26 | 9.9 | 0 / 25 | ran `xray probe` 3x; memory reminder; 0 of 37 routes left at the end; 2 X-ray review |
+| All (v6) | 21 | `2026-12-04__04-28-52` | 15/18/9/12/16 | 70 | 84 | 27 | 65 | $2.23 | 9.4 | 0 / 26 | first reply submitted; caught at step 1; memory reminder; 6 of 37 routes left at the end |
+
+**Earlier run table (v5 and before).**
 
 **Run table columns:**
 - **M2:** components A/B/C/D/E and the total out of 185.
@@ -250,15 +342,145 @@ Each of our measures was given to the agent in some settings, and a setting cann
 
 | Measure | Given to the agent in | Fair for |
 | --- | --- | --- |
-| Our milestone 2 checks (Run 5.3, /185) | `m2`, `m2-all` | baseline and the single improvements, `all` |
-| Oracle held (/57) | `oracle`, `all`, `m2-all` | baseline, `airlock`, `memory`, `xray`, `m2` |
-| Hidden failures (X-ray sweep) | partly `xray`, `airlock`, `all`, `m2-all` | baseline, `oracle`, `memory`, `m2` |
+| Our milestone 2 checks (Run 5.3, /185) | `m2` and the `m2-*` settings | baseline, the single improvements, `all` |
+| Oracle held (v1 /57, v6 /68) | `oracle`, `all`, `m2-oracle`, `m2-all` | baseline, `airlock`, `memory`, `xray`, `m2` |
+| Hidden failures (X-ray sweep) | `xray`, `all` (and `airlock` in v5) | baseline, `oracle`, `memory`, `airlock` (v6), `m2` |
 | **Sanjita's milestone 2 checks (/181)** | nobody (the combined M2 spec carries two of her rules, B3.8 and B4.8) | **every setting** |
+| **Literal contract audit (/50)** | nobody | **every setting** |
 
-The independent measure is the other partner's milestone 2 checks (`analysis/sanj_score_one.sh`, her submitted
-`milestone-2-specs`), run on every final app in a fresh container with empty data. We also weight components A to E
-equally, because the raw /185 counts B's 52 checks 3.7 times as much as D's 14. A run that built nothing counts as 0.
-`analysis/compare.py` produces this table (final versions only; all on OpenRouter):
+- **Independent checks:** the other partner's submitted milestone 2 checks (`analysis/sanj_score_one.sh`), run on every
+  final app in a fresh container with empty data. This is the main measure below.
+- **Contract audit:** `analysis/audit/contract_audit.py`, written for evaluation only and kept outside `/spec`. It sends one
+  probe per rule stated in the task's API contract (routes served, documented success codes and envelope keys, the
+  "X → 4xx" rules, `401` without a token, the IRC `464`, the UI hooks): 50 probes, each citing its bullet. The hidden tests
+  are written from the same text, so it is the closest proxy we have, but it is coarse: a saved app passing all 185
+  milestone 2 checks scores 50, and weak apps still score 20–35.
+- A run that built nothing counts as 0 on every measure. `analysis/compare.py` writes `analysis/compare.md`.
+- Two apps (`xray` r8, `memory` r5) have no `requirements.txt`; our milestone 2 checker refuses to start an app without
+  one, so those two were scored on a copy with an empty file (the other measures do not need it).
+
+### Final results (v6, every setting on Amazon Bedrock)
+
+| Setting | Runs | Built something | **Independent /181** | Independent, runs that built | Our checks /185 | Audit /50 | Oracle v6 /68 | Apps with hidden failures | Steps (runs that built) | Mean cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline (r6–r10) | 5 | 3 of 5 | **29.6** | 49.3 (42–55) | 28.8 | 14.4 | 9.6 | 1 of 3 (swallowed) | 21–52 | $0.31 |
+| Oracle (r6–r10) | 5 | 3 of 5 | 49.0 | **81.7** (42–112) | 42.2 | 21.6 | 27.8 (circular) | 2 of 3 (one escaped, one swallowed) | 47–100 | $1.05 |
+| Airlock (r13–r16) | 4 | 4 of 4 | 43.8 | 43.8 (31–53) | 40.5 | 26.2 | 21.2 | 1 of 4 (swallowed) | 46–65 | $0.80 |
+| Memory (r3–r6) | 4 | 4 of 4 | 36.8 | 36.8 (15–60) | 51.2 | 27.0 | 23.2 | 1 of 4 (escaped) | 51–116 | $1.00 |
+| X-ray (r3–r8) | 6 | 2 of 6 | 17.2 | 51.5 (46–57) | 18.2 | 8.5 | 8.8 | 0 of 2 | 27–39 | $0.15 |
+| **All (r15–r21, final setup)** | 7 | **7 of 7** | **74.7** | 74.7 (62–86) | **68.1** | **27.3** | 61.6 (circular) | 3 of 7 (two crash loops, one swallowed) | 143–183 | $2.55 |
+
+- **`all` against baseline holds on every independent measure.** On the independent checks it is 74.7 against 29.6, and
+  every `all` run (62–86) scores above every baseline run (0–55). An exact permutation test on these runs gives a
+  one-sided p-value of 1/792 ≈ 0.0013 (complete separation, 7 against 5). On our own checks it is 68.1 against 28.8
+  (p ≈ 0.004), and on the contract audit 27.3 against 14.4.
+- **No single improvement differs significantly from baseline with these repeats** (p = 0.23–0.74 on the independent
+  checks). Oracle has the highest mean among runs that built (81.7; its r8 scored 112, the best empty-spec app we have).
+- **`all` against v5:** the final score is unchanged (74.7 against 73.0 on OpenRouter), but the v6 changes did what they
+  were built for: component D (resilience) rose from 4–6 of 14 in every v5 `all` run to a mean of 8.7 (2–12), and each
+  improvement is now exercised in its own setting (below).
+- **Reliability.** Over all 85 runs, 27 submitted in their first reply, having imagined a whole session. All 16 without a
+  gate built nothing. The 11 with a gate were caught at step 1 and went on to build: 9 by the Airlock, and 2 (v6) by
+  memory's reminder (`memory` r5, and `all` r21, which scored 84). It happens on both platforms (baseline r4 on
+  OpenRouter, r6 and r10 on Bedrock), so it is the model's behaviour, not a provider artefact. In v6 it hit `xray` hardest
+  (4 of 6 runs); its step-1 reply comes before any X-ray output, and its prompt differs from the baseline prompt only by
+  the X-ray paragraph, so we cannot tell chance from prompt length with six runs.
+- **Hidden failures** got worse in `all`: 3 of 7 final apps keep one, against 0 of 9 in v5. Two are a supervisor loop
+  that restarts a Redis stand-in while the port is still bound (it crashes on start, again and again); the X-ray review
+  treats a crash as resolved once its file has changed since, which these files had. The third is a swallowed
+  exception, which v6 no longer shows as a note (we cut that kind to reduce noise).
+
+### Improvement 1: Oracle
+
+1. **Does it help?** Yes, when the run starts, though not significantly with five runs.
+   - Runs that built score 42, 112 and 91 on the independent checks, against 42–55 for baseline runs that built; on the
+     contract audit 26, 44 and 38, against 19–31. Two of the five Oracle runs submitted in their first reply and built
+     nothing; the prompt is byte-identical to baseline's and `/spec` is unread at step 1, so Oracle cannot be the cause.
+   - In `all`, final apps hold 45–68 of the 68 claims (mean 61.6), against 9.6 for baseline apps.
+2. **Did the agent use it?** Yes. It ran `oracle.py` 5, 63 and 22 times in the three Oracle runs that built, and 22–37
+   times in every `all` run.
+3. **Why?**
+   - **The more the agent runs the relations, the deeper the app.** r6 ran them 5 times and scored 42; r9 22 times and
+     scored 91; r8 63 times and scored 112. Each VIOLATED line names two surfaces that disagree, which points at a rule
+     written twice.
+   - **The new relations reached their areas.** R19 (outages) and the README's advice to build `start.sh` as a
+     supervisor first are the likely cause of the rise in component D in `all`. Component A and the UI (E) did not move
+     (A 9–28 of 48, E 10–16), so R17 and R20 were not enough to give depth there within the budget.
+   - **Validation** (before any run): 68 of 68 claims held 3 of 3 times on an app that passes all 185 milestone 2
+     checks, and the five v6 mutants (plus the 35 v1 mutants) are each caught by the relation aimed at them.
+
+### Improvement 2: Airlock
+
+1. **Does it help?** Not on score: Airlock runs score 43.8 (31–53) on the independent checks, against 49.3 for baseline
+   runs that built. Its effect is reliability: 3 of its 4 v6 runs submitted in their first reply, were refused at step 1
+   and went on to build.
+2. **Did the agent use it?** Yes. The agent ran `airlock` 1–13 times per run and was refused 1–3 times per run. The v6
+   rule that a check earns a section only by calling that section's routes rejected 1–10 claims in three of the four runs
+   (e.g. `compliance.sh` claiming S17 and S1, `frontend.sh` claiming S10 and S14), and the agent then wrote checks that call
+   those routes before it passed.
+3. **Why does it not raise the score?** It can make the agent test each section's routes, but not build them deeply.
+   Once a section's route answers, the section counts, and Airlock-only agents submitted after 46–65 steps (about 5 of
+   their 50 minutes). In v5 the gate was gamed by tags (a health ping "covering" Performance); in v6 that is no longer
+   possible, and the remaining weakness is depth, which only content (Oracle's relations) supplied.
+
+### Improvement 3: garbage collector and progress ledger (memory)
+
+1. **Does it help?** Mixed. Memory runs score higher than baseline on our checks (51.2 against 28.8) but lower on the
+   independent ones (36.8 against 49.3 for baseline runs that built; 15–60).
+2. **Did the agent use it?** It acts on every run, so the evidence is what it did:
+   - **Progress ledger (v6):** 5–11 `[memory] progress` notes per run; the reminder fired once in every memory run, when
+     the agent first tried to submit with routes left: at step 1 in r5 (a first-reply submission, which it turned into a
+     built app) and after 60–87 steps in the others; at the end 0–2 of the 37 task
+     routes were unexercised.
+   - **Longer runs, so the GC has work:** memory runs took 51–116 steps, against 21–52 for baseline and 70–79 for v5
+     memory runs. The GC freed 27–77k tokens per memory run and 90–134k per `all` run.
+3. **Why does the ledger not raise the independent score?** "Exercised" means a command named the route; the agent
+   satisfies it with one request per route, so breadth of contact goes up (our checks, which are broad, rise) while
+   behaviour behind each route stays shallow (the independent checks, which test edge cases, do not). The GC's own value
+   is still in long runs: in `all` (143–183 steps) it keeps each request near the 45k-token budget.
+
+### Improvement 4: X-ray
+
+1. **Does it help?** Cannot be shown: only 2 of 6 X-ray runs built (46 and 57 on the independent checks, against 42–55),
+   and neither final app keeps a hidden failure.
+2. **Did the agent use it?** More than in v5, and mostly when it decides something.
+   - **Notes:** 2 per X-ray run and 4–32 per `all` run, now put before the output with the source line.
+   - **The probe:** X-ray r8 ran `xray probe` twice on its own (the first X-ray command ever run in an X-ray-only run);
+     in `all` the agent ran it in 3 of 7 runs.
+   - **The submit review fired in 4 of 7 `all` runs** (5 reviews). In two runs (r17, r20) the agent edited the reported
+     file before submitting again; in the other two (r15, r19) it resubmitted within two or three steps, and the next
+     check found nothing unresolved, so that submission went through.
+   - We do not count "notes followed by an edit of the named file": these agents edit their one server file in 77–96% of
+     any three-step window, so that measure says nothing.
+3. **Why?** Evidence changes behaviour when it decides something (the review), as in v5, where advice-only notes were
+   ignored. Its limit shows in `all`: two final apps keep a crash loop that the review counted as resolved because the
+   file had been edited (see "Final results").
+
+### Do the improvements work well together?
+
+Yes, mainly through reliability and Oracle's depth. `all` is the only setting in which every run built (7 of 7, against 2
+of 6 to 4 of 4 for the others), and it has the highest mean on every independent measure.
+
+| Compared runs (v6, Bedrock) | Independent /181 | Our checks /185 | Audit /50 | Built something | Hidden failures |
+| --- | --- | --- | --- | --- | --- |
+| Baseline r6–r10 | 29.6 | 28.8 | 14.4 | 3 of 5 | 1 of 3 |
+| Best single improvement (Oracle r6–r10) | 49.0 (81.7 when built) | 42.2 | 21.6 | 3 of 5 | 2 of 3 |
+| **All r15–r21** | **74.7** | **68.1** | **27.3** | **7 of 7** | 3 of 7 |
+
+- **`all` against Oracle alone:** higher over all runs (74.7 against 49.0, p ≈ 0.11), lower among runs that built (74.7
+  against 81.7). Oracle alone peaks higher when the agent runs it often, but two of its five runs built nothing; in `all`
+  the Airlock and memory's reminder catch those, and every run lands in 62–86.
+- **Each part covers a weakness of another:** Oracle gives depth and the relations the Airlock runs at the gate; the
+  Airlock and the memory reminder catch first-reply submissions; X-ray's review blocks crashes the checks did not reveal;
+  the GC keeps the 143–183-step runs within the budget.
+- **What it costs:** `all` runs spend $2.2–3.0 of the $3 on Bedrock (two of seven reached the cap), so the budget, not the
+  agent's willingness to stop, now ends most runs.
+- **What remains:** component A stays at 9–28 of 48 and E at 10–16 of 37 in every setting.
+
+### Earlier results (v5, OpenRouter)
+
+Before v6, the same settings ran on OpenRouter with the v5 code (`airlock` r11–r12 and `all` r10–r14 are v5; the other
+settings' code paths were the same in v5). Our milestone 2 checks and the independent checks:
 
 | Setting | Runs | Built something | M2 /185 | M2, components equally weighted | **Sanjita /181 (independent)** | Sanjita, runs that built | Mean cost |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -275,13 +497,6 @@ equally, because the raw /185 counts B's 52 checks 3.7 times as much as D's 14. 
 | M2 setup + X-ray (r1–r5) | 5 | 2 of 5 | 74.0 (circular) | 40.0% | 67.6 (0–170) | 169 | $0.85 |
 | M2 setup + all (r5–r6) | 2 | 2 of 2 | 185 (circular) | 100% | **175** (175, 175) | 175 | $2.18 |
 
-- **`all` against baseline holds on the independent checks:** 73.0 against 29.2, and every `all` run (62–88) scores above
-  every baseline run (0–59). On our own checks it is 65.8 against 36.4, with the same ordering.
-- **Reliability is part of the result.** 14 of 54 runs submitted in their first reply. The eight without the Airlock built
-  nothing; the six with it were refused and went on to build (see improvement 2). Leaving those runs out, baseline is 36.5 and Oracle 69.5 on the independent checks.
-- **On top of the milestone 2 setup, the improvements add reliability, not points:** the `m2` run that built scored 178 on
-  the independent checks, the two `m2-all` runs 175. What differs is that one `m2` run built nothing.
-
 **Other measures** (final versions; hidden failures from `analysis/xray_sweep.sh`, which starts each final app with the
 X-ray watcher, drives it with Oracle and lists crashes and exceptions that escaped or were swallowed in app code):
 
@@ -294,123 +509,14 @@ X-ray watcher, drives it with Oracle and lists crashes and exceptions that escap
 | X-ray | 0, 0 | 1 of 2 (`FileNotFoundError` escapes `save()`) | 4.1 |
 | **All** (v3–v5, r5–r14) | 57 in 8 of 9 | **0 of 9** | 22.0 |
 
-**Repeats and significance:** baseline varies widely (0–59 on the independent checks). With two runs per single
-improvement, differences under about 15 points between them are within noise. For `all` against baseline (5 runs each)
-an exact permutation test applies: the two groups separate completely on both measures, so the one-sided p-value is
-1/252 ≈ 0.004 (the smallest possible with 5 against 5). With 2 runs against 5, the smallest possible p-value is
-1/21 ≈ 0.048, so no single improvement can be shown to differ from baseline with these repeats.
+- **v5 lessons that led to v6:**
+  - The content-free `# covers:` tags were gamed: about half the claimed sections (26 of 53) sat in components scoring
+    under 25%, and a health ping "covered" Performance. v6 makes the gate count a section only if a check calls its routes.
+  - X-ray as advice was ignored: the `xray` command ran once in 24 runs, and an X-ray run submitted six steps after being
+    told of a swallowed `FileNotFoundError`. v6 gives X-ray its own submit review and a probe.
+  - Memory-only runs stopped after 70–79 steps, before the GC had anything to collect. v6 adds the progress ledger.
+  - Oracle did not cover roles, files, outages or the UI. v6 adds R17–R20.
 
-### Improvement 1: Oracle
-
-1. **Does it help?** Yes, when the run starts.
-   - Compared with baseline r1–r3, Oracle r2 and r4 score 67 and 56 against a mean of 47. They hold 51 and 22 relations,
-     against 0–18.
-   - The gain is in what Oracle covers: components B and D, and cross-node consistency.
-   - In `all`, every run that submitted held all 57 relations.
-   - Three of five Oracle runs built nothing (see below), so Oracle's mean over all five runs is 24.6.
-2. **Did the agent use it?** Yes.
-   - The transcripts show 53 runs of `oracle.py` in r2, 14 in r4, and 4–33 in each `all` run.
-   - The agent reads `/spec/README.md` and `relations.md` before writing code. It runs single relations after features
-     (`oracle.py R02 R05`).
-3. **Why?**
-   - Each relation names several surfaces at once, so one VIOLATED line points at a rule written twice, for example REST
-     and WebSocket using different access checks.
-   - The README tells the agent to read the relations before choosing a data model. In both runs, the agent read
-     `relations.md` in its second reply, before writing any app code.
-   - Its limit is breadth by design: it does not cover the UI, files, invitations, slash commands or performance, and the
-     component A and E scores show that.
-   - **The failed runs:** in r1, r3 and r5 the model's first reply imagined a whole session and submitted.
-     - The prompt is byte-identical to the baseline prompt, and `/spec` has not been read at step 1, so Oracle cannot be
-       the cause.
-     - The same first-reply submission happened in baseline r4, `m2` r1 and `m2-xray` r2–r4, and in six runs with the
-       Airlock, where the gate refused it and the run continued (see improvement 2).
-
-### Improvement 2: Airlock
-
-1. **Does it help?** Not alone.
-   - Compared with baseline, Airlock v5 r11–r12 score 50 and 45, against a mean of 47. Earlier content-free versions
-     scored 37–47.
-   - It has two measurable effects that the score does not capture:
-     - **It catches a submission with nothing built.** 14 of 54 runs submitted in their first reply.
-       - The eight without a gate (Oracle r1, r3, r5, baseline r4, `m2` r1, `m2-xray` r2–r4) built nothing.
-       - The six with the Airlock (`airlock` r10 and r11, `all` r13 and r14, `m2-all` r5, `m2-airlock` r2) were refused at
-         step 1, then built apps scoring 44, 50, 69, 61, 185 and 185.
-     - **The hidden-failure bar works as intended in `all`.**
-       - `all` r10 was refused once for an escaped exception during its checks, fixed it, and passed.
-       - None of the seven `all` apps has a hidden failure, against 2 of 3 baseline apps.
-2. **Did the agent use it?** Yes.
-   - **Usage:** it ran `airlock` 9 and 27 times in r11–r12, and 3–34 times in each `all` run.
-   - **Checks written:** under v5 it split its checks so that each claims one or two sections, and covered 16–20 of the
-     22 sections, against 7–10 under v4.
-3. **Why does it not raise the score?** Because the gate cannot judge what a check tests.
-   - **The checks are shallow.** `analysis/claims-v4-v5.txt` compares the sections claimed as covered with the M2 score
-     of the component that tests them.
-     - About half the claims (26 of 53 in the four v5 runs that passed) are in components that score under 25%.
-     - In r12, `final_startup.sh` is a health ping claiming S5 (finishing) and S18 (Performance).
-     - In r11, all five component C sections are "covered", yet C scores 7/34.
-   - **The agent still stops early.** Agents with Airlock alone submitted with 42–44 minutes left.
-   - **This is the cost of the gate's design.** It holds no rules about the app, so it can make the agent account for
-     every section, but not build or test each one deeply. This matches "Building to the Test": the agent delivers what
-     is checked, and here the check is only that a passing script names the section.
-
-### Improvement 3: garbage collector
-
-1. **Does it help?**
-   - **On score in short runs, no:** memory r1–r2 score 27 and 64 (mean 45.5, against 47).
-   - **On the cost of each step, yes:**
-     - Prompt size at step 60 is 29–38k tokens in GC runs (`all` r5–r12, memory r1–r2, `m2-all` r3), against 61k and 74k
-       without it (Oracle r2, r4).
-     - At step 90 it is 35–48k with the GC, against 80k without.
-     - Long runs stay flat: `all` r11 is at 43k tokens at step 235, and `all` r12 at 32k at step 348.
-2. **Did the agent use it?** It acts on every request, so the evidence is what it removed (`analysis/evidence.tsv`).
-   - It collected 43–51 messages (56–59k tokens) in the memory runs and 57–227 messages (68–235k tokens) in the `all`
-     runs.
-   - It compacted 0–4 times. The agent never copied a stub into a command.
-3. **Why does it not help alone?**
-   - Its value grows with run length, and the memory-only agents submitted after 70–79 steps (9–12 minutes), before the
-     context had grown much.
-   - In `all`, where Airlock and Oracle keep the agent working for 82–350 steps, it halves the context the model reads at
-     each step. This is what makes the long `all` runs possible within the same $3.
-
-### Improvement 4: X-ray
-
-1. **Does it help?** Slightly, and only within noise.
-   - Compared with baseline, X-ray r1–r2 score 59 and 48 (mean 53.5).
-   - One of its two final apps still lets an exception escape (`FileNotFoundError` in `save()`).
-2. **Did the agent use it?** It read the notes but never ran the `xray` command.
-   - **Notes delivered:** 2 per X-ray-only run, and 5–18 per `all` run.
-   - **The `xray` command:** run once in the 24 runs that had it (`m2-all`), and never in `xray` or `all` runs.
-   - **Why the X-ray-only runs saw so few notes:** they ended after 16 and 31 steps (3–5 minutes).
-3. **Why?** As advice, the evidence is easy to ignore.
-   - **X-ray r2:** at step 10 it was told that `load()` swallowed a `FileNotFoundError` for `/app/data.json`. It submitted
-     six steps later, and its final app still lets a `FileNotFoundError` escape `save()`.
-   - **X-ray r1:** it was told of an escaped `TypeError` in `do_GET()` and submitted soon after.
-   - **With a gate:** when the same evidence decides the submission (Airlock's hidden-failure bar in `all`), no final app keeps
-   one: 0 of 7, against 1 of 2 with advice only and 2 of 3 in baseline. This reproduces, on our task, EviACT's finding
-   that evidence changes behaviour when it gates a decision.
-
-### Do the improvements work well together?
-
-Partly. `all` has the highest mean and is the only empty-spec setting in which every run built something, but the gain is
-mostly Oracle's plus a safety net, not more than the sum of the parts. Among runs that built, Oracle alone scores 69.5
-(two runs) and `all` 73.0 on the independent checks, a difference well within noise. What `all` adds is that the Airlock
-turns first-reply submissions into built apps (see the provider note under "Which measures are fair").
-
-| Compared runs | Sanjita /181 (independent) | M2 /185 | Built something | Hidden failures | Minutes used |
-| --- | --- | --- | --- | --- | --- |
-| Baseline r1–r5 | 29.2 | 36.4 | 4 of 5 | 2 of 3 measured | 4.4 |
-| Best single improvement on the independent checks (X-ray r1–r2) | 64.0 | 53.5 | 2 of 2 | 1 of 2 | 4.1 |
-| All, final v5 (r10–r14) | **73.0** | **65.8** | **5 of 5** | **0 of 5** | 25.6 |
-
-- **Consistency:** on the independent checks `all` scores 62–88 in five runs, against 0–59 for baseline; on our own
-  checks 59–74 against 0–58. It never built nothing. Each part
-  covers a weakness of another:
-  - Oracle gives depth and the relations Airlock runs at the gate.
-  - Airlock makes the agent account for every section, stops step-1 submissions and enforces X-ray's evidence.
-  - The GC keeps the longer runs this produces affordable, with context under 50k tokens up to step 350.
-- **What remains:**
-  - Even with every improvement, agents submitted with 24–37 minutes left in two of the three final runs.
-  - Component A (auth, profiles, workspaces) stays at 15–22 of 48 in every setting.
 ### Each improvement on top of the milestone 2 setup (ablation)
 
 `m2` against `m2` plus one improvement, and `m2-all`; all on OpenRouter, final versions. Our milestone 2 checks are

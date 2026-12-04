@@ -1,0 +1,5 @@
+cluster did not fully start
+NOT REACHED everything: POST /api/auth/register on :8002: no answer (Remote end closed connection without response)
+ORACLE: 0 held, 0 violated, 68 not reached
+
+real	0m0.357s

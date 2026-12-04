@@ -1,0 +1,41 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+HELD R03 What someone may not read reaches them on no surface at all
+HELD R04 A deleted message is gone from every place it was visible, and stays gone
+VIOLATED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    VIOLATED [ws] subscriber on :8000 saw 6 of 15 web messages
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] only 4 events overlap between the three observers
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    VIOLATED [irc] 0 of 4 IRC messages appeared as message.created on the web while web writers were active
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+NOT REACHED R12 The read position only moves forward, and every view of it agrees  (0/3 claims held)
+    NOT REACHED [rest] the events to read were not observed
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+    NOT REACHED [nodes] the events to read were not observed
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [detail] the events to read were not observed
+        task (literal): "Workspace detail embeds the same shape."
+VIOLATED R13 Who is mentioned does not depend on how the sentence is written around it  (3/4 claims held)
+    VIOLATED [groups] group mention vs the group members in the channel other than the author: []  !=  ["3"]
+        task (literal): "expands to group members who also belong to the destination channel, excluding the author"
+VIOLATED R14 A permission is the same permission on every node, and a refusal leaves no trace  (0/3 claims held)
+    VIOLATED [nodes] delete someone else's message: status on the three nodes: [200, 200, 200]  !=  [403, 403, 403]
+        task (derived): "`403` on auth-but-forbidden"
+    VIOLATED [history] history after the refused requests vs before: []  !=  [["65", "19", "2", "mineeba098446", null, "2026-12-04T09:41:10.055Z"]]
+        task (derived): "Empty body → `400`."
+    VIOLATED [ws] event_id of the next message after the refusals: 5  !=  2
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+VIOLATED R15 Every listing tells the same order of events  (3/4 claims held)
+    VIOLATED [ws] WebSocket order vs the sending order: ["79", "82", "85", "86"]  !=  ["77", "78", "79", "80", "81", "82", "83", "84", "85", "86"]
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+ORACLE: 46 held, 7 violated, 4 not reached
+
+real	0m6.274s

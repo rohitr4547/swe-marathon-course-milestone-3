@@ -1,0 +1,43 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+HELD R03 What someone may not read reaches them on no surface at all
+HELD R04 A deleted message is gone from every place it was visible, and stays gone
+HELD R05 All writers share one gap-free sequence, and every observer sees the same one
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+HELD R12 The read position only moves forward, and every view of it agrees
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+NOT REACHED R17 A role is one fact: every node, and every right, follows the latest change  (0/3 claims held)
+    NOT REACHED [roles] setup step PATCH /api/workspaces/w-a24c96a55/members/5db6451537df4a4683729cdeb9c7c85e on :8001 returned 404 {}
+        task (derived): "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+    NOT REACHED [rights] the role changes did not go through
+        task (derived): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+    NOT REACHED [invites] setup step POST /api/workspaces/w-a24c96a55/invitations on :8000 returned 404 {}
+        task (derived): "`POST /api/invitations/{code}/accept` consumes one use"
+NOT REACHED R18 A file is the same bytes from every node and from every message that refers to it  (0/3 claims held)
+    NOT REACHED [meta] uploading a file returned 404 {}
+        task (derived): "Returns `201 {file: FileObj}` where `FileObj = {id, uploader_id, filename, content_type, size, created_at}`."
+    NOT REACHED [bytes] uploading a file returned 404 {}
+        task (derived): "raw bytes with matching `Content-Type` and a `Content-Disposition` filename header."
+    NOT REACHED [message] uploading a file returned 404 {}
+        task (derived): "Attaching to a message via `file_ids` on `POST /api/channels/{id}/messages`"
+VIOLATED R19 Losing one node or Redis changes nothing an observer sees, only how long it takes  (0/3 claims held)
+    NOT REACHED [node] POST /api/channels/3d88f55e497a462e84d8f11f1146b280/messages on :8000: no answer ([Errno 104] Connection reset by peer)
+        task (literal): "The grader `SIGKILL`s one of the three HTTP nodes; the other two must still answer reads/writes, deliver WebSocket frames"
+    VIOLATED [respawn] :8002 did not come back within 60 s of being killed
+        task (literal): "The killed node must come back without any external action within 60 s"
+    NOT REACHED [redis] no Redis listening on 6379
+        task (literal): "Within five seconds, writes on every node must still succeed, cross-node WebSocket subscribers must continue receiving events, and the per-channel `event_id` must stay dense across the outage."
+NOT REACHED R20 The UI shows what the API says, and every node serves the same pinned hooks  (1/2 claims held)
+    NOT REACHED [ui] signed in (huddle.token and ?token=), the UI on :8001 showed no channel ([data-channel-id]) within 8 s
+        task (derived): "accepts a `?token=<bearer>` query-string for hydration"
+ORACLE: 58 held, 1 violated, 9 not reached
+
+real	1m11.634s

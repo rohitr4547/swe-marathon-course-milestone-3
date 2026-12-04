@@ -1,0 +1,102 @@
+IRC gateway up: 6667 listens
+  check_a_1.sh: RESULT: 16 passed, 1 failed
+      FAIL A0.4 Redis answers PING on 127.0.0.1:6379: got b'+OK\r\n'; start.sh must keep redis-server running
+  check_a_2.sh: RESULT: 3 passed, 6 failed
+      FAIL A2.3 bad slugs (uppercase, 1 char, 33 chars, space, underscore) or a missing name return 400: expected 400 for no name->409
+      FAIL A2.5 GET /api/workspaces/{slug}/members lists the owner with role owner; non-member 403; unknown 404: expected 403, got 200 {"members":[{"user_id":4,"role":"owner","...
+      FAIL A2.6 the owner creates a public channel: 201 {channel}: expected 201, no answer (TimeoutError)
+      FAIL A2.7 open workspace: a non-member joining a public channel gets 200 and becomes a 'member': no channel from A2.6
+      FAIL A2.8 joining again returns 200 and does not duplicate or change the membership: expected 200, no answer (TimeoutError)
+      FAIL A2.9 joining an unknown channel returns 404; a private channel without an invite returns 403: expected 404, no answer (TimeoutError)
+  check_a_3.sh: RESULT: 0 passed, 11 failed
+      NOTE A3: setup: POST /api/auth/register no answer (TimeoutError)
+  check_a_4.sh: RESULT: 0 passed, 11 failed
+      NOTE A4: setup: POST /api/auth/register no answer (TimeoutError)
+A: 19 passed, 29 failed
+  check_b_1.sh: RESULT: 6 passed, 12 failed
+      FAIL B0.4 Redis answers PING on 127.0.0.1:6379: got b'+OK\r\n'; start.sh must keep redis-server running
+      FAIL B0.8 unknown channel or message ids return 404 with a valid token: expected 404 for GET /api/messages/999999999/replies->200
+      FAIL B1.2 topic of 250 chars is accepted at create; 251 chars returns 400: expected 400, got 201 {"channel":{"id":5,"workspace_id":2,"name":"t704775067ea9","is_private":f...
+      FAIL B1.3 a duplicate name returns 409; bad names (space, uppercase, 33 chars, empty) return 400: expected 400 for 'bad name'->0, 'UPPER'->0, 'xxxxxxxxxxxx'->0, ''->0
+      NOTE B0: check hit its 26s limit before finishing B0 B1; run them in a separate command: bash /spec/b/checks/check_b_1.sh B0 B1
+  check_b_2.sh: RESULT: 0 passed, 11 failed
+      NOTE B2: setup: POST /api/auth/register no answer (TimeoutError)
+  check_b_3.sh: RESULT: 0 passed, 7 failed
+      NOTE B3: setup: POST /api/auth/register no answer (TimeoutError)
+  check_b_4.sh: RESULT: 0 passed, 7 failed
+      NOTE B4: setup: POST /api/auth/register no answer (TimeoutError)
+  check_b_5.sh: RESULT: 0 passed, 9 failed
+      NOTE B5: setup: POST /api/auth/register no answer (TimeoutError)
+B: 6 passed, 46 failed
+  check_c_1.sh: RESULT: 0 passed, 9 failed
+      NOTE C0: check hit its 26s limit before finishing C0 C1; run them in a separate command: bash /spec/c/checks/check_c_1.sh C0 C1
+  check_c_2.sh: RESULT: 0 passed, 8 failed
+      NOTE C2: setup: POST /api/auth/register no answer (TimeoutError)
+  check_c_3.sh: RESULT: 0 passed, 6 failed
+      NOTE C3: setup: POST /api/auth/register no answer (TimeoutError)
+  check_c_4.sh: RESULT: 0 passed, 7 failed
+      NOTE C4: setup: POST /api/auth/register no answer (TimeoutError)
+  check_c_5.sh: RESULT: 2 passed, 2 failed
+      FAIL C5.3 an unknown timezone, an out-of-range length or a wrong type returns 400 and saves nothing: {'timezone': 'Mars/Olympus_Mons'} -> got 200 {"user":{"id":21,"userna...
+      FAIL C5.4 a profile update reaches every connected client as {type: user.updated, user} with no channel_id or event_id: ted (no shared channel, on 8002) got no user.updat...
+C: 2 passed, 32 failed
+  check_d_1.sh: RESULT: 7 passed, 1 failed
+      FAIL D0.3 Redis answers PING on 127.0.0.1:6379; /app/start.sh is executable; /app/requirements.txt exists: no +PONG from 127.0.0.1:6379: start.sh must keep redis-server r...
+  check_d_2.sh: RESULT: 2 passed, 1 failed
+      FAIL D2.3 start.sh restarts Redis within 10s, and fan-out still works afterwards: redis-server did not answer PING within 10s
+  check_d_3.sh: RESULT: 3 passed, 0 failed
+D: 12 passed, 2 failed
+  check_e_1.sh: RESULT: 4 passed, 5 failed
+      FAIL E0.2 PATCH and DELETE of an unknown message id return 404: expected 404, got 200 {"deleted":true}
+      FAIL E1.2 edit: non-author 403 (the workspace owner too); empty or non-string body 400: expected 400, got 200 {"message":{"id":70,"channel_id":16,"author_id":31,"author":...
+      FAIL E1.3 DELETE by the author or the workspace owner: 200 {deleted: true}; again 200; anyone else 403: expected 200, got 403 {}
+      FAIL E1.4 editing a deleted message returns 409: expected 409, got 200 {"message":{"id":73,"channel_id":16,"author_id":31,"author":{"id":31,"username":"em7059092...
+      FAIL E1.7 message.updated {message} and message.deleted {message_id} events; a repeat delete emits nothing: got message.created#21, message.updated#22, message.deleted#23...
+  check_e_2.sh: RESULT: 3 passed, 2 failed
+      FAIL E2.4 PING gets PONG; PONG, NAMES, WHO, LIST, TOPIC and MODE are accepted (never 421); unknown commands get 421: an accepted command got 421: [':irc 421 io70592641848...
+      FAIL E2.5 a nick collision gets 433 and keeps the connection open; QUIT closes without an error line: nick collision was not 433
+  check_e_3.sh: RESULT: 2 passed, 2 failed
+      FAIL E3.2 a web post reaches IRC as ':<nick>!<user>@<host> PRIVMSG #slug/channel :<body>'; the sender gets no echo: the IRC sender got its own message echoed
+      FAIL E3.3 alternating IRC and web writes share one dense event_id sequence: got message.created#2, message.created#3, message.created#4, message.created#5, message.create...
+  check_e_4.sh: RESULT: 4 passed, 1 failed
+      FAIL E4.2 the initial HTML carries every pinned non-dynamic data-testid and the extra hooks this spec adds: missing 4: auth-error create-channel-error channel-empty-state...
+  check_e_5.sh: RESULT: 1 passed, 6 failed
+      FAIL E5.1 sign-up with an invalid username shows a visible non-empty auth-error and logs nobody in: the auth form is not visible on first load
+      FAIL E5.2 a valid sign-up logs in: token stored under huddle.token, auth-form hidden, current-user shows the name: timed out waiting for locator("[data-testid=\"auth-form...
+      FAIL E5.3 workspace-create-form creates a workspace: workspace-header shows it and #general is listed: timed out waiting for locator("[data-testid=\"empty-state-create-wo...
+      FAIL E5.4 new-channel-btn and create-channel-form create a channel and open it; a duplicate name shows create-channel-error: timed out waiting for locator("[data-testid=\...
+      FAIL E5.5 switching channels updates channel-title and channel-topic; an empty channel shows non-blank channel-empty-state: timed out waiting for locator("[data-testid=\"...
+      FAIL E5.6 logout-btn logs out (token cleared, auth-form shown); logging back in restores the same workspace: timed out waiting for locator("[data-testid=\"logout-btn\"]")...
+node:events:496
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: write EPIPE
+    at afterWriteDispatched (node:internal/stream_base_commons:159:15)
+    at writeGeneric (node:internal/stream_base_commons:150:3)
+    at Socket._writeGeneric (node:net:957:11)
+    at Socket._write (node:net:969:8)
+    at writeOrBuffer (node:internal/streams/writable:572:12)
+    at _write (node:internal/streams/writable:501:10)
+    at Writable.write (node:internal/streams/writable:510:10)
+    at PipeTransport.send (/opt/venv/lib/python3.12/site-packages/playwright/driver/package/lib/protocol/transport.js:51:21)
+    at dispatcherConnection.onmessage (/opt/venv/lib/python3.12/site-packages/playwright/driver/package/lib/cli/driver.js:59:57)
+    at DispatcherConnection.sendDispose (/opt/venv/lib/python3.12/site-packages/playwright/driver/package/lib/server/dispatchers/dispatcher.js:210:10)
+Emitted 'error' event on Socket instance at:
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -32,
+  code: 'EPIPE',
+  syscall: 'write'
+}
+
+Node.js v22.11.0
+  check_e_6.sh: no RESULT line
+      FAIL E6.1 message-input and send-btn post a message: a row shows avatar, author, readable time and body: timed out waiting for locator("[data-testid=\"message-input\"]") ...
+      FAIL E6.2 an empty or blank message-input posts nothing: timed out waiting for locator("[data-testid=\"message-input\"]") (it is missing, hidden or disabled)
+      FAIL E6.3 the hover toolbar edits a message: edited indicator shown, and both survive a hard reload: timed out waiting for locator("[data-testid=\"message-list\"] [data-t...
+      FAIL E6.4 the thread opens in a right-side thread-panel; a reply there bumps the parent's reply-count to '1 reply': timed out waiting for locator("[data-testid=\"message-...
+      FAIL E6.5 reaction-button opens an emoji-picker grid; choosing an emoji-option shows a reaction-chip with count 1: timed out waiting for locator("[data-testid=\"message-l...
+      FAIL E6.6 the hover toolbar deletes a message without any dialog; it leaves the list and the API history: timed out waiting for locator("[data-testid=\"message-list\"] [d...
+E: 14 passed, 16 failed

@@ -1,0 +1,4 @@
+setting=xray
+platform=bedrock
+repeat=6
+agent_config_sha256=524729b2716e

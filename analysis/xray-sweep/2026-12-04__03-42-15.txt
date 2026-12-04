@@ -1,0 +1,4 @@
+=== tasks/slack-clone-course/jobs/2026-12-04__03-42-15/final_task__dHLxrJW/artifacts/app
+ORACLE: 56 held, 1 violated, 0 not reached
+events logged: 41
+  OSError: [Errno 98] Address already in use at redis_stub.py:2 in <module>(); crashed the process (/app/redis_stub.py)

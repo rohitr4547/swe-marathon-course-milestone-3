@@ -1,0 +1,49 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+VIOLATED R02 One message is the same message on every surface it can be seen on  (4/5 claims held)
+    VIOLATED [search] search on :8000 for the exact word in the body does not find message m_78061ce1d57eb6cc
+        task (derived): "newest-first, matching the caller's accessible channels."
+HELD R03 What someone may not read reaches them on no surface at all
+VIOLATED R04 A deleted message is gone from every place it was visible, and stays gone  (1/5 claims held)
+    VIOLATED [nodes] history on :8001 after the delete contains 'gonec099c6515'
+        task (literal): "Deleted messages disappear from listings"
+    VIOLATED [search] search on :8000 after the delete contains 'gonec099c6515'
+        task (derived): "Deleted messages disappear from listings"
+    VIOLATED [thread] replies after the delete contains 'rgoneh65f64516'
+        task (derived): "Deleted messages disappear from listings"
+    VIOLATED [ws] no message.deleted frame for a message deleted on another node
+        task (literal): "Durable per-channel broadcast frames carry"
+VIOLATED R05 All writers share one gap-free sequence, and every observer sees the same one  (2/3 claims held)
+    VIOLATED [irc] 3 of 4 IRC messages appeared as message.created on the web while web writers were active
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+VIOLATED R09 Undoing puts things back as they were  (0/4 claims held)
+    VIOLATED [reactions] reactions after adding and removing 🎉 vs before: [{"emoji": "\ud83d\udc40", "count": 2, "user_ids": ["u_60c9d920c1313606", "u_74e2ea512ddc6e4c"]}]  !=  [{"emoji": "\ud83d\udc40", "count": 1, "user_ids": ["u_60c9d920c1313606"]}]
+        task (derived): "removes the caller's reaction and returns `200 {reactions}`"
+    VIOLATED [pins] pins on :8002 after pin and unpin vs before: ["m_c72dbf485fef6774"]  !=  []
+        task (derived): "returns `200 {"unpinned":true}`"
+    VIOLATED [archive] write to the archived channel on :8001 vs 423: 201  !=  423
+        task (literal): "Unarchive restores write access."
+    VIOLATED [join] members after join and leave vs before: ["u_60c9d920c1313606", "u_74e2ea512ddc6e4c"]  !=  ["u_60c9d920c1313606"]
+        task (derived): "leaves idempotently and returns `200 {channel}`"
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+HELD R11 Every count equals the length of the list it counts
+HELD R12 The read position only moves forward, and every view of it agrees
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+HELD R14 A permission is the same permission on every node, and a refusal leaves no trace
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+VIOLATED R17 A role is one fact: every node, and every right, follows the latest change  (0/3 claims held)
+    VIOLATED [roles] bob's role on the three nodes after it was set to member on :8002: ["admin", "admin", "admin"]  !=  ["member", "member", "member"]
+        task (derived): "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+    NOT REACHED [rights] the role changes did not go through
+        task (derived): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+    VIOLATED [invites] the invitee listed as a member on the three nodes: [false, false, false]  !=  [true, true, true]
+        task (derived): "`POST /api/invitations/{code}/accept` consumes one use"
+HELD R18 A file is the same bytes from every node and from every message that refers to it
+HELD R19 Losing one node or Redis changes nothing an observer sees, only how long it takes
+HELD R20 The UI shows what the API says, and every node serves the same pinned hooks
+ORACLE: 55 held, 12 violated, 1 not reached
+
+real	0m12.183s

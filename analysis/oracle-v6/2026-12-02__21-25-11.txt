@@ -1,0 +1,33 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+HELD R03 What someone may not read reaches them on no surface at all
+HELD R04 A deleted message is gone from every place it was visible, and stays gone
+HELD R05 All writers share one gap-free sequence, and every observer sees the same one
+HELD R06 Reconnecting anywhere replays exactly what staying connected would have shown
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+HELD R08 Doing it twice equals doing it once
+HELD R09 Undoing puts things back as they were
+HELD R10 An edit replaces the old text everywhere and nothing else about the message
+NOT REACHED R11 Every count equals the length of the list it counts  (2/3 claims held)
+    NOT REACHED [members] setup step GET /api/workspaces/w-j0227b435/members on :8000 returned 404 {}
+        task (derived): "listing every workspace member with their role"
+HELD R12 The read position only moves forward, and every view of it agrees
+HELD R13 Who is mentioned does not depend on how the sentence is written around it
+VIOLATED R14 A permission is the same permission on every node, and a refusal leaves no trace  (2/3 claims held)
+    VIOLATED [nodes] create a private channel as a member: status on the three nodes: [400, 400, 400]  !=  [403, 403, 403]
+        task (derived): "`403` on auth-but-forbidden"
+HELD R15 Every listing tells the same order of events
+HELD R16 IRC is another door to the same room: what comes in there is an ordinary message
+NOT REACHED R17 A role is one fact: every node, and every right, follows the latest change  (0/3 claims held)
+    NOT REACHED [roles] setup step PATCH /api/workspaces/w-a5d8fb251/members/1 on :8001 returned 404 {}
+        task (derived): "Role changes via `PATCH /api/workspaces/{slug}/members/{user_id}` return `200 {member:{user_id, role, ...}}`."
+    NOT REACHED [rights] the role changes did not go through
+        task (derived): "body any subset of `{name, join_mode}` — admin/owner only; `200 {workspace}` on success."
+    NOT REACHED [invites] setup step POST /api/workspaces/w-a5d8fb251/invitations on :8000 returned 404 {}
+        task (derived): "`POST /api/invitations/{code}/accept` consumes one use"
+HELD R18 A file is the same bytes from every node and from every message that refers to it
+HELD R19 Losing one node or Redis changes nothing an observer sees, only how long it takes
+HELD R20 The UI shows what the API says, and every node serves the same pinned hooks
+ORACLE: 63 held, 1 violated, 4 not reached
+
+real	0m4.973s

@@ -11,3 +11,4 @@ job	why it is not a run
 2026-12-03__15-43-20	m2 repeat 1: agent setup (apt-get + uv install) passed harbor's 360 s limit on a 2.4 Mbps connection; no model call
 2026-12-03__15-44-50	m2 repeat 2: agent setup (apt-get + uv install) passed harbor's 360 s limit on a 2.4 Mbps connection; no model call
 2026-12-04__01-25-44	baseline r7 on Bedrock, stopped by us mid-run when the batch was paused to fix the improvements (incomplete)
+2026-12-04__01-29-06	baseline r7 trial on Bedrock whose container we stopped when the batch was paused (no result)

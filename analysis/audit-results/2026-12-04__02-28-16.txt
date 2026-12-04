@@ -1,0 +1,53 @@
+PASS AU1 register returns 201 {user, token} with a token of length >= 16
+PASS AU2 duplicate username -> 409
+PASS AU3 username with a space -> 400
+PASS AU4 password shorter than 8 -> 400
+FAIL AU5 login returns 200 {user, token}
+PASS AU6 login with a wrong password -> 401
+PASS AU7 GET /api/auth/me returns 200 {user}
+FAIL AU8 missing or invalid token -> 401 (me, workspaces, messages)
+PASS AU9 health returns {status: ok, node_id} matching the port on each node
+FAIL AU10 GET /api/users/{id} -> 200 {user}; unknown id -> 404
+PASS AU11 UserObj carries id, username, display_name, timezone, avatar_url, status_text, status_emoji
+FAIL AU12 PATCH /api/users/me persists fields; invalid timezone -> 400
+PASS AU13 POST /api/workspaces -> 201 {workspace, general_channel}; WorkspaceObj fields; join_mode defaults to open
+FAIL AU14 duplicate slug -> 409; slug not kebab-case -> 400
+PASS AU15 GET /api/workspaces lists only the caller's workspaces
+PASS AU16 GET /api/workspaces/{slug} -> 200 {workspace, channels, read_state}
+PASS AU17 members list carries user_id and role; creator is owner
+FAIL AU18 PATCH workspace is admin/owner only (member -> 403, owner -> 200 {workspace})
+PASS AU19 setting role owner via PATCH -> 400; changing the owner's role -> 403
+FAIL AU20 role change returns 200 {member:{user_id, role}}
+FAIL AU21 a guest cannot create channels (403)
+PASS AU22 a member creating a private channel -> 403
+PASS AU23 transfer_ownership to a non-admin -> 400
+FAIL AU24 create channel -> 201 {channel} with ChannelObj fields and topic defaulting to ""
+FAIL AU25 duplicate channel name -> 409
+PASS AU26 join a non-existent channel -> 404
+FAIL AU27 topic longer than 250 -> 400
+FAIL AU28 channel members -> 200 {members}
+FAIL AU29 archive is owner-only; writes to an archived channel -> 423; unarchive restores
+PASS AU30 post message -> 201 {message} with MessageObj fields
+PASS AU31 empty body -> 400
+PASS AU32 history -> 200 {messages, next_cursor}
+FAIL AU33 limit out of range or malformed cursor -> 400
+FAIL AU34 edit is author-only (403) and sets edited_at
+PASS AU35 replies -> 200 {replies, next_cursor}
+FAIL AU36 reactions: add -> 200 {reactions}, idempotent; remove -> 200 {reactions}
+FAIL AU37 pin -> 200 {pin}; pins list -> {pins, next_cursor}; unpin -> {unpinned: true}
+FAIL AU38 DMs: the same channel id in both directions and on repeat
+FAIL AU39 upload -> 201 {file} with FileObj fields
+FAIL AU40 file metadata -> 200; unknown -> 404; download has Content-Disposition
+PASS AU41 attaching someone else's file -> 400
+PASS AU42 search -> 200 {results, next_cursor}
+FAIL AU43 /shrug appends the emoticon; unknown command and bare /me -> 400
+PASS AU44 read state -> {read_state:{channel_id, last_read_event_id, unread_count, mention_count}}
+FAIL AU45 groups: create responds with member_user_ids, not members
+FAIL AU46 invitation -> 201 {invitation} with code; unknown code -> 404; member creating one -> 403
+FAIL AU47 delete is author-or-owner and idempotent -> 200 {deleted: true}
+FAIL AU48 editing a deleted message -> 409
+PASS AU49 IRC on 6667: bad password -> 464
+PASS AU50 SPA: GET / serves HTML with the pinned data-testid hooks (message-input, send-btn, channel-list)
+AUDIT: 25 of 50
+
+real	1m55.413s

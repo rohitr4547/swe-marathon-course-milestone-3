@@ -1,0 +1,4 @@
+setting=memory
+platform=bedrock
+repeat=5
+agent_config_sha256=5de63c7c35f3

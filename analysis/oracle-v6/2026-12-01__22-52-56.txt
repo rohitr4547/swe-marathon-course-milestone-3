@@ -1,0 +1,6 @@
+cluster did not fully start
+bash: /app/start.sh: No such file or directory
+NOT REACHED everything: POST /api/auth/register on :8000: no answer (<urlopen error [Errno 111] Connection refused>)
+ORACLE: 0 held, 0 violated, 68 not reached
+
+real	0m0.146s

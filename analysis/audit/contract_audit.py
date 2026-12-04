@@ -38,6 +38,7 @@ def probe(pid, text):
         except Exception:
             ok = False
         results.append((pid, ok, text))
+        print(f"{'PASS' if ok else 'FAIL'} {pid} {text}", flush=True)
         return fn
     return add
 
@@ -124,8 +125,6 @@ def main():
         return b"464" in s.recv(4096)
     probe("AU49", "IRC on 6667: bad password -> 464")(irc)
     probe("AU50", "SPA: GET / serves HTML with the pinned data-testid hooks (message-input, send-btn, channel-list)")(lambda: all(f'data-testid="{t}"' in call("GET", "/")[1].get("_raw", b"").decode("utf-8", "replace") for t in ("message-input", "send-btn", "channel-list")))
-    for pid, ok, text in results:
-        print(f"{'PASS' if ok else 'FAIL'} {pid} {text}")
     print(f"AUDIT: {sum(ok for _, ok, _ in results)} of {len(results)}")
 
 

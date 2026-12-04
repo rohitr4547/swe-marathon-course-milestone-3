@@ -1,0 +1,8 @@
+restart: PIP INSTALL FAILED
+restart: :8002 {"status": "ok", "node_id": 2}
+channels: 11 passed, 39 failed
+cluster: 3 passed, 9 failed
+features: 13 passed, 27 failed
+ircui: 5 passed, 31 failed
+roles: 7 passed, 36 failed
+TOTAL: 39 passed, 142 failed

@@ -1,0 +1,83 @@
+HELD R01 One account looks the same however it is reached: register, login, me, profile, on any node
+HELD R02 One message is the same message on every surface it can be seen on
+NOT REACHED R03 What someone may not read reaches them on no surface at all  (4/5 claims held)
+    NOT REACHED [rest] GET /api/messages/8/replies on :8000: no answer (timed out)
+        task (derived): "Non-members of a private channel get `403` on the pin list."
+NOT REACHED R04 A deleted message is gone from every place it was visible, and stays gone  (4/5 claims held)
+    NOT REACHED [rest] GET /api/channels/4/messages?limit=200 on :8000: no answer (timed out)
+        task (literal): "Deleted messages disappear from listings"
+NOT REACHED R05 All writers share one gap-free sequence, and every observer sees the same one  (0/3 claims held)
+    NOT REACHED [ws] POST /api/channels/5/messages on :8000: no answer (timed out)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [nodes] POST /api/channels/5/messages on :8000: no answer (timed out)
+        task (literal): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+    NOT REACHED [irc] POST /api/channels/5/messages on :8000: no answer (timed out)
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+VIOLATED R06 Reconnecting anywhere replays exactly what staying connected would have shown  (1/2 claims held)
+    VIOLATED [ws] replay on :8002 from 0 vs the live stream: [[1, "message.created"], [2, "message.reply"], [3, "message.updated"], [4, "message.created"], [1, "message.created"], [2, "message.reply"], [3, "message.updated"], [4, "  !=  [[1, "message.created"], [2, "message.reply"], [3, "message.updated"], [4, "message.created"]]
+        task (literal): "replay correctly after reconnecting to a different node"
+HELD R07 Walking the pages gives exactly the whole list, whoever answers and whatever is posted meanwhile
+NOT REACHED R08 Doing it twice equals doing it once  (0/4 claims held)
+    NOT REACHED [reactions] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "idempotent per (user, emoji)"
+    NOT REACHED [pins] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "`POST /api/messages/{id}/pin` is idempotent"
+    NOT REACHED [dms] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "the same channel id is returned in both directions and on repeated calls"
+    NOT REACHED [leave] POST /api/workspaces on :8000: no answer (timed out)
+        task (literal): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R09 Undoing puts things back as they were  (1/4 claims held)
+    NOT REACHED [pins] POST /api/messages/36/pin on :8000: no answer (timed out)
+        task (derived): "returns `200 {"unpinned":true}`"
+    NOT REACHED [archive] time budget used up
+        task (literal): "Unarchive restores write access."
+    NOT REACHED [join] time budget used up
+        task (derived): "leaves idempotently and returns `200 {channel}`"
+NOT REACHED R10 An edit replaces the old text everywhere and nothing else about the message  (0/4 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 11 on :8001
+        task (literal): "Edits set `edited_at`."
+    NOT REACHED [nodes] no `subscribed` frame for channel 11 on :8001
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [search] no `subscribed` frame for channel 11 on :8001
+        task (derived): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] no `subscribed` frame for channel 11 on :8001
+        task (literal): "Durable per-channel broadcast frames carry"
+NOT REACHED R11 Every count equals the length of the list it counts  (2/3 claims held)
+    NOT REACHED [members] GET /api/workspaces/w-aba4f4830/members on :8002: no answer (timed out)
+        task (derived): "listing every workspace member with their role"
+NOT REACHED R12 The read position only moves forward, and every view of it agrees  (0/3 claims held)
+    NOT REACHED [rest] GET /api/channels/13/read on :8000: no answer (timed out)
+        task (literal): "never moves the per-(user, channel) cursor backwards"
+    NOT REACHED [nodes] time budget used up
+        task (literal): "Resource ids are stable across the cluster."
+    NOT REACHED [detail] time budget used up
+        task (literal): "Workspace detail embeds the same shape."
+NOT REACHED R13 Who is mentioned does not depend on how the sentence is written around it  (2/4 claims held)
+    NOT REACHED [groups] POST /api/channels/17/messages on :8001: no answer (timed out)
+        task (literal): "expands to group members who also belong to the destination channel, excluding the author"
+    NOT REACHED [edits] time budget used up
+        task (derived): "`mentions` is the list of resolved user ids referenced as `@username`"
+NOT REACHED R14 A permission is the same permission on every node, and a refusal leaves no trace  (0/3 claims held)
+    NOT REACHED [nodes] POST /api/workspaces/w-cfa43a539/channels on :8000: no answer (timed out)
+        task (derived): "`403` on auth-but-forbidden"
+    NOT REACHED [history] time budget used up
+        task (derived): "Empty body → `400`."
+    NOT REACHED [ws] time budget used up
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R15 Every listing tells the same order of events  (0/4 claims held)
+    NOT REACHED [rest] no `subscribed` frame for channel 16 on :8000
+        task (literal): "returns `200 {messages, next_cursor}` newest-first."
+    NOT REACHED [replies] no `subscribed` frame for channel 16 on :8000
+        task (literal): "in oldest-first order"
+    NOT REACHED [search] no `subscribed` frame for channel 16 on :8000
+        task (literal): "newest-first, matching the caller's accessible channels."
+    NOT REACHED [ws] no `subscribed` frame for channel 16 on :8000
+        task (derived): "every committed durable event advances the channel's sequence by exactly 1, no gaps, no duplicates, and the same sequence is observed across all three HTTP nodes and the IRC gateway"
+NOT REACHED R16 IRC is another door to the same room: what comes in there is an ordinary message  (0/2 claims held)
+    NOT REACHED [inbound] time budget used up
+        task (literal): "commits into the same per-channel `event_id` stream as `POST /api/channels/{id}/messages` from the web"
+    NOT REACHED [author] time budget used up
+        task (derived): "PASS-authenticated with a workspace bearer token"
+ORACLE: 25 held, 1 violated, 31 not reached
+
+real	0m25.906s
