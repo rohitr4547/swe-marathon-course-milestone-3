@@ -3,9 +3,11 @@
 - Name(s): Rohit Ramesh, Sanjita Chandan Ballapur
 - UNI(s): rr3713, sb5216
 
-> **Final setup for the staff replay: `all` (all four improvements, Oracle as `/spec`), and only `all`.** The repo is
-> committed in this state, so no command is needed; section 4 gives the exact replay steps. The other settings in this
-> report (baseline, single improvements, `m2`, `m2-*`) are experiments only and are not part of the final submission.
+> **Final setup for the staff replay: `m2-all`, and only `m2-all`:** Rohit's milestone 2 specs and checks (Run 5.3 plus
+> Sanjita's rules B3.8 and B4.8) together with the Oracle relations in `/spec`, and Airlock, X-ray and the garbage collector
+> on (the README's "milestone 2 setup + every improvement" option). The repo is committed in this state, so no command is
+> needed; section 4 gives the exact replay steps. The other settings in this report, including the empty-spec `all`, are
+> experiments and are not part of the final submission.
 
 We built four improvements.
 - **Oracle** lives in `milestone-3-specs/`.
@@ -211,9 +213,9 @@ agent printed in its transcript; `spec-copies/runs/INDEX.tsv` lists the result f
 | Improvement 2 only (`airlock`) | baseline + Airlock (v6: no X-ray watcher; in v5 a silent watcher fed the hidden-failure bar) |
 | Improvement 3 only (`memory`) | baseline + garbage collector and (v6) the progress ledger |
 | Improvement 4 only (`xray`) | baseline + X-ray notes, the `xray` and (v6) `xray probe` commands and the submit review |
-| All improvements (`all`, final setup) | baseline + all four |
+| All improvements (`all`) | baseline + all four (the empty-spec study) |
 | Milestone 2 setup (`m2`, extra) | Rohit's milestone 2 specs and checks (Run 5.3, plus two of Sanjita's rules added after cross-scoring, B3.8 and B4.8), all flags off |
-| Milestone 2 setup + all (`m2-all`, extra) | the same milestone 2 specs and checks + all four |
+| Milestone 2 setup + all (`m2-all`, **final setup**) | the same milestone 2 specs and checks + all four |
 | Milestone 2 setup + one improvement (`m2-oracle`, `m2-airlock`, `m2-memory`, `m2-xray`; extra, ablation) | the same milestone 2 specs and checks + that improvement only |
 
 **Runs:**
@@ -379,7 +381,7 @@ Each of our measures was given to the agent in some settings, and a setting cann
 | Airlock (r13–r16) | 4 | 4 of 4 | 43.8 | 43.8 (31–53) | 40.5 | 26.2 | 21.2 | 1 of 4 (swallowed) | 46–65 | $0.80 |
 | Memory (r3–r6) | 4 | 4 of 4 | 36.8 | 36.8 (15–60) | 51.2 | 27.0 | 23.2 | 1 of 4 (escaped) | 51–116 | $1.00 |
 | X-ray (r3–r8) | 6 | 2 of 6 | 17.2 | 51.5 (46–57) | 18.2 | 8.5 | 8.8 | 0 of 2 | 27–39 | $0.15 |
-| **All (r15–r21, final setup)** | 7 | **7 of 7** | **74.7** | 74.7 (62–86) | **68.1** | **27.3** | 61.6 (circular) | 3 of 7 (two crash loops, one swallowed) | 143–183 | $2.55 |
+| **All (r15–r21)** | 7 | **7 of 7** | **74.7** | 74.7 (62–86) | **68.1** | **27.3** | 61.6 (circular) | 3 of 7 (two crash loops, one swallowed) | 143–183 | $2.55 |
 
 - **`all` against baseline holds on every independent measure.** On Sanjita's checks it is 74.7 against 29.6, and
   every `all` run (62–86) scores above every baseline run (0–55). An exact permutation test on these runs gives a
@@ -602,13 +604,15 @@ where the specification needs a sharper question, without writing an expected an
 
 ## 4. Replay instructions
 
-**Replay the final setup, `all`, and only `all`:** the Oracle spec in `/spec`, with Airlock, X-ray and the garbage
-collector on. The repo is committed in this state, so a fresh clone replays it with no setting command:
-- `/spec` is `milestone-3-specs/` (`README.md`, `oracle/`, `airlock/checks/oracle_relations.sh`).
+**Replay the final setup, `m2-all`, and only `m2-all`:** Rohit's milestone 2 specs and checks plus the Oracle relations in
+`/spec`, with Airlock, X-ray and the garbage collector on. The repo is committed in this state, so a fresh clone replays it
+with no setting command:
+- `/spec` is `milestone-3-specs/`: `README.md`, `common/`, the step specs and checks `a/` to `e/`, `oracle/` and
+  `airlock/checks/oracle_relations.sh` (the same files as `m3-tools/m2-combined-spec/` plus `m3-tools/oracle-spec/`).
 - All three GPT 5.6 Luna configs (OpenAI, Bedrock, OpenRouter) set `agent_class: minisweagent.agents.marathon.MarathonAgent`
   and `garbage_collector: true`, `airlock: true`, `xray: true` between `# SETTING-BEGIN` and `# SETTING-END`.
-- `python3 m3-tools/setting.py status` prints `current setting: all`. If anything was switched,
-  `python3 m3-tools/setting.py all` restores it.
+- `python3 m3-tools/setting.py status` prints `current setting: m2-all`. If anything was switched,
+  `python3 m3-tools/setting.py m2-all` restores it.
 
 - **Files changed or added:**
   - `mini-swe-agent/src/minisweagent/agents/marathon.py` (new): the agent class with improvements 2–4.
@@ -645,8 +649,8 @@ collector on. The repo is committed in this state, so a fresh clone replays it w
 
   ```bash
   cd tasks/slack-clone-course/student-files
-  python3 m3-tools/setting.py all        # re-applies the committed state
-  python3 m3-tools/setting.py status     # prints "current setting: all"
+  python3 m3-tools/setting.py m2-all     # re-applies the committed state
+  python3 m3-tools/setting.py status     # prints "current setting: m2-all"
   ./run_student_openai.sh 3
   ```
 
